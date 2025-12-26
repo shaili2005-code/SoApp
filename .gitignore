@@ -1,0 +1,68 @@
+# Flutter/Dart
+.dart_tool/
+.packages
+build/
+*.iml
+.flutter-plugins
+.flutter-plugins-dependencies
+
+# IDE
+.idea/
+*.swp
+.vscode/
+
+# macOS
+.DS_Store
+*.xcworkspace/
+*.xcuserdata/
+
+# Frontend (Flutter) - iOS build files
+frontend/ios/Pods/
+frontend/ios/.symlinks/
+frontend/ios/Flutter/Flutter.framework
+frontend/ios/Flutter/Flutter.podspec
+frontend/ios/Flutter/ephemeral/
+frontend/ios/Flutter/Generated.xcconfig
+frontend/ios/Flutter/flutter_export_environment.sh
+frontend/ios/Runner/GeneratedPluginRegistrant.*
+
+# Frontend (Flutter) - Android build files
+frontend/android/.gradle/
+frontend/android/local.properties
+frontend/android/key.properties
+frontend/android/*.keystore
+frontend/android/app/debug/
+frontend/android/app/profile/
+frontend/android/app/release/
+
+# Frontend (Flutter) - Web build
+frontend/web/.dart_tool/
+
+# Backend - Python (if using Flask/FastAPI)
+backend/__pycache__/
+backend/*.pyc
+backend/.env
+backend/venv/
+backend/.venv/
+
+# Backend - Node.js (if using Express)
+backend/node_modules/
+backend/.env
+
+# Environment files (never commit these)
+.env
+.env.local
+.env.*.local
+*.env
+
+# Secrets
+*.pem
+*.key
+*.keystore
+
+# Misc
+*.lock
+!pubspec.lock
+!package-lock.json
+.metadata
+*.log
