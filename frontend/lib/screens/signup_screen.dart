@@ -16,7 +16,7 @@ import '../widgets/animated_button.dart';
 import '../utils/theme.dart';
 import '../services/api_service.dart';
 import 'login_screen.dart';
-import 'home_screen.dart';
+import 'shopping_home_screen.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -191,9 +191,9 @@ class _SignupScreenState extends State<SignupScreen>
         ),
       );
       
-      // Navigate to home screen
+      // Navigate to shopping home screen
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const HomeScreen()),
+        MaterialPageRoute(builder: (_) => const ShoppingHomeScreen()),
       );
     } else {
       // ============ ERROR ============

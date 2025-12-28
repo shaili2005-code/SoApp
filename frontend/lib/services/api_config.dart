@@ -12,11 +12,17 @@ class ApiConfig {
   // BASE URL - Change this for different environments
   // ============================================================
   
-  /// Development: Your local machine
+/// Development: Your local machine
   /// For iOS simulator: use 'http://localhost:8000'
   /// For Android emulator: use 'http://10.0.2.2:8000'
   /// For real device: use your computer's IP like 'http://192.168.1.x:8000'
-  static const String baseUrl = 'http://localhost:8000';
+  /// For web: use 'http://localhost:8000'
+  static String get baseUrl {
+    // Web and iOS simulator work with localhost
+    // Android emulator needs 10.0.2.2
+    // For now, default to localhost (works for Chrome and iOS)
+    return 'http://localhost:8000';
+  }
   
   // ============================================================
   // API ENDPOINTS

@@ -18,7 +18,7 @@ API v1 Router - combines all route modules.
 # ============================================================
 
 from fastapi import APIRouter
-from .endpoints import auth, users, nfc_tags, profiles, scan
+from .endpoints import auth, users, nfc_tags, profiles, scan, products, cart, orders, stores
 
 # Create the main v1 router
 # All endpoints will be prefixed with "/api/v1"
@@ -43,3 +43,21 @@ api_router.include_router(nfc_tags.router, prefix="/tags", tags=["NFC Tags"])
 
 # Scan: /api/v1/scan/ (core NFC scanning functionality)
 api_router.include_router(scan.router, prefix="/scan", tags=["Scan"])
+
+# ============================================================
+# RETAIL M-COMMERCE ENDPOINTS
+# ============================================================
+
+# Products: /api/v1/products/ (product listing and scanning)
+api_router.include_router(products.router, prefix="/products", tags=["Products"])
+
+# Cart: /api/v1/cart/ (shopping cart management)
+api_router.include_router(cart.router, prefix="/cart", tags=["Cart"])
+
+# Orders: /api/v1/orders/ (checkout and order history)
+api_router.include_router(orders.router, prefix="/orders", tags=["Orders"])
+
+# Stores: /api/v1/stores/ (store locations and nearby stores)
+api_router.include_router(stores.router, prefix="/stores", tags=["Stores"])
+
+

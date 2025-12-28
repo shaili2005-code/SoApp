@@ -43,6 +43,11 @@ dependencies:
   # ============================================================
   http: ^1.2.0                    # Make HTTP requests to backend
   shared_preferences: ^2.2.2      # Store JWT token locally
+  
+  # ============================================================
+  # MEDIA - For profile photo upload
+  # ============================================================
+  image_picker: ^1.0.7            # Camera & gallery access
 
 dev_dependencies:
   flutter_test:

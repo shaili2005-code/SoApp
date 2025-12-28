@@ -29,6 +29,7 @@ const Color _emerald = Color(0xFF00E676);     // Bright Emerald Green
 const Color _purple = Color(0xFF8B5CF6);      // Electric Purple
 const Color _dark = Color(0xFF0D0D12);        // Deep Background
 const Color _surface = Color(0xFF1A1A24);     // Card Surface
+const int _carouselSlideCount = 4;            // Number of carousel slides
 
 class LandingPage extends StatefulWidget {
   const LandingPage({super.key});
@@ -94,7 +95,7 @@ class _LandingPageState extends State<LandingPage>
   void _startCarouselTimer() {
     _carouselTimer = Timer.periodic(const Duration(seconds: 3), (timer) {
       if (_carouselController.hasClients) {
-        _currentCarouselPage = (_currentCarouselPage + 1) % 4;
+        _currentCarouselPage = (_currentCarouselPage + 1) % _carouselSlideCount;
         _carouselController.animateToPage(
           _currentCarouselPage,
           duration: const Duration(milliseconds: 500),
@@ -246,6 +247,7 @@ class _LandingPageState extends State<LandingPage>
           Row(
             children: [
               _navLinkWithScroll('How it Works', _howItWorksKey),  // Scrolls to How It Works
+              _navLinkWithScroll('Features', _featuresKey),        // Scrolls to Features section
               _navLinkWithScroll('Retailers', _retailersKey),     // Scrolls to Retailers section
               _navLinkWithScroll('About', _founderKey),         // Scrolls to Founder/About
               _navLinkWithScroll('Download', _downloadKey),      // Scrolls to Download CTA

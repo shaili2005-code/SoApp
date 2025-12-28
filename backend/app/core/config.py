@@ -16,21 +16,19 @@ class Settings(BaseSettings):
     DEBUG: bool = True
     
     # ===================
-    # SUPABASE CONFIG
+    # SUPABASE CONFIG (Required - set in .env)
     # ===================
-    SUPABASE_URL: str = "https://your-project.supabase.co"
-    SUPABASE_KEY: str = "your-supabase-anon-key"
-    SUPABASE_SERVICE_KEY: str = "your-supabase-service-role-key"  # For admin operations
+    SUPABASE_URL: str
+    SUPABASE_KEY: str
+    SUPABASE_SERVICE_KEY: str
     
-    # PostgreSQL via Supabase (Connection Pooler recommended)
-    # Format: postgresql+asyncpg://postgres.[project-ref]:[password]@aws-0-[region].pooler.supabase.com:6543/postgres
-    DATABASE_URL: str = "postgresql+asyncpg://postgres:password@localhost:5432/soapp"
+    # PostgreSQL via Supabase
+    DATABASE_URL: str
     
     # ===================
-    # JWT Authentication
+    # JWT Authentication (Required - set in .env)
     # ===================
-    # You can use Supabase Auth OR custom JWT - this is for custom JWT
-    SECRET_KEY: str = "your-super-secret-key-change-in-production"
+    SECRET_KEY: str
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7  # 7 days
     
@@ -42,8 +40,11 @@ class Settings(BaseSettings):
         "http://localhost:8080",
         "http://127.0.0.1:3000",
         "http://127.0.0.1:8080",
-        # Flutter web origin
+        # Flutter web uses dynamic ports in dev mode
         "http://localhost:5000",
+        "http://localhost:*",
+        "http://127.0.0.1:*",
+        "*",  # Allow all origins in development
     ]
     
     # ===================
