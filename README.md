@@ -17,7 +17,14 @@ SoApp/
 │   ├── android/
 │   └── pubspec.yaml
 │
-├── backend/           # API server (coming soon)
+├── backend/           # FastAPI + Supabase
+│   ├── app/
+│   │   ├── api/       # API routes
+│   │   ├── core/      # Config, security
+│   │   ├── db/        # Database
+│   │   ├── models/    # SQLAlchemy models
+│   │   └── schemas/   # Pydantic schemas
+│   ├── requirements.txt
 │   └── README.md
 │
 └── README.md          # This file
@@ -28,6 +35,7 @@ SoApp/
 - **Premium Dark Theme** - Gradient colors (purple → cyan/teal)
 - **Glassmorphism Design** - Frosted glass cards with backdrop blur
 - **Smooth Animations** - Staggered entrance animations, glow effects
+- **NFC/RFID Support** - Scan and share digital profiles
 - **Reusable Widgets** - Modular, customizable components
 
 ---
@@ -69,9 +77,39 @@ flutter run
 
 ---
 
-## 🔧 Backend (Coming Soon)
+## 🔧 Backend (FastAPI + Supabase)
 
-The backend API is under development. See [backend/README.md](backend/README.md) for details.
+### Prerequisites
+- Python 3.10+
+- Supabase account (free tier works!)
+
+### Quick Start
+
+```bash
+# Navigate to backend
+cd backend
+
+# Create virtual environment
+python -m venv venv
+source venv/bin/activate  # Windows: venv\Scripts\activate
+
+# Install dependencies
+pip install -r requirements.txt
+
+# Copy and configure environment
+cp .env.example .env
+# Edit .env with your Supabase credentials
+
+# Run the server
+uvicorn app.main:app --reload --port 8000
+```
+
+### API Documentation
+Once running, visit:
+- **Swagger UI**: http://localhost:8000/docs
+- **ReDoc**: http://localhost:8000/redoc
+
+See [backend/README.md](backend/README.md) for detailed API documentation.
 
 ---
 
@@ -79,9 +117,12 @@ The backend API is under development. See [backend/README.md](backend/README.md)
 
 | Layer | Technology |
 |-------|------------|
-| Frontend | Flutter 3.38+, Dart 3.10+ |
-| UI | Google Fonts, Material Design 3 |
-| Backend | TBD |
+| **Frontend** | Flutter 3.38+, Dart 3.10+ |
+| **UI** | Google Fonts, Material Design 3, Glassmorphism |
+| **Backend** | FastAPI, Python 3.10+ |
+| **Database** | Supabase (PostgreSQL) |
+| **Auth** | JWT (JSON Web Tokens) |
+| **ORM** | SQLAlchemy 2.0 (Async) |
 
 ## 👩‍💻 Author
 
@@ -89,4 +130,5 @@ The backend API is under development. See [backend/README.md](backend/README.md)
 
 ---
 
-*Built with ❤️ using Flutter*
+*Built with ❤️ using Flutter & FastAPI*
+

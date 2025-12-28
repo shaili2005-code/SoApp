@@ -1,12 +1,11 @@
 // ============================================================
-// signup_screen.dart - Premium Dynamic Sign Up Experience
+// signup_screen.dart - Sign Up Screen
 // ============================================================
-// Complete redesign featuring:
-// - Animated gradient background with floating shapes
-// - Glassmorphic card container
-// - Staggered entrance animations
-// - Premium form fields with glow effects
-// - Animated gradient button
+// Simple signup form with only the fields needed by backend:
+// - Email* (required)
+// - Password* (required)
+// - Full Name (optional)
+// - Phone (optional)
 // ============================================================
 
 import 'package:flutter/material.dart';
@@ -15,7 +14,9 @@ import '../widgets/animated_background.dart';
 import '../widgets/glassmorphic_card.dart';
 import '../widgets/animated_button.dart';
 import '../utils/theme.dart';
+import '../services/api_service.dart';
 import 'login_screen.dart';
+import 'home_screen.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -26,28 +27,29 @@ class SignupScreen extends StatefulWidget {
 
 class _SignupScreenState extends State<SignupScreen>
     with TickerProviderStateMixin {
-  // Form key for validation
+  
+  // ============================================================
+  // FORM CONTROLLERS
+  // ============================================================
   final _formKey = GlobalKey<FormState>();
-
-  // Text controllers for each field
-  final _fullNameController = TextEditingController();
-  final _phoneController = TextEditingController();
+  
+  // Required fields
   final _emailController = TextEditingController();
-  final _usernameController = TextEditingController();
-  final _dobController = TextEditingController();
-  final _pincodeController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
-
-  // Selected date of birth
-  DateTime? _selectedDate;
+  
+  // Optional fields
+  final _fullNameController = TextEditingController();
+  final _phoneController = TextEditingController();
+  
+  // Loading state
+  bool _isLoading = false;
   
   // Animation controllers
   late AnimationController _entranceController;
   late AnimationController _logoController;
   late List<Animation<double>> _fieldAnimations;
   late Animation<double> _logoAnimation;
-  bool _isLoading = false;
 
   @override
   void initState() {
@@ -55,16 +57,19 @@ class _SignupScreenState extends State<SignupScreen>
     _setupAnimations();
   }
   
+  // ============================================================
+  // ANIMATIONS SETUP
+  // ============================================================
   void _setupAnimations() {
-    // Entrance animation for form fields (staggered)
+    // Entrance animation for form fields (staggered effect)
     _entranceController = AnimationController(
       duration: const Duration(milliseconds: 1500),
       vsync: this,
     );
     
     // Create staggered animations for each form element
-    _fieldAnimations = List.generate(12, (index) {
-      final start = (index * 0.06).clamp(0.0, 0.7);
+    _fieldAnimations = List.generate(10, (index) {
+      final start = (index * 0.08).clamp(0.0, 0.7);
       final end = (start + 0.3).clamp(0.0, 1.0);
       return Tween<double>(begin: 0, end: 1).animate(
         CurvedAnimation(
@@ -92,14 +97,11 @@ class _SignupScreenState extends State<SignupScreen>
 
   @override
   void dispose() {
-    _fullNameController.dispose();
-    _phoneController.dispose();
     _emailController.dispose();
-    _usernameController.dispose();
-    _dobController.dispose();
-    _pincodeController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
+    _fullNameController.dispose();
+    _phoneController.dispose();
     _entranceController.dispose();
     _logoController.dispose();
     super.dispose();
@@ -109,37 +111,22 @@ class _SignupScreenState extends State<SignupScreen>
   // VALIDATION METHODS
   // ============================================================
   
-  String? _validateRequired(String? value, String fieldName) {
-    if (value == null || value.isEmpty) {
-      return 'Please enter your $fieldName';
-    }
-    return null;
-  }
-
+  /// Email validation
   String? _validateEmail(String? value) {
     if (value == null || value.isEmpty) {
-      return 'Please enter your email address';
+      return 'Email is required';
     }
     final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
     if (!emailRegex.hasMatch(value)) {
-      return 'Please enter a valid email address';
+      return 'Please enter a valid email';
     }
     return null;
   }
 
-  String? _validatePhone(String? value) {
-    if (value == null || value.isEmpty) {
-      return 'Please enter your phone number';
-    }
-    if (value.length < 10) {
-      return 'Please enter a valid phone number';
-    }
-    return null;
-  }
-
+  /// Password validation
   String? _validatePassword(String? value) {
     if (value == null || value.isEmpty) {
-      return 'Please create a password';
+      return 'Password is required';
     }
     if (value.length < 6) {
       return 'Password must be at least 6 characters';
@@ -147,6 +134,7 @@ class _SignupScreenState extends State<SignupScreen>
     return null;
   }
 
+  /// Confirm password validation
   String? _validateConfirmPassword(String? value) {
     if (value == null || value.isEmpty) {
       return 'Please confirm your password';
@@ -157,99 +145,81 @@ class _SignupScreenState extends State<SignupScreen>
     return null;
   }
 
-  String? _validateDOB(String? value) {
-    if (value == null || value.isEmpty) {
-      return 'Please select your date of birth';
+  // ============================================================
+  // FORM SUBMISSION - Calls real API
+  // ============================================================
+  void _handleCreateAccount() async {
+    // Validate form
+    if (!_formKey.currentState!.validate()) {
+      return;
     }
-    return null;
-  }
-
-  // ============================================================
-  // DATE PICKER
-  // ============================================================
-  
-  Future<void> _selectDate() async {
-    final DateTime? picked = await showDatePicker(
-      context: context,
-      initialDate: _selectedDate ?? DateTime(2000, 1, 1),
-      firstDate: DateTime(1900),
-      lastDate: DateTime.now(),
-      builder: (context, child) {
-        return Theme(
-          data: AppTheme.darkTheme.copyWith(
-            colorScheme: ColorScheme.dark(
-              primary: AppColors.primary,
-              onPrimary: Colors.white,
-              surface: AppColors.surface,
-              onSurface: AppColors.textPrimary,
-            ),
-          ),
-          child: child!,
-        );
-      },
+    
+    // Show loading
+    setState(() => _isLoading = true);
+    
+    // Call the API
+    final result = await ApiService.register(
+      email: _emailController.text.trim(),
+      password: _passwordController.text,
+      fullName: _fullNameController.text.trim(),
+      phone: _phoneController.text.trim(),
     );
     
-    if (picked != null && picked != _selectedDate) {
-      setState(() {
-        _selectedDate = picked;
-        _dobController.text = '${picked.day.toString().padLeft(2, '0')}/${picked.month.toString().padLeft(2, '0')}/${picked.year}';
-      });
-    }
-  }
-
-  // ============================================================
-  // FORM SUBMISSION
-  // ============================================================
-  
-  void _handleCreateAccount() async {
-    if (_formKey.currentState!.validate()) {
-      setState(() => _isLoading = true);
-      
-      // Simulate API call
-      await Future.delayed(const Duration(seconds: 2));
-      
-      setState(() => _isLoading = false);
-      
-      // Print all values to console
-      debugPrint('========================================');
-      debugPrint('CREATE ACCOUNT - Form Submitted');
-      debugPrint('========================================');
-      debugPrint('Full Name: ${_fullNameController.text}');
-      debugPrint('Phone: ${_phoneController.text}');
-      debugPrint('Email: ${_emailController.text}');
-      debugPrint('Username: ${_usernameController.text}');
-      debugPrint('Date of Birth: ${_dobController.text}');
-      debugPrint('Pincode: ${_pincodeController.text}');
-      debugPrint('Password: ${_passwordController.text}');
-      debugPrint('========================================');
-      
-      // Show success snackbar with animation
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Row(
-              children: [
-                Icon(Icons.check_circle, color: Colors.white),
-                const SizedBox(width: 12),
-                Text('Account created successfully! 🎉'),
-              ],
-            ),
-            backgroundColor: AppColors.success,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-            margin: const EdgeInsets.all(16),
+    // Hide loading
+    setState(() => _isLoading = false);
+    
+    if (!mounted) return;
+    
+    if (result['success']) {
+      // ============ SUCCESS ============
+      // Show success message
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Row(
+            children: [
+              const Icon(Icons.check_circle, color: Colors.white),
+              const SizedBox(width: 12),
+              Text(result['message']),
+            ],
           ),
-        );
-      }
+          backgroundColor: AppColors.success,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          margin: const EdgeInsets.all(16),
+        ),
+      );
+      
+      // Navigate to home screen
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (_) => const HomeScreen()),
+      );
+    } else {
+      // ============ ERROR ============
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Row(
+            children: [
+              const Icon(Icons.error_outline, color: Colors.white),
+              const SizedBox(width: 12),
+              Expanded(child: Text(result['message'])),
+            ],
+          ),
+          backgroundColor: Colors.red,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          margin: const EdgeInsets.all(16),
+        ),
+      );
     }
   }
 
   // ============================================================
-  // BUILD ANIMATED FIELD
+  // ANIMATED FIELD BUILDER
   // ============================================================
-  
   Widget _buildAnimatedField(int index, Widget child) {
     return AnimatedBuilder(
       animation: _fieldAnimations[index],
@@ -314,10 +284,7 @@ class _SignupScreenState extends State<SignupScreen>
                                         borderRadius: BorderRadius.circular(18),
                                       ),
                                       child: Center(
-                                        child: Text(
-                                          'S',
-                                          style: AppTextStyles.logo,
-                                        ),
+                                        child: Text('S', style: AppTextStyles.logo),
                                       ),
                                     );
                                   },
@@ -332,7 +299,7 @@ class _SignupScreenState extends State<SignupScreen>
                     const SizedBox(height: 24),
                     
                     // ============================================================
-                    // HEADING WITH GLOWING GRADIENT
+                    // HEADING
                     // ============================================================
                     _buildAnimatedField(
                       1,
@@ -341,138 +308,44 @@ class _SignupScreenState extends State<SignupScreen>
                           Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Text(
-                                'Join ',
-                                style: AppTextStyles.heading,
-                              ),
+                              Text('Join ', style: AppTextStyles.heading),
                               ShaderMask(
                                 shaderCallback: (bounds) => LinearGradient(
                                   colors: [AppColors.primary, AppColors.gradientPurple],
                                 ).createShader(bounds),
                                 child: Text(
                                   'SoApp',
-                                  style: AppTextStyles.heading.copyWith(
-                                    color: Colors.white,
-                                  ),
+                                  style: AppTextStyles.heading.copyWith(color: Colors.white),
                                 ),
                               ),
                             ],
                           ),
                           const SizedBox(height: 8),
+                          Text(
+                            'Scan. Shop. Simplify!',
+                            style: AppTextStyles.subheading,
+                            textAlign: TextAlign.center,
+                          ),
                         ],
-                      ),
-                    ),
-                    
-                    _buildAnimatedField(
-                      2,
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 20),
-                        child: Text(
-                          'Scan. Shop. Simplify your life!',
-                          style: AppTextStyles.subheading,
-                          textAlign: TextAlign.center,
-                        ),
                       ),
                     ),
                     
                     const SizedBox(height: 32),
                     
                     // ============================================================
-                    // GLASSMORPHIC FORM CARD
+                    // FORM CARD
                     // ============================================================
                     GlassmorphicCard(
                       child: Form(
                         key: _formKey,
                         child: Column(
                           children: [
-                            // ============ PROFILE IMAGE UPLOAD ============
+                            // ============ EMAIL (Required) ============
                             _buildAnimatedField(
-                              3,
-                              Column(
-                                children: [
-                                  Text(
-                                    'PROFILE PHOTO',
-                                    style: AppTextStyles.caption,
-                                  ),
-                                  const SizedBox(height: 14),
-                                  GestureDetector(
-                                    onTap: () {
-                                      debugPrint('Profile image upload tapped');
-                                    },
-                                    child: Container(
-                                      width: 85,
-                                      height: 85,
-                                      decoration: BoxDecoration(
-                                        shape: BoxShape.circle,
-                                        gradient: LinearGradient(
-                                          begin: Alignment.topLeft,
-                                          end: Alignment.bottomRight,
-                                          colors: [
-                                            AppColors.primary.withOpacity(0.2),
-                                            AppColors.gradientPurple.withOpacity(0.1),
-                                          ],
-                                        ),
-                                        border: Border.all(
-                                          color: AppColors.primary.withOpacity(0.3),
-                                          width: 2,
-                                        ),
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: AppColors.primary.withOpacity(0.2),
-                                            blurRadius: 20,
-                                            spreadRadius: 0,
-                                          ),
-                                        ],
-                                      ),
-                                      child: Center(
-                                        child: Icon(
-                                          Icons.add_a_photo_outlined,
-                                          color: AppColors.primary,
-                                          size: 28,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            
-                            const SizedBox(height: 28),
-                            
-                            // ============ FULL NAME ============
-                            _buildAnimatedField(
-                              4,
+                              2,
                               CustomTextField(
-                                label: 'Full Name',
-                                hint: 'Enter your full name',
-                                controller: _fullNameController,
-                                keyboardType: TextInputType.name,
-                                validator: (v) => _validateRequired(v, 'full name'),
-                              ),
-                            ),
-                            
-                            const SizedBox(height: 20),
-                            
-                            // ============ PHONE NUMBER ============
-                            _buildAnimatedField(
-                              5,
-                              CustomTextField(
-                                label: 'Phone Number',
-                                hint: 'Enter your phone number',
-                                controller: _phoneController,
-                                keyboardType: TextInputType.phone,
-                                validator: _validatePhone,
-                              ),
-                            ),
-                            
-                            const SizedBox(height: 20),
-                            
-                            // ============ EMAIL ADDRESS ============
-                            _buildAnimatedField(
-                              6,
-                              CustomTextField(
-                                label: 'Email Address',
-                                hint: 'Enter your email address',
+                                label: 'Email *',
+                                hint: 'Enter your email',
                                 controller: _emailController,
                                 keyboardType: TextInputType.emailAddress,
                                 validator: _validateEmail,
@@ -481,54 +354,12 @@ class _SignupScreenState extends State<SignupScreen>
                             
                             const SizedBox(height: 20),
                             
-                            // ============ USERNAME ============
+                            // ============ PASSWORD (Required) ============
                             _buildAnimatedField(
-                              7,
+                              3,
                               CustomTextField(
-                                label: 'Username',
-                                hint: 'Choose a unique username',
-                                controller: _usernameController,
-                                validator: (v) => _validateRequired(v, 'username'),
-                              ),
-                            ),
-                            
-                            const SizedBox(height: 20),
-                            
-                            // ============ DATE OF BIRTH ============
-                            _buildAnimatedField(
-                              8,
-                              CustomTextField(
-                                label: 'Date of Birth',
-                                hint: 'DD/MM/YYYY',
-                                controller: _dobController,
-                                isDatePicker: true,
-                                onTap: _selectDate,
-                                validator: _validateDOB,
-                              ),
-                            ),
-                            
-                            const SizedBox(height: 20),
-                            
-                            // ============ PINCODE ============
-                            _buildAnimatedField(
-                              9,
-                              CustomTextField(
-                                label: 'Pincode',
-                                hint: 'Enter your pincode',
-                                controller: _pincodeController,
-                                keyboardType: TextInputType.number,
-                                validator: (v) => _validateRequired(v, 'pincode'),
-                              ),
-                            ),
-                            
-                            const SizedBox(height: 20),
-                            
-                            // ============ PASSWORD ============
-                            _buildAnimatedField(
-                              10,
-                              CustomTextField(
-                                label: 'Password',
-                                hint: 'Create a strong password',
+                                label: 'Password *',
+                                hint: 'Create a password (min 6 chars)',
                                 controller: _passwordController,
                                 isPassword: true,
                                 validator: _validatePassword,
@@ -539,14 +370,40 @@ class _SignupScreenState extends State<SignupScreen>
                             
                             // ============ CONFIRM PASSWORD ============
                             _buildAnimatedField(
-                              11,
+                              4,
                               CustomTextField(
-                                label: 'Confirm Password',
+                                label: 'Confirm Password *',
                                 hint: 'Confirm your password',
                                 controller: _confirmPasswordController,
                                 isPassword: true,
-                                textInputAction: TextInputAction.done,
                                 validator: _validateConfirmPassword,
+                              ),
+                            ),
+                            
+                            const SizedBox(height: 20),
+                            
+                            // ============ FULL NAME (Optional) ============
+                            _buildAnimatedField(
+                              5,
+                              CustomTextField(
+                                label: 'Full Name',
+                                hint: 'Enter your name (optional)',
+                                controller: _fullNameController,
+                                keyboardType: TextInputType.name,
+                              ),
+                            ),
+                            
+                            const SizedBox(height: 20),
+                            
+                            // ============ PHONE (Optional) ============
+                            _buildAnimatedField(
+                              6,
+                              CustomTextField(
+                                label: 'Phone Number',
+                                hint: 'Enter phone (optional)',
+                                controller: _phoneController,
+                                keyboardType: TextInputType.phone,
+                                textInputAction: TextInputAction.done,
                               ),
                             ),
                             
@@ -578,19 +435,10 @@ class _SignupScreenState extends State<SignupScreen>
                                         transitionsBuilder: (context, animation, secondaryAnimation, child) {
                                           return FadeTransition(
                                             opacity: animation,
-                                            child: SlideTransition(
-                                              position: Tween<Offset>(
-                                                begin: const Offset(-0.1, 0),
-                                                end: Offset.zero,
-                                              ).animate(CurvedAnimation(
-                                                parent: animation,
-                                                curve: Curves.easeOutCubic,
-                                              )),
-                                              child: child,
-                                            ),
+                                            child: child,
                                           );
                                         },
-                                        transitionDuration: const Duration(milliseconds: 400),
+                                        transitionDuration: const Duration(milliseconds: 300),
                                       ),
                                     );
                                   },
@@ -611,9 +459,7 @@ class _SignupScreenState extends State<SignupScreen>
                     
                     const SizedBox(height: 28),
                     
-                    // ============================================================
-                    // FOOTER
-                    // ============================================================
+                    // ============ FOOTER ============
                     Text(
                       '© 2025 SoApp. All rights reserved.',
                       style: AppTextStyles.footer,

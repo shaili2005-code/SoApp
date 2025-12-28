@@ -1,12 +1,12 @@
 // ============================================================
 // main.dart - App Entry Point
 // ============================================================
-// SoApp - Scan. Shop. Simplify.
-// Dark theme only
+// SoApp - Tap. Connect. Done.
+// A smarter way to network with NFC technology
 // ============================================================
 
 import 'package:flutter/material.dart';
-import 'screens/signup_screen.dart';
+import 'screens/landing_page.dart';
 import 'utils/theme.dart';
 
 // ============================================================
@@ -27,11 +27,13 @@ class SoApp extends StatelessWidget {
     return MaterialApp(
       title: 'SoApp',
       
-      // Dark theme only
+      // Dark theme for premium feel
       theme: AppTheme.darkTheme,
       
       debugShowCheckedModeBanner: false,
-      home: const SignupScreen(),
+      
+      // Start with landing page for web
+      home: const LandingPage(),
     );
   }
 }

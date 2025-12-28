@@ -1,12 +1,8 @@
 // ============================================================
-// login_screen.dart - Premium Dynamic Login Experience
+// login_screen.dart - Login Screen
 // ============================================================
-// Beautiful login screen featuring:
-// - Animated gradient background
-// - Glassmorphic card
-// - Engaging typography
-// - Social login options
-// - Smooth animations
+// Login screen that connects to the backend API.
+// Uses ApiService for authentication.
 // ============================================================
 
 import 'package:flutter/material.dart';
@@ -15,7 +11,9 @@ import '../widgets/animated_background.dart';
 import '../widgets/glassmorphic_card.dart';
 import '../widgets/animated_button.dart';
 import '../utils/theme.dart';
+import '../services/api_service.dart';
 import 'signup_screen.dart';
+import 'home_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -117,37 +115,72 @@ class _LoginScreenState extends State<LoginScreen>
   }
 
   // ============================================================
-  // FORM SUBMISSION
+  // FORM SUBMISSION - Calls real API
   // ============================================================
   
   void _handleLogin() async {
-    if (_formKey.currentState!.validate()) {
-      setState(() => _isLoading = true);
-      
-      // Simulate API call
-      await Future.delayed(const Duration(seconds: 2));
-      
-      setState(() => _isLoading = false);
-      
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Row(
-              children: [
-                const Icon(Icons.check_circle, color: Colors.white),
-                const SizedBox(width: 12),
-                const Text('Welcome back! 🎉'),
-              ],
-            ),
-            backgroundColor: AppColors.success,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-            margin: const EdgeInsets.all(16),
+    // Validate form
+    if (!_formKey.currentState!.validate()) {
+      return;
+    }
+    
+    // Show loading
+    setState(() => _isLoading = true);
+    
+    // Call the API
+    final result = await ApiService.login(
+      email: _emailController.text.trim(),
+      password: _passwordController.text,
+    );
+    
+    // Hide loading
+    setState(() => _isLoading = false);
+    
+    if (!mounted) return;
+    
+    if (result['success']) {
+      // ============ SUCCESS ============
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Row(
+            children: [
+              const Icon(Icons.check_circle, color: Colors.white),
+              const SizedBox(width: 12),
+              const Text('Welcome back! 🎉'),
+            ],
           ),
-        );
-      }
+          backgroundColor: AppColors.success,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          margin: const EdgeInsets.all(16),
+        ),
+      );
+      
+      // Navigate to home screen
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (_) => const HomeScreen()),
+      );
+    } else {
+      // ============ ERROR ============
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Row(
+            children: [
+              const Icon(Icons.error_outline, color: Colors.white),
+              const SizedBox(width: 12),
+              Expanded(child: Text(result['message'])),
+            ],
+          ),
+          backgroundColor: Colors.red,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          margin: const EdgeInsets.all(16),
+        ),
+      );
     }
   }
 

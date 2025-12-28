@@ -1,0 +1,181 @@
+"""
+Scan endpoint - the main NFC scanning functionality.
+This is what gets called when someone scans an NFC tag.
+"""
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select
+from sqlalchemy.orm import joinedload
+from datetime import datetime
+from typing import Optional
+
+from app.db.database import get_db
+from app.models.nfc_tag import NFCTag
+from app.models.profile import Profile
+from app.models.user import User
+from app.models.connection import Connection
+from app.schemas.nfc_tag import NFCTagScan
+from app.schemas.profile import ProfilePublic
+from app.core.security import get_current_user_id
+
+router = APIRouter()
+
+
+@router.post("/", response_model=ProfilePublic)
+async def scan_tag(
+    scan_data: NFCTagScan,
+    db: AsyncSession = Depends(get_db),
+    scanner_id: Optional[str] = None  # Optional: if scanner is logged in
+):
+    """
+    Scan an NFC tag and get the associated profile.
+    This is the main endpoint for the app's core functionality.
+    
+    1. Looks up the tag by UID
+    2. Increments scan count
+    3. Returns the owner's public profile
+    4. Optionally creates a connection if scanner is logged in
+    """
+    # Find the tag
+    result = await db.execute(
+        select(NFCTag).where(NFCTag.tag_uid == scan_data.tag_uid)
+    )
+    tag = result.scalar_one_or_none()
+    
+    if not tag:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Tag not registered. This NFC tag is not linked to any profile."
+        )
+    
+    if tag.status != "active":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="This tag has been deactivated"
+        )
+    
+    # Update scan stats
+    tag.increment_scan_count()
+    tag.last_scanned_location = scan_data.location
+    
+    # Get the owner's profile
+    result = await db.execute(
+        select(Profile).where(Profile.user_id == tag.owner_id)
+    )
+    profile = result.scalar_one_or_none()
+    
+    if not profile:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Profile not found for this tag"
+        )
+    
+    await db.commit()
+    
+    return profile
+
+
+@router.post("/connect", status_code=status.HTTP_201_CREATED)
+async def connect_via_scan(
+    scan_data: NFCTagScan,
+    scanner_id: str = Depends(get_current_user_id),
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    Scan a tag AND save the connection (for logged-in users).
+    Creates a record of who scanned whom.
+    """
+    # Find the tag
+    result = await db.execute(
+        select(NFCTag).where(NFCTag.tag_uid == scan_data.tag_uid)
+    )
+    tag = result.scalar_one_or_none()
+    
+    if not tag:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Tag not registered"
+        )
+    
+    # Can't connect to yourself
+    if tag.owner_id == scanner_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cannot connect to your own tag"
+        )
+    
+    # Check if already connected
+    result = await db.execute(
+        select(Connection).where(
+            Connection.scanner_id == scanner_id,
+            Connection.scanned_id == tag.owner_id
+        )
+    )
+    existing_connection = result.scalar_one_or_none()
+    
+    if existing_connection:
+        # Update existing connection timestamp
+        existing_connection.connected_at = datetime.utcnow()
+        existing_connection.scan_location = scan_data.location
+    else:
+        # Create new connection
+        new_connection = Connection(
+            scanner_id=scanner_id,
+            scanned_id=tag.owner_id,
+            scanned_tag_id=tag.id,
+            scan_location=scan_data.location,
+        )
+        db.add(new_connection)
+    
+    # Update tag scan stats
+    tag.increment_scan_count()
+    tag.last_scanned_location = scan_data.location
+    
+    # Get profile to return
+    result = await db.execute(
+        select(Profile).where(Profile.user_id == tag.owner_id)
+    )
+    profile = result.scalar_one_or_none()
+    
+    await db.commit()
+    
+    return {
+        "message": "Connection saved!",
+        "profile": ProfilePublic.model_validate(profile) if profile else None
+    }
+
+
+@router.get("/connections")
+async def get_my_connections(
+    user_id: str = Depends(get_current_user_id),
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    Get all connections (people you've scanned).
+    Returns list of profiles you've connected with.
+    """
+    # Get connections where current user was the scanner
+    result = await db.execute(
+        select(Connection)
+        .where(Connection.scanner_id == user_id)
+        .order_by(Connection.connected_at.desc())
+    )
+    connections = result.scalars().all()
+    
+    # Get profiles for each connection
+    profiles = []
+    for conn in connections:
+        result = await db.execute(
+            select(Profile).where(Profile.user_id == conn.scanned_id)
+        )
+        profile = result.scalar_one_or_none()
+        if profile:
+            profiles.append({
+                "connection_id": conn.id,
+                "connected_at": conn.connected_at,
+                "notes": conn.notes,
+                "profile": ProfilePublic.model_validate(profile)
+            })
+    
+    return {"connections": profiles, "count": len(profiles)}

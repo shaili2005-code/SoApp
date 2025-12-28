@@ -19,17 +19,17 @@ import 'package:google_fonts/google_fonts.dart';
 /// - Glowing accent effects
 class AppColors {
   // ============ GRADIENT COLORS ============
-  static const Color gradientStart = Color(0xFF667EEA);      // Purple-blue
-  static const Color gradientMiddle = Color(0xFF64B5F6);     // Sky blue
-  static const Color gradientEnd = Color(0xFF26C6DA);        // Cyan/Teal
+  static const Color gradientStart = Color(0xFF8B5CF6);      // Purple
+  static const Color gradientMiddle = Color(0xFF00D4FF);     // Cyan
+  static const Color gradientEnd = Color(0xFF00E676);        // Emerald Green (Trio mix)
   static const Color gradientPink = Color(0xFFEC4899);       // Pink accent
   static const Color gradientPurple = Color(0xFF8B5CF6);     // Purple accent
   
-  // ============ PRIMARY COLORS (Teal/Cyan) ============
-  static const Color primary = Color(0xFF26C6DA);            // Bright cyan
-  static const Color primaryLight = Color(0xFF4DD0E1);       // Light cyan
-  static const Color primaryDark = Color(0xFF00ACC1);        // Dark cyan
-  static const Color secondary = Color(0xFF667EEA);          // Purple-blue
+  // ============ PRIMARY COLORS (Restored Vibrant Theme) ============
+  static const Color primary = Color(0xFF00D4FF);            // Vibrant Cyan from Landing
+  static const Color primaryLight = Color(0xFF40DDFF);       // Lighter Cyan
+  static const Color primaryDark = Color(0xFF00B0D4);        // Darker Cyan
+  static const Color secondary = Color(0xFF8B5CF6);          // Electric Purple
   
   // ============ BACKGROUND COLORS ============
   static const Color background = Color(0xFF0F0F23);         // Deep dark blue
@@ -65,7 +65,7 @@ class AppColors {
   static const LinearGradient primaryGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [gradientPurple, gradientStart, gradientEnd],
+    colors: [gradientPurple, primary, gradientEnd], // Purple -> Cyan -> Green (Trio)
   );
   
   static const LinearGradient backgroundGradient = LinearGradient(
