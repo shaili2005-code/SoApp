@@ -38,9 +38,13 @@ frontend/android/app/release/
 # Frontend (Flutter) - Web build
 frontend/web/.dart_tool/
 
+# Python
+**/__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
 # Backend - Python (if using Flask/FastAPI)
-backend/__pycache__/
-backend/*.pyc
 backend/.env
 backend/venv/
 backend/.venv/
