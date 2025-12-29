@@ -50,4 +50,22 @@ class ApiConfig {
   static const String scan = '/api/v1/scan/';
   static const String scanConnect = '/api/v1/scan/connect';
   static const String connections = '/api/v1/scan/connections';
+
+  /// Retail M-Commerce endpoints
+  static const String products = '/api/v1/products/';
+  static const String productScan = '/api/v1/products/scan';
+  static const String productCategories = '/api/v1/products/categories/list';
+  
+  static const String cart = '/api/v1/cart/';
+  static const String cartAdd = '/api/v1/cart/add';
+  static const String cartUpdate = '/api/v1/cart/update';
+  static const String cartRemove = '/api/v1/cart/remove';
+  static const String cartClear = '/api/v1/cart/clear';
+  
+  static const String checkout = '/api/v1/orders/checkout';
+  static const String orders = '/api/v1/orders/';
+  
+  static const String stores = '/api/v1/stores/';
+  static const String storesNearby = '/api/v1/stores/nearby';
+  static const String storesFeatured = '/api/v1/stores/featured/list';
 }

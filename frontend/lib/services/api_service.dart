@@ -233,7 +233,7 @@ class ApiService {
       if (category != null) queryParams['category'] = category;
       if (search != null) queryParams['search'] = search;
       
-      final uri = Uri.parse('${ApiConfig.baseUrl}/products/')
+      final uri = Uri.parse('${ApiConfig.baseUrl}${ApiConfig.products}')
           .replace(queryParameters: queryParams);
       
       final response = await http.get(uri, headers: await _getAuthHeaders());
@@ -261,7 +261,7 @@ class ApiService {
   }) async {
     try {
       final response = await http.post(
-        Uri.parse('${ApiConfig.baseUrl}/products/scan'),
+        Uri.parse('${ApiConfig.baseUrl}${ApiConfig.productScan}'),
         headers: await _getAuthHeaders(),
         body: jsonEncode({
           if (tagId != null) 'tag_id': tagId,
@@ -285,7 +285,7 @@ class ApiService {
   static Future<Map<String, dynamic>> getCategories() async {
     try {
       final response = await http.get(
-        Uri.parse('${ApiConfig.baseUrl}/products/categories/list'),
+        Uri.parse('${ApiConfig.baseUrl}${ApiConfig.productCategories}'),
         headers: await _getAuthHeaders(),
       );
       
@@ -306,7 +306,7 @@ class ApiService {
   static Future<Map<String, dynamic>> getCart() async {
     try {
       final response = await http.get(
-        Uri.parse('${ApiConfig.baseUrl}/cart/'),
+        Uri.parse('${ApiConfig.baseUrl}${ApiConfig.cart}'),
         headers: await _getAuthHeaders(),
       );
       
@@ -328,7 +328,7 @@ class ApiService {
   }) async {
     try {
       final response = await http.post(
-        Uri.parse('${ApiConfig.baseUrl}/cart/add'),
+        Uri.parse('${ApiConfig.baseUrl}${ApiConfig.cartAdd}'),
         headers: await _getAuthHeaders(),
         body: jsonEncode({
           if (productId != null) 'product_id': productId,
@@ -356,7 +356,7 @@ class ApiService {
   }) async {
     try {
       final response = await http.put(
-        Uri.parse('${ApiConfig.baseUrl}/cart/update/$itemId'),
+        Uri.parse('${ApiConfig.baseUrl}${ApiConfig.cartUpdate}/$itemId'),
         headers: await _getAuthHeaders(),
         body: jsonEncode({'quantity': quantity}),
       );
@@ -374,7 +374,7 @@ class ApiService {
   static Future<Map<String, dynamic>> removeFromCart(String itemId) async {
     try {
       final response = await http.delete(
-        Uri.parse('${ApiConfig.baseUrl}/cart/remove/$itemId'),
+        Uri.parse('${ApiConfig.baseUrl}${ApiConfig.cartRemove}/$itemId'),
         headers: await _getAuthHeaders(),
       );
       
@@ -391,7 +391,7 @@ class ApiService {
   static Future<Map<String, dynamic>> clearCart() async {
     try {
       final response = await http.delete(
-        Uri.parse('${ApiConfig.baseUrl}/cart/clear'),
+        Uri.parse('${ApiConfig.baseUrl}${ApiConfig.cartClear}'),
         headers: await _getAuthHeaders(),
       );
       
@@ -417,7 +417,7 @@ class ApiService {
   }) async {
     try {
       final response = await http.post(
-        Uri.parse('${ApiConfig.baseUrl}/orders/checkout'),
+        Uri.parse('${ApiConfig.baseUrl}${ApiConfig.checkout}'),
         headers: await _getAuthHeaders(),
         body: jsonEncode({
           'payment_method': paymentMethod,
@@ -442,7 +442,7 @@ class ApiService {
   static Future<Map<String, dynamic>> getOrders() async {
     try {
       final response = await http.get(
-        Uri.parse('${ApiConfig.baseUrl}/orders/'),
+        Uri.parse('${ApiConfig.baseUrl}${ApiConfig.orders}'),
         headers: await _getAuthHeaders(),
       );
       
@@ -459,7 +459,7 @@ class ApiService {
   static Future<Map<String, dynamic>> getOrderDetails(String orderId) async {
     try {
       final response = await http.get(
-        Uri.parse('${ApiConfig.baseUrl}/orders/$orderId'),
+        Uri.parse('${ApiConfig.baseUrl}${ApiConfig.orders}$orderId'),
         headers: await _getAuthHeaders(),
       );
       
@@ -486,7 +486,7 @@ class ApiService {
       if (city != null) queryParams['city'] = city;
       if (search != null) queryParams['search'] = search;
       
-      final uri = Uri.parse('${ApiConfig.baseUrl}/stores/')
+      final uri = Uri.parse('${ApiConfig.baseUrl}${ApiConfig.stores}')
           .replace(queryParameters: queryParams.isNotEmpty ? queryParams : null);
       
       final response = await http.get(uri, headers: await _getAuthHeaders());
@@ -508,7 +508,7 @@ class ApiService {
   }) async {
     try {
       final response = await http.post(
-        Uri.parse('${ApiConfig.baseUrl}/stores/nearby'),
+        Uri.parse('${ApiConfig.baseUrl}${ApiConfig.storesNearby}'),
         headers: await _getAuthHeaders(),
         body: jsonEncode({
           'latitude': latitude,
@@ -530,7 +530,7 @@ class ApiService {
   static Future<Map<String, dynamic>> getFeaturedStores() async {
     try {
       final response = await http.get(
-        Uri.parse('${ApiConfig.baseUrl}/stores/featured/list'),
+        Uri.parse('${ApiConfig.baseUrl}${ApiConfig.storesFeatured}'),
         headers: await _getAuthHeaders(),
       );
       
