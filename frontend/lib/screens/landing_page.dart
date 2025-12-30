@@ -41,6 +41,7 @@ class LandingPage extends StatefulWidget {
 class _LandingPageState extends State<LandingPage>
     with TickerProviderStateMixin {
   
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   final ScrollController _scrollController = ScrollController();
   late AnimationController _floatController;
   late AnimationController _pulseController;
@@ -120,9 +121,10 @@ class _LandingPageState extends State<LandingPage>
   Widget build(BuildContext context) {
     final w = MediaQuery.of(context).size.width;
     final isMobile = w < 768;
-    
     return Scaffold(
+      key: _scaffoldKey,
       backgroundColor: _dark,
+      endDrawer: isMobile ? _buildDrawer() : null,
       body: Stack(
         children: [
           _buildBackground(),
@@ -132,11 +134,11 @@ class _LandingPageState extends State<LandingPage>
               // NAVBAR
               SliverAppBar(
                 floating: true,
-                pinned: true, // Keep it visible
-                backgroundColor: _dark.withOpacity(0.8), // More translucent for glass effect
+                pinned: true,
+                backgroundColor: _dark.withOpacity(0.8),
                 elevation: 0,
-                toolbarHeight: 80, // Taller for prominence
-                shape: Border(bottom: BorderSide(color: Colors.white.withOpacity(0.1))), // Subtle separator
+                toolbarHeight: 80,
+                shape: Border(bottom: BorderSide(color: Colors.white.withOpacity(0.1))),
                 flexibleSpace: ClipRRect(
                   child: BackdropFilter(
                     filter: alert_filter(),
@@ -239,22 +241,24 @@ class _LandingPageState extends State<LandingPage>
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        // LOGO - SoApp with lightning bolt
-        Image.asset('assets/logo.png', height: 50),
+        // LOGO
+        GestureDetector(
+          onTap: () => _scrollController.animateTo(0, duration: const Duration(milliseconds: 800), curve: Curves.easeInOut),
+          child: Image.asset('assets/logo.png', height: 42),
+        ),
         
-        // NAV LINKS (Desktop) - matching so-app.tech with scroll functionality
+        // NAV LINKS (Desktop)
         if (!isMobile)
           Row(
             children: [
-              _navLinkWithScroll('How it Works', _howItWorksKey),  // Scrolls to How It Works
-              _navLinkWithScroll('Features', _featuresKey),        // Scrolls to Features section
-              _navLinkWithScroll('Retailers', _retailersKey),     // Scrolls to Retailers section
-              _navLinkWithScroll('About', _founderKey),         // Scrolls to Founder/About
-              _navLinkWithScroll('Download', _downloadKey),      // Scrolls to Download CTA
+              _navLinkWithScroll('How it Works', _howItWorksKey),
+              _navLinkWithScroll('Features', _featuresKey),
+              _navLinkWithScroll('Retailers', _retailersKey),
+              _navLinkWithScroll('About', _founderKey),
             ],
           ),
         
-        // CTA
+        // CTA & Menu
         Row(
           children: [
             if (!isMobile) ...[
@@ -262,25 +266,91 @@ class _LandingPageState extends State<LandingPage>
                 onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LoginScreen())),
                 child: const Text('Login', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
               ),
-              const SizedBox(width: 16),
+              const SizedBox(width: 12),
+              _ctaButton('Sign Up', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SignupScreen()))),
+            ] else ...[
+              // Contextual Mobile CTA
               TextButton(
-                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SignupScreen())),
+                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LoginScreen())),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(color: _cyan.withOpacity(0.5)),
-                    color: _cyan.withOpacity(0.1),
                   ),
-                  child: const Text('Sign Up', style: TextStyle(color: _cyan, fontWeight: FontWeight.bold)),
+                  child: const Text('Login', style: TextStyle(color: _cyan, fontWeight: FontWeight.bold, fontSize: 13)),
                 ),
               ),
-              const SizedBox(width: 16),
+              const SizedBox(width: 8),
+              IconButton(
+                icon: const Icon(Icons.menu_rounded, color: Colors.white, size: 28),
+                onPressed: () => _scaffoldKey.currentState?.openEndDrawer(),
+              ),
             ],
-            _ctaButton('Download App 📲', () => _scrollToKey(_downloadKey)),
           ],
         ),
       ],
+    );
+  }
+
+  Widget _buildDrawer() {
+    return Drawer(
+      backgroundColor: _dark,
+      child: Container(
+        decoration: BoxDecoration(
+          border: Border(left: BorderSide(color: Colors.white.withOpacity(0.1))),
+        ),
+        child: Column(
+          children: [
+            DrawerHeader(
+              decoration: BoxDecoration(color: _cyan.withOpacity(0.05)),
+              child: Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Image.asset('assets/logo.png', height: 40),
+                    const SizedBox(height: 12),
+                    const Text('Premium Shopping', style: TextStyle(color: Colors.white70, fontSize: 12, letterSpacing: 1)),
+                  ],
+                ),
+              ),
+            ),
+            _drawerItem('Home', Icons.home_filled, () {
+              Navigator.pop(context);
+              _scrollController.animateTo(0, duration: const Duration(milliseconds: 500), curve: Curves.easeOut);
+            }),
+            _drawerItem('How it Works', Icons.lightbulb_outline, () {
+              Navigator.pop(context);
+              _scrollToKey(_howItWorksKey);
+            }),
+            _drawerItem('Features', Icons.auto_awesome, () {
+              Navigator.pop(context);
+              _scrollToKey(_featuresKey);
+            }),
+            _drawerItem('Retailers', Icons.storefront_outlined, () {
+              Navigator.pop(context);
+              _scrollToKey(_retailersKey);
+            }),
+            const Spacer(),
+            Padding(
+              padding: const EdgeInsets.all(24.0),
+              child: _ctaButton('Get Started 🚀', () {
+                Navigator.pop(context);
+                Navigator.push(context, MaterialPageRoute(builder: (_) => const SignupScreen()));
+              }, fullWidth: true),
+            ),
+            const SizedBox(height: 20),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _drawerItem(String title, IconData icon, VoidCallback onTap) {
+    return ListTile(
+      leading: Icon(icon, color: _cyan, size: 22),
+      title: Text(title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w500)),
+      onTap: onTap,
     );
   }
 
@@ -1140,10 +1210,12 @@ class _LandingPageState extends State<LandingPage>
     );
   }
 
-  Widget _ctaButton(String text, VoidCallback onTap) {
+  Widget _ctaButton(String text, VoidCallback onTap, {bool fullWidth = false}) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
+        width: fullWidth ? double.infinity : null,
+        alignment: fullWidth ? Alignment.center : null,
         padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
         decoration: BoxDecoration(
           gradient: LinearGradient(colors: [_cyan, const Color(0xFF00B4D8)]),  // Cyan-blue gradient
