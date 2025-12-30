@@ -71,7 +71,7 @@ async def register(
     
     # Generate token
     access_token = create_access_token(
-        data={"sub": new_user.id},
+        data={"sub": new_user.id, "role": new_user.role},
         expires_delta=timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     )
     
@@ -106,7 +106,7 @@ async def login(
     
     # Generate token
     access_token = create_access_token(
-        data={"sub": user.id},
+        data={"sub": user.id, "role": user.role},
         expires_delta=timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     )
     

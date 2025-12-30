@@ -11,8 +11,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../utils/theme.dart';
-import 'shopping_home_screen.dart';
+import 'package:soapp/utils/theme.dart';
+import 'package:soapp/features/customer/shop/shopping_home_screen.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});

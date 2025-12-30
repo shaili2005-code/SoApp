@@ -21,6 +21,7 @@ from fastapi import APIRouter
 from . import auth
 from .customer import users, profiles, scan, products, cart, orders, stores
 from .admin import nfc_tags
+from .routes import admin as admin_routes
 
 # Create the main v1 router
 api_router = APIRouter()
@@ -53,6 +54,7 @@ api_router.include_router(customer_router, prefix="/customer")
 admin_router = APIRouter()
 
 admin_router.include_router(nfc_tags.router, prefix="/tags", tags=["Admin: NFC Tags"])
+admin_router.include_router(admin_routes.router, tags=["Admin: Dashboard"])
 
 api_router.include_router(admin_router, prefix="/admin")
 

@@ -11,8 +11,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:soapp/features/customer/auth/landing_page.dart';
-import 'package:soapp/features/customer/discovery/shopping_home_screen.dart';
+import 'package:soapp/features/customer/shop/shopping_home_screen.dart';
 import 'package:soapp/features/customer/auth/onboarding_screen.dart';
+import 'package:soapp/features/admin/admin_shell.dart';
+import 'package:soapp/features/store/store_shell.dart';
 import 'package:soapp/services/auth_storage.dart';
 import 'package:soapp/services/api_service.dart';
 import 'package:soapp/utils/theme.dart';
@@ -77,6 +79,8 @@ class _AuthWrapperState extends State<AuthWrapper> with SingleTickerProviderStat
   bool _isLoggedIn = false;
   bool _hasCompletedOnboarding = false;
   
+  String _userRole = 'customer';
+  
   // Animation
   late AnimationController _pulseController;
   late Animation<double> _pulseAnimation;
@@ -113,8 +117,10 @@ class _AuthWrapperState extends State<AuthWrapper> with SingleTickerProviderStat
       final result = await ApiService.getCurrentUser();
       
       if (result['success']) {
+        final userData = result['user'] as Map<String, dynamic>?;
         setState(() {
           _isLoggedIn = true;
+          _userRole = userData?['role'] ?? 'customer';
           _isLoading = false;
         });
         return;
@@ -226,8 +232,15 @@ class _AuthWrapperState extends State<AuthWrapper> with SingleTickerProviderStat
 
     // Navigation logic
     if (_isLoggedIn) {
-      // Logged in - go to home
-      return const ShoppingHomeScreen();
+      // Logged in - go to appropriate shell based on role
+      switch (_userRole) {
+        case 'admin':
+          return const AdminShell();
+        case 'store':
+          return const StoreShell();
+        default:
+          return const ShoppingHomeScreen();
+      }
     } else if (!_hasCompletedOnboarding) {
       // First time user - show onboarding
       return const OnboardingScreen();

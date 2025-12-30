@@ -19,6 +19,7 @@ class User(Base):
     email = Column(String, unique=True, index=True, nullable=False)
     phone = Column(String, unique=True, index=True, nullable=True)
     hashed_password = Column(String, nullable=False)
+    role = Column(String, default="customer", nullable=False) # admin, store, customer
     
     # Profile info
     full_name = Column(String, nullable=True)

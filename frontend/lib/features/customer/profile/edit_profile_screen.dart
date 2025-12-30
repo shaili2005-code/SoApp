@@ -546,7 +546,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
         fillColor: AppColors.surface.withValues(alpha: 0.5),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: AppColors.glassBorder.withOpacity(0.3)),
+          borderSide: BorderSide(color: AppColors.glassBorder.withValues(alpha: 0.3)),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),

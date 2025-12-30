@@ -48,6 +48,8 @@ dependencies:
   # MEDIA - For profile photo upload
   # ============================================================
   image_picker: ^1.0.7            # Camera & gallery access
+  intl: ^0.19.0                   # Date formatting
+  fl_chart: ^0.68.0               # Charts & Graphs
 
 dev_dependencies:
   flutter_test:

@@ -13,7 +13,9 @@ import 'package:soapp/widgets/animated_button.dart';
 import 'package:soapp/utils/theme.dart';
 import 'package:soapp/services/api_service.dart';
 import 'signup_screen.dart';
-import 'package:soapp/features/customer/discovery/shopping_home_screen.dart';
+import 'package:soapp/features/customer/shop/shopping_home_screen.dart';
+import 'package:soapp/features/admin/admin_dashboard.dart';
+import 'package:soapp/features/store/store_shell.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -158,9 +160,30 @@ class _LoginScreenState extends State<LoginScreen>
         ),
       );
       
-      // Navigate to shopping home screen
+      // Fetch the user to get their role
+      final userResult = await ApiService.getCurrentUser();
+      String role = 'customer';
+      if (userResult['success']) {
+        final user = userResult['user'] as Map<String, dynamic>?;
+        role = user?['role'] ?? 'customer';
+      }
+      
+      if (!mounted) return;
+      
+      Widget destinationScreen;
+      switch (role) {
+        case 'admin':
+          destinationScreen = const AdminDashboard();
+          break;
+        case 'store':
+          destinationScreen = const StoreShell();
+          break;
+        default:
+          destinationScreen = const ShoppingHomeScreen();
+      }
+      
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const ShoppingHomeScreen()),
+        MaterialPageRoute(builder: (_) => destinationScreen),
       );
     } else {
       // ============ ERROR ============
@@ -258,7 +281,7 @@ class _LoginScreenState extends State<LoginScreen>
                                 borderRadius: BorderRadius.circular(22),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: AppColors.primary.withOpacity(0.5),
+                                    color: AppColors.primary.withValues(alpha: 0.5),
                                     blurRadius: 40,
                                     spreadRadius: 0,
                                   ),
@@ -404,7 +427,7 @@ class _LoginScreenState extends State<LoginScreen>
                                                 : Colors.transparent,
                                             boxShadow: _rememberMe ? [
                                               BoxShadow(
-                                                color: AppColors.primary.withOpacity(0.4),
+                                                color: AppColors.primary.withValues(alpha: 0.4),
                                                 blurRadius: 8,
                                               ),
                                             ] : null,
@@ -598,8 +621,8 @@ class _SocialLoginButtonState extends State<_SocialLoginButton> {
           padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
           decoration: BoxDecoration(
             color: _isHovered 
-                ? AppColors.surfaceLight.withOpacity(0.8) 
-                : AppColors.surfaceLight.withOpacity(0.5),
+                ? AppColors.surfaceLight.withValues(alpha: 0.8) 
+                : AppColors.surfaceLight.withValues(alpha: 0.5),
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: _isHovered ? AppColors.primary : AppColors.inputBorder,
@@ -607,7 +630,7 @@ class _SocialLoginButtonState extends State<_SocialLoginButton> {
             ),
             boxShadow: _isHovered ? [
               BoxShadow(
-                color: AppColors.primary.withOpacity(0.2),
+                color: AppColors.primary.withValues(alpha: 0.2),
                 blurRadius: 12,
               ),
             ] : null,

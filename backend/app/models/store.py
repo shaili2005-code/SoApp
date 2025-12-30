@@ -40,6 +40,7 @@ class Store(Base):
     
     # Status
     is_active = Column(Boolean, default=True)
+    status = Column(String(20), default="pending")  # pending, approved, rejected, blocked
     is_featured = Column(Boolean, default=False)
     
     # Media

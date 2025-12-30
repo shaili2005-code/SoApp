@@ -13,6 +13,9 @@ from app.core.config import settings
 from app.api.v1 import router as api_v1_router
 from app.db.database import engine, Base
 
+# Import all models to register them with Base
+from app.models import User, Store, Order, Product, RfidRequest  # noqa: F401
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -67,3 +70,8 @@ async def health_check():
         "database": "connected",
         "service": "SoApp Backend",
     }
+
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run("app.main:app", host="0.0.0.0", port=8000, reload=True)

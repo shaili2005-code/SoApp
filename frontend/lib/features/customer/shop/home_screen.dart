@@ -9,7 +9,6 @@
 // - Bottom navigation
 // ============================================================
 
-import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:soapp/services/api_service.dart';
 import 'package:soapp/utils/theme.dart';
@@ -196,7 +195,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               gradient: AppColors.buttonGradient,
               boxShadow: [
                 BoxShadow(
-                  color: AppColors.primary.withOpacity(0.4),
+                  color: AppColors.primary.withValues(alpha: 0.4),
                   blurRadius: 12,
                 ),
               ],
@@ -253,10 +252,10 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface.withOpacity(0.5),
+        color: AppColors.surface.withValues(alpha: 0.5),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: color.withOpacity(0.2),
+          color: color.withValues(alpha: 0.2),
           width: 1,
         ),
       ),
@@ -266,7 +265,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: color.withOpacity(0.15),
+              color: color.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(icon, color: color, size: 20),
@@ -354,7 +353,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               borderRadius: BorderRadius.circular(16),
               boxShadow: [
                 BoxShadow(
-                  color: gradient[0].withOpacity(0.3),
+                  color: gradient[0].withValues(alpha: 0.3),
                   blurRadius: 15,
                   offset: const Offset(0, 8),
                 ),
@@ -424,10 +423,10 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface.withOpacity(0.5),
+        color: AppColors.surface.withValues(alpha: 0.5),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: AppColors.inputBorder.withOpacity(0.3),
+          color: AppColors.inputBorder.withValues(alpha: 0.3),
         ),
       ),
       child: Row(
@@ -438,8 +437,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: [
-                  AppColors.primary.withOpacity(0.5),
-                  AppColors.gradientPurple.withOpacity(0.5),
+                  AppColors.primary.withValues(alpha: 0.5),
+                  AppColors.gradientPurple.withValues(alpha: 0.5),
                 ],
               ),
               borderRadius: BorderRadius.circular(14),
@@ -511,7 +510,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                     gradient: AppColors.buttonGradient,
                     boxShadow: [
                       BoxShadow(
-                        color: AppColors.primary.withOpacity(0.5),
+                        color: AppColors.primary.withValues(alpha: 0.5),
                         blurRadius: 40,
                         spreadRadius: 10,
                       ),
@@ -613,7 +612,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               gradient: AppColors.buttonGradient,
               boxShadow: [
                 BoxShadow(
-                  color: AppColors.primary.withOpacity(0.4),
+                  color: AppColors.primary.withValues(alpha: 0.4),
                   blurRadius: 20,
                 ),
               ],
@@ -677,9 +676,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(vertical: 16),
               decoration: BoxDecoration(
-                color: Colors.red.withOpacity(0.1),
+                color: Colors.red.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.red.withOpacity(0.3)),
+                border: Border.all(color: Colors.red.withValues(alpha: 0.3)),
               ),
               child: const Center(
                 child: Text(
@@ -702,7 +701,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
-        color: AppColors.surface.withOpacity(0.5),
+        color: AppColors.surface.withValues(alpha: 0.5),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
@@ -737,7 +736,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         color: AppColors.surface,
         border: Border(
           top: BorderSide(
-            color: AppColors.inputBorder.withOpacity(0.3),
+            color: AppColors.inputBorder.withValues(alpha: 0.3),
           ),
         ),
       ),
@@ -765,7 +764,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         decoration: BoxDecoration(
-          color: isActive ? AppColors.primary.withOpacity(0.15) : Colors.transparent,
+          color: isActive ? AppColors.primary.withValues(alpha: 0.15) : Colors.transparent,
           borderRadius: BorderRadius.circular(12),
         ),
         child: Column(
@@ -803,8 +802,8 @@ class _DashboardBackgroundPainter extends CustomPainter {
     // Top gradient blob
     paint.shader = RadialGradient(
       colors: [
-        AppColors.primary.withOpacity(0.15),
-        AppColors.primary.withOpacity(0.0),
+        AppColors.primary.withValues(alpha: 0.15),
+        AppColors.primary.withValues(alpha: 0.0),
       ],
     ).createShader(Rect.fromCircle(
       center: Offset(size.width * 0.8, size.height * 0.1),
@@ -820,8 +819,8 @@ class _DashboardBackgroundPainter extends CustomPainter {
     // Bottom gradient blob
     paint.shader = RadialGradient(
       colors: [
-        AppColors.gradientPurple.withOpacity(0.1),
-        AppColors.gradientPurple.withOpacity(0.0),
+        AppColors.gradientPurple.withValues(alpha: 0.1),
+        AppColors.gradientPurple.withValues(alpha: 0.0),
       ],
     ).createShader(Rect.fromCircle(
       center: Offset(size.width * 0.2, size.height * 0.7),

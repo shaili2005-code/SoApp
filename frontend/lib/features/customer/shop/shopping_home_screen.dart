@@ -9,16 +9,15 @@
 // - Premium bottom navigation
 // ============================================================
 
-import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:soapp/services/api_service.dart';
 import 'package:soapp/utils/theme.dart';
 import 'package:soapp/features/customer/auth/login_screen.dart';
-import 'package:soapp/features/customer/discovery/scan_product_screen.dart';
+import 'package:soapp/features/customer/shop/scan_product_screen.dart';
 import 'package:soapp/features/customer/cart/cart_screen.dart';
 import 'package:soapp/features/customer/profile/order_history_screen.dart';
-import 'package:soapp/features/customer/discovery/store_selector_screen.dart';
+import 'package:soapp/features/customer/shop/store_selector_screen.dart';
 import 'package:soapp/features/customer/profile/edit_profile_screen.dart';
 
 class ShoppingHomeScreen extends StatefulWidget {
@@ -606,7 +605,7 @@ class _ShoppingHomeScreenState extends State<ShoppingHomeScreen>
               children: [
                 Icon(
                   promo['icon'] as IconData,
-                  color: Colors.white.withOpacity(0.9),
+                  color: Colors.white.withValues(alpha: 0.9),
                   size: 28,
                 ),
                 Column(
@@ -746,10 +745,10 @@ class _ShoppingHomeScreenState extends State<ShoppingHomeScreen>
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.surface.withOpacity(0.5),
+        color: AppColors.surface.withValues(alpha: 0.5),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: AppColors.glassBorder.withOpacity(0.2),
+          color: AppColors.glassBorder.withValues(alpha: 0.2),
         ),
       ),
       child: Column(
@@ -996,7 +995,7 @@ class _ShoppingHomeScreenState extends State<ShoppingHomeScreen>
         color: AppColors.surface,
         border: Border(
           top: BorderSide(
-            color: AppColors.glassBorder.withOpacity(0.2),
+            color: AppColors.glassBorder.withValues(alpha: 0.2),
           ),
         ),
         boxShadow: [

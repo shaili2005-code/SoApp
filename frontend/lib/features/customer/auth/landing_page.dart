@@ -699,7 +699,7 @@ class _LandingPageState extends State<LandingPage>
 
     return Container(
       padding: EdgeInsets.symmetric(horizontal: isMobile ? 20 : 80, vertical: 80),
-      color: _surface.withOpacity(0.5),
+      color: _surface.withValues(alpha: 0.5),
       child: Column(
         children: [
           _sectionTag('HOW IT WORKS'),
@@ -873,7 +873,7 @@ class _LandingPageState extends State<LandingPage>
     
     return Container(
       padding: EdgeInsets.symmetric(horizontal: isMobile ? 20 : 80, vertical: 80),
-      color: _surface.withOpacity(0.5),
+      color: _surface.withValues(alpha: 0.5),
       child: Column(
         children: [
           _sectionTag('FOR RETAILERS'),
@@ -920,7 +920,7 @@ class _LandingPageState extends State<LandingPage>
       child: Container(
         padding: EdgeInsets.all(isMobile ? 30 : 50),
         decoration: BoxDecoration(
-          gradient: LinearGradient(colors: [_surface, _surface.withOpacity(0.5)]),
+          gradient: LinearGradient(colors: [_surface, _surface.withValues(alpha: 0.5)]),
           borderRadius: BorderRadius.circular(24),
           border: Border.all(color: _cyan.withValues(alpha: 0.2)),
         ),
@@ -967,7 +967,7 @@ class _LandingPageState extends State<LandingPage>
     
     return Container(
       padding: EdgeInsets.symmetric(horizontal: isMobile ? 20 : 80, vertical: 60),
-      color: _surface.withOpacity(0.5),
+      color: _surface.withValues(alpha: 0.5),
       child: Wrap(
         spacing: 40,
         runSpacing: 30,
@@ -1073,7 +1073,7 @@ class _LandingPageState extends State<LandingPage>
             children: [
               Text(
                 '© 2025 SoApp. All rights reserved.',
-                style: TextStyle(color: Colors.white.withOpacity(0.35), fontSize: 13),
+                style: TextStyle(color: Colors.white.withValues(alpha: 0.35), fontSize: 13),
               ),
               Row(
                 children: [
@@ -1103,7 +1103,7 @@ class _LandingPageState extends State<LandingPage>
               const SizedBox(height: 16),
               Text(
                 'Scan. Shop. Simplify.',
-                style: TextStyle(color: Colors.white.withOpacity(0.5), fontSize: 15),
+                style: TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 15),
               ),
               const SizedBox(height: 12),
               Text(

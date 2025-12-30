@@ -17,6 +17,7 @@ class UserCreate(BaseModel):
     password: str = Field(..., min_length=6, max_length=100)
     full_name: Optional[str] = None
     phone: Optional[str] = None
+    role: str = "customer"
 
 
 class UserLogin(BaseModel):
@@ -54,6 +55,7 @@ class UserResponse(UserBase):
     id: str
     is_active: bool
     is_verified: bool
+    role: str
     created_at: datetime
     
     class Config:

@@ -574,10 +574,471 @@ class ApiService {
       if (response.statusCode == 200) {
         return {'success': true, 'user': jsonDecode(response.body)};
       }
+        return {'success': false, 'message': 'Failed to update profile'};
+    } catch (e) {
+      return {'success': false, 'message': 'Connection error'};
+    }
+  }
+
+  // ============================================================
+  // ADMIN API METHODS
+  // ============================================================
+
+  /// Get admin dashboard stats
+  static Future<Map<String, dynamic>> getAdminStats() async {
+    try {
+      final headers = await _getAuthHeaders();
+      final response = await http.get(
+        Uri.parse('${ApiConfig.baseUrl}/api/v1/admin/stats'),
+        headers: headers,
+      );
+      
+      if (response.statusCode == 200) {
+        return {'success': true, 'data': jsonDecode(response.body)};
+      }
+      return {'success': false, 'message': 'Failed to load stats'};
+    } catch (e) {
+      return {'success': false, 'message': 'Connection error'};
+    }
+  }
+
+  /// Get all users (admin only)
+  static Future<Map<String, dynamic>> getAdminUsers() async {
+    try {
+      final headers = await _getAuthHeaders();
+      final response = await http.get(
+        Uri.parse('${ApiConfig.baseUrl}/api/v1/admin/users'),
+        headers: headers,
+      );
+      
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        return {'success': true, 'users': data['users'] ?? []};
+      }
+      return {'success': false, 'message': 'Failed to load users'};
+    } catch (e) {
+      return {'success': false, 'message': 'Connection error'};
+    }
+  }
+
+  /// Get all stores with filters (admin only)
+  static Future<Map<String, dynamic>> getAdminStores({
+    String? statusFilter,
+    String? category,
+    String? search,
+  }) async {
+    try {
+      final headers = await _getAuthHeaders();
+      final queryParams = <String, String>{};
+      if (statusFilter != null) queryParams['status_filter'] = statusFilter;
+      if (category != null) queryParams['category'] = category;
+      if (search != null) queryParams['search'] = search;
+      
+      final uri = Uri.parse('${ApiConfig.baseUrl}/api/v1/admin/stores')
+          .replace(queryParameters: queryParams.isNotEmpty ? queryParams : null);
+      
+      final response = await http.get(uri, headers: headers);
+      
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        return {
+          'success': true,
+          'stores': data['stores'] ?? [],
+          'total': data['total'] ?? 0,
+          'approved_count': data['approved_count'] ?? 0,
+          'pending_count': data['pending_count'] ?? 0,
+        };
+      }
+      return {'success': false, 'message': 'Failed to load stores'};
+    } catch (e) {
+      return {'success': false, 'message': 'Connection error'};
+    }
+  }
+
+  /// Get all orders with optional filters (admin only)
+  static Future<Map<String, dynamic>> getAdminOrders({
+    String? statusFilter,
+    String? search,
+  }) async {
+    try {
+      final headers = await _getAuthHeaders();
+      final queryParams = <String, String>{};
+      if (statusFilter != null) queryParams['status_filter'] = statusFilter;
+      if (search != null) queryParams['search'] = search;
+      
+      final uri = Uri.parse('${ApiConfig.baseUrl}/api/v1/admin/orders')
+          .replace(queryParameters: queryParams.isNotEmpty ? queryParams : null);
+      
+      final response = await http.get(uri, headers: headers);
+      
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        return {'success': true, 'orders': data['orders'] ?? [], 'total': data['total'] ?? 0};
+      }
+      return {'success': false, 'message': 'Failed to load orders'};
+    } catch (e) {
+      return {'success': false, 'message': 'Connection error'};
+    }
+  }
+
+  /// Approve a store (admin only)
+  static Future<Map<String, dynamic>> approveStore(String storeId) async {
+    try {
+      final headers = await _getAuthHeaders();
+      final response = await http.patch(
+        Uri.parse('${ApiConfig.baseUrl}/api/v1/admin/stores/$storeId/approve'),
+        headers: headers,
+      );
+      
+      if (response.statusCode == 200) {
+        return {'success': true, 'message': 'Store approved'};
+      }
+      return {'success': false, 'message': 'Failed to approve store'};
+    } catch (e) {
+      return {'success': false, 'message': 'Connection error'};
+    }
+  }
+
+  /// Reject a store (admin only)
+  static Future<Map<String, dynamic>> rejectStore(String storeId) async {
+    try {
+      final headers = await _getAuthHeaders();
+      final response = await http.patch(
+        Uri.parse('${ApiConfig.baseUrl}/api/v1/admin/stores/$storeId/reject'),
+        headers: headers,
+      );
+      
+      if (response.statusCode == 200) {
+        return {'success': true, 'message': 'Store rejected'};
+      }
+      return {'success': false, 'message': 'Failed to reject store'};
+    } catch (e) {
+      return {'success': false, 'message': 'Connection error'};
+    }
+  }
+
+  /// Get dashboard stats (admin only)
+  static Future<Map<String, dynamic>> getAdminDashboardStats() async {
+    try {
+      final headers = await _getAuthHeaders();
+      final response = await http.get(
+        Uri.parse('${ApiConfig.baseUrl}/api/v1/admin/dashboard/stats'),
+        headers: headers,
+      );
+      
+      if (response.statusCode == 200) {
+        return {'success': true, 'data': jsonDecode(response.body)};
+      }
+      return {'success': false, 'message': 'Failed to load stats'};
+    } catch (e) {
+      return {'success': false, 'message': 'Connection error'};
+    }
+  }
+
+  /// Get recent activities (admin only)
+  static Future<Map<String, dynamic>> getAdminActivities() async {
+    try {
+      final headers = await _getAuthHeaders();
+      final response = await http.get(
+        Uri.parse('${ApiConfig.baseUrl}/api/v1/admin/dashboard/activities'),
+        headers: headers,
+      );
+      
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        return {'success': true, 'activities': data['activities'] ?? []};
+      }
+      return {'success': false, 'message': 'Failed to load activities'};
+    } catch (e) {
+      return {'success': false, 'message': 'Connection error'};
+    }
+  }
+
+  /// Get all customers (admin only)
+  static Future<Map<String, dynamic>> getAdminCustomers({
+    String? statusFilter,
+    String? search,
+  }) async {
+    try {
+      final headers = await _getAuthHeaders();
+      final queryParams = <String, String>{};
+      if (statusFilter != null) queryParams['status_filter'] = statusFilter;
+      if (search != null) queryParams['search'] = search;
+      
+      final uri = Uri.parse('${ApiConfig.baseUrl}/api/v1/admin/customers')
+          .replace(queryParameters: queryParams.isNotEmpty ? queryParams : null);
+      
+      final response = await http.get(uri, headers: headers);
+      
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        return {'success': true, 'customers': data['customers'] ?? [], 'total': data['total'] ?? 0};
+      }
+      return {'success': false, 'message': 'Failed to load customers'};
+    } catch (e) {
+      return {'success': false, 'message': 'Connection error'};
+    }
+  }
+
+
+
+  /// Get pending stores (admin only)
+  static Future<Map<String, dynamic>> getAdminPendingStores({
+    String? category,
+    String? search,
+  }) async {
+    try {
+      final headers = await _getAuthHeaders();
+      final queryParams = <String, String>{};
+      if (category != null) queryParams['category'] = category;
+      if (search != null) queryParams['search'] = search;
+      
+      final uri = Uri.parse('${ApiConfig.baseUrl}/api/v1/admin/stores/pending')
+          .replace(queryParameters: queryParams.isNotEmpty ? queryParams : null);
+      
+      final response = await http.get(uri, headers: headers);
+      
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        return {'success': true, 'stores': data['stores'] ?? [], 'pending_count': data['pending_count'] ?? 0};
+      }
+      return {'success': false, 'message': 'Failed to load pending stores'};
+    } catch (e) {
+      return {'success': false, 'message': 'Connection error'};
+    }
+  }
+
+  /// Get store details (admin only)
+  static Future<Map<String, dynamic>> getAdminStoreDetails(String storeId) async {
+    try {
+      final headers = await _getAuthHeaders();
+      final response = await http.get(
+        Uri.parse('${ApiConfig.baseUrl}/api/v1/admin/stores/$storeId'),
+        headers: headers,
+      );
+      
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        return {'success': true, 'store': data['store'] ?? {}, 'performance': data['performance'] ?? {}};
+      }
+      return {'success': false, 'message': 'Failed to load store details'};
+    } catch (e) {
+      return {'success': false, 'message': 'Connection error'};
+    }
+  }
+
+  /// Get revenue analytics (admin only)
+  static Future<Map<String, dynamic>> getAdminRevenue() async {
+    try {
+      final headers = await _getAuthHeaders();
+      final response = await http.get(
+        Uri.parse('${ApiConfig.baseUrl}/api/v1/admin/revenue'),
+        headers: headers,
+      );
+      
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        return {'success': true, 'data': data};
+      }
+      return {'success': false, 'message': 'Failed to load revenue'};
+    } catch (e) {
+      return {'success': false, 'message': 'Connection error'};
+    }
+  }
+
+  /// Get support tickets (admin only)
+  static Future<Map<String, dynamic>> getSupportTickets({
+    String? statusFilter,
+    String? ticketType,
+    String? search,
+  }) async {
+    try {
+      final headers = await _getAuthHeaders();
+      final queryParams = <String, String>{};
+      if (statusFilter != null) queryParams['status_filter'] = statusFilter;
+      if (ticketType != null) queryParams['ticket_type'] = ticketType;
+      if (search != null) queryParams['search'] = search;
+      
+      final uri = Uri.parse('${ApiConfig.baseUrl}/api/v1/admin/support/tickets')
+          .replace(queryParameters: queryParams.isNotEmpty ? queryParams : null);
+      
+      final response = await http.get(uri, headers: headers);
+      
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        return {'success': true, 'tickets': data['tickets'] ?? [], 'counts': data['counts'] ?? {}};
+      }
+      return {'success': false, 'message': 'Failed to load tickets'};
+    } catch (e) {
+      return {'success': false, 'message': 'Connection error'};
+    }
+  }
+
+  /// Get RFID requests (admin only)
+  static Future<Map<String, dynamic>> getRfidRequests({
+    String? statusFilter,
+    String? search,
+  }) async {
+    try {
+      final headers = await _getAuthHeaders();
+      final queryParams = <String, String>{};
+      if (statusFilter != null) queryParams['status_filter'] = statusFilter;
+      if (search != null) queryParams['search'] = search;
+      
+      final uri = Uri.parse('${ApiConfig.baseUrl}/api/v1/admin/rfid/requests')
+          .replace(queryParameters: queryParams.isNotEmpty ? queryParams : null);
+      
+      final response = await http.get(uri, headers: headers);
+      
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        return {
+          'success': true,
+          'requests': data['requests'] ?? [],
+          'stats': data['stats'] ?? {},
+        };
+      }
+      return {'success': false, 'message': 'Failed to load RFID requests'};
+    } catch (e) {
+      return {'success': false, 'message': 'Connection error'};
+    }
+  }
+
+  /// Approve RFID request (admin only)
+  static Future<Map<String, dynamic>> approveRfidRequest(String requestId) async {
+    try {
+      final headers = await _getAuthHeaders();
+      final response = await http.patch(
+        Uri.parse('${ApiConfig.baseUrl}/api/v1/admin/rfid/requests/$requestId/approve'),
+        headers: headers,
+      );
+      
+      if (response.statusCode == 200) {
+        return {'success': true, 'message': 'Request approved'};
+      }
+      return {'success': false, 'message': 'Failed to approve request'};
+    } catch (e) {
+      return {'success': false, 'message': 'Connection error'};
+    }
+  }
+
+  /// Reject RFID request (admin only)
+  static Future<Map<String, dynamic>> rejectRfidRequest(String requestId) async {
+    try {
+      final headers = await _getAuthHeaders();
+      final response = await http.patch(
+        Uri.parse('${ApiConfig.baseUrl}/api/v1/admin/rfid/requests/$requestId/reject'),
+        headers: headers,
+      );
+      
+      if (response.statusCode == 200) {
+        return {'success': true, 'message': 'Request rejected'};
+      }
+      return {'success': false, 'message': 'Failed to reject request'};
+    } catch (e) {
+      return {'success': false, 'message': 'Connection error'};
+    }
+  }
+
+  /// Delete RFID request (admin only - rejected requests only)
+  static Future<Map<String, dynamic>> deleteRfidRequest(String requestId) async {
+    try {
+      final headers = await _getAuthHeaders();
+      final response = await http.delete(
+        Uri.parse('${ApiConfig.baseUrl}/api/v1/admin/rfid/requests/$requestId'),
+        headers: headers,
+      );
+      
+      if (response.statusCode == 200) {
+        return {'success': true, 'message': 'Request deleted'};
+      }
+      return {'success': false, 'message': 'Failed to delete request'};
+    } catch (e) {
+      return {'success': false, 'message': 'Connection error'};
+    }
+  }
+
+  /// Get admin profile (admin only)
+  static Future<Map<String, dynamic>> getAdminProfile() async {
+    try {
+      final headers = await _getAuthHeaders();
+      final response = await http.get(
+        Uri.parse('${ApiConfig.baseUrl}/api/v1/admin/profile'),
+        headers: headers,
+      );
+      
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        return {'success': true, 'profile': data};
+      }
+      return {'success': false, 'message': 'Failed to load profile'};
+    } catch (e) {
+      return {'success': false, 'message': 'Connection error'};
+    }
+  }
+
+  /// Update admin profile (admin only)
+  static Future<Map<String, dynamic>> updateAdminProfile({
+    String? fullName,
+    String? phone,
+    String? region,
+  }) async {
+    try {
+      final headers = await _getAuthHeaders();
+      final queryParams = <String, String>{};
+      if (fullName != null) queryParams['full_name'] = fullName;
+      if (phone != null) queryParams['phone'] = phone;
+      if (region != null) queryParams['region'] = region;
+      
+      final uri = Uri.parse('${ApiConfig.baseUrl}/api/v1/admin/profile')
+          .replace(queryParameters: queryParams.isNotEmpty ? queryParams : null);
+      
+      final response = await http.patch(uri, headers: headers);
+      
+      if (response.statusCode == 200) {
+        return {'success': true, 'message': 'Profile updated'};
+      }
       return {'success': false, 'message': 'Failed to update profile'};
     } catch (e) {
       return {'success': false, 'message': 'Connection error'};
     }
   }
-}
 
+  /// Toggle customer active status (blacklist/activate)
+  static Future<Map<String, dynamic>> toggleCustomerStatus(String customerId) async {
+    try {
+      final headers = await _getAuthHeaders();
+      final response = await http.patch(
+        Uri.parse('${ApiConfig.baseUrl}/api/v1/admin/customers/$customerId/toggle-status'),
+        headers: headers,
+      );
+      
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        return {'success': true, 'customer': data['customer'], 'message': data['message']};
+      }
+      return {'success': false, 'message': 'Failed to update customer status'};
+    } catch (e) {
+      return {'success': false, 'message': 'Connection error'};
+    }
+  }
+
+  /// Toggle store active status (blacklist/activate)
+  static Future<Map<String, dynamic>> toggleStoreStatus(String storeId) async {
+    try {
+      final headers = await _getAuthHeaders();
+      final response = await http.patch(
+        Uri.parse('${ApiConfig.baseUrl}/api/v1/admin/stores/$storeId/toggle-status'),
+        headers: headers,
+      );
+      
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        return {'success': true, 'store': data['store'], 'message': data['message']};
+      }
+      return {'success': false, 'message': 'Failed to update store status'};
+    } catch (e) {
+      return {'success': false, 'message': 'Connection error'};
+    }
+  }
+}

@@ -169,7 +169,7 @@ class _ScanProductScreenState extends State<ScanProductScreen>
     // Simulate API call
     await Future.delayed(const Duration(milliseconds: 800));
 
-    final result = await ApiService.addToCart(
+    await ApiService.addToCart(
       productId: _scannedProduct!['id'],
     );
 
@@ -273,7 +273,7 @@ class _ScanProductScreenState extends State<ScanProductScreen>
             color: AppColors.surface,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: AppColors.glassBorder.withOpacity(0.3),
+              color: AppColors.glassBorder.withValues(alpha: 0.3),
             ),
           ),
           child: Row(
@@ -311,17 +311,17 @@ class _ScanProductScreenState extends State<ScanProductScreen>
               width: 260,
               height: 260,
               decoration: BoxDecoration(
-                color: AppColors.surface.withOpacity(0.5),
+                color: AppColors.surface.withValues(alpha: 0.5),
                 shape: BoxShape.circle,
                 border: Border.all(
                   color: _isScanning
                       ? AppColors.primary
-                      : AppColors.glassBorder.withOpacity(0.5),
+                      : AppColors.glassBorder.withValues(alpha: 0.5),
                   width: 3,
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: AppColors.primary.withOpacity(_isScanning ? 0.4 : 0.2),
+                    color: AppColors.primary.withValues(alpha: _isScanning ? 0.4 : 0.2),
                     blurRadius: _isScanning ? 50 : 30,
                     spreadRadius: _isScanning ? 10 : 0,
                   ),
@@ -351,7 +351,7 @@ class _ScanProductScreenState extends State<ScanProductScreen>
                               ),
                               boxShadow: [
                                 BoxShadow(
-                                  color: AppColors.primary.withOpacity(0.8),
+                                  color: AppColors.primary.withValues(alpha: 0.8),
                                   blurRadius: 10,
                                 ),
                               ],
@@ -399,10 +399,10 @@ class _ScanProductScreenState extends State<ScanProductScreen>
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface.withOpacity(0.5),
+        color: AppColors.surface.withValues(alpha: 0.5),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: AppColors.glassBorder.withOpacity(0.2),
+          color: AppColors.glassBorder.withValues(alpha: 0.2),
         ),
       ),
       child: Row(
@@ -411,7 +411,7 @@ class _ScanProductScreenState extends State<ScanProductScreen>
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: AppColors.primary.withOpacity(0.15),
+              color: AppColors.primary.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Icon(
@@ -461,7 +461,7 @@ class _ScanProductScreenState extends State<ScanProductScreen>
             borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.3),
+                color: Colors.black.withValues(alpha: 0.3),
                 blurRadius: 30,
                 offset: const Offset(0, -10),
               ),
@@ -492,8 +492,8 @@ class _ScanProductScreenState extends State<ScanProductScreen>
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         colors: [
-                          AppColors.primary.withOpacity(0.2),
-                          AppColors.gradientPurple.withOpacity(0.2),
+                          AppColors.primary.withValues(alpha: 0.2),
+                          AppColors.gradientPurple.withValues(alpha: 0.2),
                         ],
                       ),
                       borderRadius: BorderRadius.circular(16),
@@ -527,7 +527,7 @@ class _ScanProductScreenState extends State<ScanProductScreen>
                             vertical: 3,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.primary.withOpacity(0.15),
+                            color: AppColors.primary.withValues(alpha: 0.15),
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
@@ -567,7 +567,7 @@ class _ScanProductScreenState extends State<ScanProductScreen>
                     borderRadius: BorderRadius.circular(16),
                     boxShadow: [
                       BoxShadow(
-                        color: AppColors.primary.withOpacity(0.4),
+                        color: AppColors.primary.withValues(alpha: 0.4),
                         blurRadius: 20,
                         offset: const Offset(0, 8),
                       ),

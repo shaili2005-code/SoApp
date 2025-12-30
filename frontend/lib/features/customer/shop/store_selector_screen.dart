@@ -220,7 +220,7 @@ class _StoreSelectorScreenState extends State<StoreSelectorScreen>
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: AppColors.glassBorder.withOpacity(0.3),
+            color: AppColors.glassBorder.withValues(alpha: 0.3),
           ),
         ),
         child: Row(
@@ -297,15 +297,15 @@ class _StoreSelectorScreenState extends State<StoreSelectorScreen>
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
-                    AppColors.primary.withOpacity(0.2),
-                    AppColors.gradientPurple.withOpacity(0.2),
+                    AppColors.primary.withValues(alpha: 0.2),
+                    AppColors.gradientPurple.withValues(alpha: 0.2),
                   ],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(
-                  color: AppColors.primary.withOpacity(0.3),
+                  color: AppColors.primary.withValues(alpha: 0.3),
                 ),
               ),
               child: Column(
@@ -381,13 +381,13 @@ class _StoreSelectorScreenState extends State<StoreSelectorScreen>
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: isSelected
-              ? AppColors.primary.withOpacity(0.1)
-              : AppColors.surface.withOpacity(0.6),
+              ? AppColors.primary.withValues(alpha: 0.1)
+              : AppColors.surface.withValues(alpha: 0.6),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: isSelected
                 ? AppColors.primary
-                : AppColors.glassBorder.withOpacity(0.2),
+                : AppColors.glassBorder.withValues(alpha: 0.2),
             width: isSelected ? 2 : 1,
           ),
         ),
@@ -400,8 +400,8 @@ class _StoreSelectorScreenState extends State<StoreSelectorScreen>
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
-                    AppColors.primary.withOpacity(0.15),
-                    AppColors.gradientPurple.withOpacity(0.15),
+                    AppColors.primary.withValues(alpha: 0.15),
+                    AppColors.gradientPurple.withValues(alpha: 0.15),
                   ],
                 ),
                 borderRadius: BorderRadius.circular(12),

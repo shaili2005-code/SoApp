@@ -16,7 +16,7 @@ import 'package:soapp/widgets/animated_button.dart';
 import 'package:soapp/utils/theme.dart';
 import 'package:soapp/services/api_service.dart';
 import 'login_screen.dart';
-import 'package:soapp/features/customer/discovery/shopping_home_screen.dart';
+import 'package:soapp/features/customer/shop/shopping_home_screen.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -266,7 +266,7 @@ class _SignupScreenState extends State<SignupScreen>
                                 borderRadius: BorderRadius.circular(18),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: AppColors.primary.withOpacity(0.4),
+                                    color: AppColors.primary.withValues(alpha: 0.4),
                                     blurRadius: 30,
                                     spreadRadius: 0,
                                   ),
