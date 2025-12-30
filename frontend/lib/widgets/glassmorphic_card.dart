@@ -10,7 +10,7 @@
 
 import 'dart:ui';
 import 'package:flutter/material.dart';
-import '../utils/theme.dart';
+import 'package:soapp/utils/theme.dart';
 
 /// GlassmorphicCard - Premium frosted glass container
 class GlassmorphicCard extends StatelessWidget {
@@ -47,14 +47,14 @@ class GlassmorphicCard extends StatelessWidget {
         boxShadow: showGlow ? [
           // Outer glow
           BoxShadow(
-            color: AppColors.primary.withOpacity(0.08),
+            color: AppColors.primary.withValues(alpha: 0.08),
             blurRadius: 40,
             spreadRadius: 0,
             offset: const Offset(0, 8),
           ),
           // Main shadow
           BoxShadow(
-            color: Colors.black.withOpacity(0.3),
+            color: Colors.black.withValues(alpha: 0.3),
             blurRadius: 30,
             spreadRadius: -5,
             offset: const Offset(0, 15),
@@ -78,8 +78,8 @@ class GlassmorphicCard extends StatelessWidget {
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [
-                  Colors.white.withOpacity(0.08),
-                  Colors.white.withOpacity(0.02),
+                  Colors.white.withValues(alpha: 0.08),
+                  Colors.white.withValues(alpha: 0.02),
                 ],
               ),
             ),
@@ -119,7 +119,7 @@ class GlassmorphicContainer extends StatelessWidget {
       curve: AppAnimations.defaultCurve,
       padding: padding,
       decoration: BoxDecoration(
-        color: backgroundColor ?? AppColors.surfaceLight.withOpacity(0.6),
+        color: backgroundColor ?? AppColors.surfaceLight.withValues(alpha: 0.6),
         borderRadius: BorderRadius.circular(borderRadius),
         border: Border.all(
           color: hasFocus ? focus : AppColors.inputBorder,
@@ -127,7 +127,7 @@ class GlassmorphicContainer extends StatelessWidget {
         ),
         boxShadow: hasFocus ? [
           BoxShadow(
-            color: focus.withOpacity(0.25),
+            color: focus.withValues(alpha: 0.25),
             blurRadius: 16,
             spreadRadius: 0,
           ),

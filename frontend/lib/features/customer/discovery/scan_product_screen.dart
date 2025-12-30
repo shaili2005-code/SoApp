@@ -12,8 +12,8 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../services/api_service.dart';
-import '../utils/theme.dart';
+import 'package:soapp/services/api_service.dart';
+import 'package:soapp/utils/theme.dart';
 
 class ScanProductScreen extends StatefulWidget {
   final Function(Map<String, dynamic>)? onProductScanned;

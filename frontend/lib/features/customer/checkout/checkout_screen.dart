@@ -10,8 +10,8 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../services/api_service.dart';
-import '../utils/theme.dart';
+import 'package:soapp/services/api_service.dart';
+import 'package:soapp/utils/theme.dart';
 
 class CheckoutScreen extends StatefulWidget {
   final List<Map<String, dynamic>> cartItems;
@@ -178,10 +178,10 @@ class _CheckoutScreenState extends State<CheckoutScreen>
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.surface.withOpacity(0.6),
+        color: AppColors.surface.withValues(alpha: 0.6),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: AppColors.glassBorder.withOpacity(0.2),
+          color: AppColors.glassBorder.withValues(alpha: 0.2),
         ),
       ),
       child: Column(
@@ -236,7 +236,7 @@ class _CheckoutScreenState extends State<CheckoutScreen>
             );
           }),
 
-          Divider(color: AppColors.glassBorder.withOpacity(0.3)),
+          Divider(color: AppColors.glassBorder.withValues(alpha: 0.3)),
 
           const SizedBox(height: 8),
 
@@ -306,13 +306,13 @@ class _CheckoutScreenState extends State<CheckoutScreen>
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: isSelected
-                    ? AppColors.primary.withOpacity(0.1)
-                    : AppColors.surface.withOpacity(0.5),
+                    ? AppColors.primary.withValues(alpha: 0.1)
+                    : AppColors.surface.withValues(alpha: 0.5),
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(
                   color: isSelected
                       ? AppColors.primary
-                      : AppColors.glassBorder.withOpacity(0.2),
+                      : AppColors.glassBorder.withValues(alpha: 0.2),
                   width: isSelected ? 2 : 1,
                 ),
               ),
@@ -323,7 +323,7 @@ class _CheckoutScreenState extends State<CheckoutScreen>
                     height: 44,
                     decoration: BoxDecoration(
                       color: isSelected
-                          ? AppColors.primary.withOpacity(0.2)
+                          ? AppColors.primary.withValues(alpha: 0.2)
                           : AppColors.surface,
                       borderRadius: BorderRadius.circular(10),
                     ),
@@ -413,7 +413,7 @@ class _CheckoutScreenState extends State<CheckoutScreen>
         color: AppColors.surface,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.2),
+            color: Colors.black.withValues(alpha: 0.2),
             blurRadius: 20,
             offset: const Offset(0, -5),
           ),
@@ -485,7 +485,7 @@ class _CheckoutScreenState extends State<CheckoutScreen>
                         shape: BoxShape.circle,
                         boxShadow: [
                           BoxShadow(
-                            color: AppColors.primary.withOpacity(0.4),
+                            color: AppColors.primary.withValues(alpha: 0.4),
                             blurRadius: 40,
                             spreadRadius: 10,
                           ),
@@ -533,10 +533,10 @@ class _CheckoutScreenState extends State<CheckoutScreen>
                     Container(
                       padding: const EdgeInsets.all(24),
                       decoration: BoxDecoration(
-                        color: AppColors.success.withOpacity(0.1),
+                        color: AppColors.success.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(
-                          color: AppColors.success.withOpacity(0.3),
+                          color: AppColors.success.withValues(alpha: 0.3),
                         ),
                       ),
                       child: Column(

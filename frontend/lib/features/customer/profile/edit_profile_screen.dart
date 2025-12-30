@@ -13,7 +13,8 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
-import '../utils/theme.dart';
+import 'package:soapp/utils/theme.dart';
+import 'package:soapp/services/api_service.dart';
 
 class EditProfileScreen extends StatefulWidget {
   final Map<String, dynamic>? user;
@@ -202,7 +203,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
             width: 64,
             height: 64,
             decoration: BoxDecoration(
-              color: color.withOpacity(0.15),
+              color: color.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(16),
             ),
             child: Icon(icon, color: color, size: 28),
@@ -421,7 +422,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                       gradient: AppColors.buttonGradient,
                       boxShadow: [
                         BoxShadow(
-                          color: AppColors.primary.withOpacity(0.3),
+                          color: AppColors.primary.withValues(alpha: 0.3),
                           blurRadius: 20,
                           spreadRadius: 5,
                         ),
@@ -488,7 +489,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
     return Container(
       width: 112,
       height: 112,
-      color: AppColors.primary.withOpacity(0.2),
+      color: AppColors.primary.withValues(alpha: 0.2),
       child: Center(
         child: Text(
           name.isNotEmpty ? name[0].toUpperCase() : '?',
@@ -542,14 +543,14 @@ class _EditProfileScreenState extends State<EditProfileScreen>
         hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 12),
         prefixIcon: Icon(icon, color: AppColors.textSecondary, size: 20),
         filled: true,
-        fillColor: AppColors.surface.withOpacity(0.5),
+        fillColor: AppColors.surface.withValues(alpha: 0.5),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide(color: AppColors.glassBorder.withOpacity(0.3)),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: AppColors.glassBorder.withOpacity(0.3)),
+          borderSide: BorderSide(color: AppColors.glassBorder.withValues(alpha: 0.3)),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
@@ -557,7 +558,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
         ),
         disabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: AppColors.glassBorder.withOpacity(0.1)),
+          borderSide: BorderSide(color: AppColors.glassBorder.withValues(alpha: 0.1)),
         ),
       ),
     );
@@ -576,7 +577,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
           boxShadow: _hasChanges
               ? [
                   BoxShadow(
-                    color: AppColors.primary.withOpacity(0.4),
+                    color: AppColors.primary.withValues(alpha: 0.4),
                     blurRadius: 20,
                     offset: const Offset(0, 8),
                   ),

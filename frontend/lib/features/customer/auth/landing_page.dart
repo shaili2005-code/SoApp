@@ -19,9 +19,9 @@ import 'dart:math';
 import 'dart:async';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
-import '../utils/theme.dart';
-import 'signup_screen.dart';
-import 'login_screen.dart';
+import 'package:soapp/utils/theme.dart';
+import 'package:soapp/features/customer/auth/signup_screen.dart';
+import 'package:soapp/features/customer/auth/login_screen.dart';
 
 // Color Constants
 const Color _cyan = Color(0xFF00D4FF);        // Vibrant Cyan
@@ -135,10 +135,10 @@ class _LandingPageState extends State<LandingPage>
               SliverAppBar(
                 floating: true,
                 pinned: true,
-                backgroundColor: _dark.withOpacity(0.8),
+                backgroundColor: _dark.withValues(alpha: 0.8),
                 elevation: 0,
                 toolbarHeight: 80,
-                shape: Border(bottom: BorderSide(color: Colors.white.withOpacity(0.1))),
+                shape: Border(bottom: BorderSide(color: Colors.white.withValues(alpha: 0.1))),
                 flexibleSpace: ClipRRect(
                   child: BackdropFilter(
                     filter: alert_filter(),
@@ -276,7 +276,7 @@ class _LandingPageState extends State<LandingPage>
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: _cyan.withOpacity(0.5)),
+                    border: Border.all(color: _cyan.withValues(alpha: 0.5)),
                   ),
                   child: const Text('Login', style: TextStyle(color: _cyan, fontWeight: FontWeight.bold, fontSize: 13)),
                 ),
@@ -298,12 +298,12 @@ class _LandingPageState extends State<LandingPage>
       backgroundColor: _dark,
       child: Container(
         decoration: BoxDecoration(
-          border: Border(left: BorderSide(color: Colors.white.withOpacity(0.1))),
+          border: Border(left: BorderSide(color: Colors.white.withValues(alpha: 0.1))),
         ),
         child: Column(
           children: [
             DrawerHeader(
-              decoration: BoxDecoration(color: _cyan.withOpacity(0.05)),
+              decoration: BoxDecoration(color: _cyan.withValues(alpha: 0.05)),
               child: Center(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -442,9 +442,9 @@ class _LandingPageState extends State<LandingPage>
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           decoration: BoxDecoration(
-            color: _cyan.withOpacity(0.1),
+            color: _cyan.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: _cyan.withOpacity(0.3)),
+            border: Border.all(color: _cyan.withValues(alpha: 0.3)),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -506,8 +506,8 @@ class _LandingPageState extends State<LandingPage>
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(30),
               boxShadow: [
-                BoxShadow(color: _cyan.withOpacity(0.2), blurRadius: 60, spreadRadius: 0),
-                BoxShadow(color: _emerald.withOpacity(0.1), blurRadius: 80, offset: const Offset(20, 20)),
+                BoxShadow(color: _cyan.withValues(alpha: 0.2), blurRadius: 60, spreadRadius: 0),
+                BoxShadow(color: _emerald.withValues(alpha: 0.1), blurRadius: 80, offset: const Offset(20, 20)),
               ],
             ),
             child: ClipRRect(
@@ -611,7 +611,7 @@ class _LandingPageState extends State<LandingPage>
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
-          BoxShadow(color: _cyan.withOpacity(0.15), blurRadius: 30),
+          BoxShadow(color: _cyan.withValues(alpha: 0.15), blurRadius: 30),
         ],
       ),
       child: ClipRRect(
@@ -647,7 +647,7 @@ class _LandingPageState extends State<LandingPage>
                   end: Alignment.bottomCenter,
                   colors: [
                     Colors.transparent,
-                    Colors.black.withOpacity(0.7),
+                    Colors.black.withValues(alpha: 0.7),
                   ],
                 ),
               ),
@@ -737,7 +737,7 @@ class _LandingPageState extends State<LandingPage>
                       borderRadius: BorderRadius.circular(20),
                       boxShadow: [
                         BoxShadow(
-                          color: _cyan.withOpacity(0.2 + _pulseController.value * 0.1),
+                          color: _cyan.withValues(alpha: 0.2 + _pulseController.value * 0.1),
                           blurRadius: 25,
                           spreadRadius: 0,
                         ),
@@ -783,7 +783,7 @@ class _LandingPageState extends State<LandingPage>
                     gradient: LinearGradient(colors: [_cyan, _emerald]),
                     shape: BoxShape.circle,
                     border: Border.all(color: _dark, width: 2),
-                    boxShadow: [BoxShadow(color: _cyan.withOpacity(0.3), blurRadius: 8)],
+                    boxShadow: [BoxShadow(color: _cyan.withValues(alpha: 0.3), blurRadius: 8)],
                   ),
                   child: Center(child: Text(num, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14))),
                 ),
@@ -839,14 +839,14 @@ class _LandingPageState extends State<LandingPage>
       decoration: BoxDecoration(
         color: _surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: color.withOpacity(0.2)),
+        border: Border.all(color: color.withValues(alpha: 0.2)),
       ),
       child: Row(
         children: [
           Container(
             width: 54,
             height: 54,
-            decoration: BoxDecoration(color: color.withOpacity(0.15), borderRadius: BorderRadius.circular(14)),
+            decoration: BoxDecoration(color: color.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(14)),
             child: Icon(icon, color: color, size: 26),
           ),
           const SizedBox(width: 18),
@@ -890,9 +890,9 @@ class _LandingPageState extends State<LandingPage>
             children: benefits.map((b) => Container(
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
               decoration: BoxDecoration(
-                color: _emerald.withOpacity(0.1),
+                color: _emerald.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(25),
-                border: Border.all(color: _emerald.withOpacity(0.3)),
+                border: Border.all(color: _emerald.withValues(alpha: 0.3)),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -922,7 +922,7 @@ class _LandingPageState extends State<LandingPage>
         decoration: BoxDecoration(
           gradient: LinearGradient(colors: [_surface, _surface.withOpacity(0.5)]),
           borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: _cyan.withOpacity(0.2)),
+          border: Border.all(color: _cyan.withValues(alpha: 0.2)),
         ),
         child: Column(
           children: [
@@ -1024,9 +1024,9 @@ class _LandingPageState extends State<LandingPage>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
       decoration: BoxDecoration(
-        color: Colors.black.withOpacity(0.3),
+        color: Colors.black.withValues(alpha: 0.3),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.white.withOpacity(0.3)),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -1053,7 +1053,7 @@ class _LandingPageState extends State<LandingPage>
       padding: EdgeInsets.symmetric(horizontal: isMobile ? 24 : 100, vertical: 60),
       decoration: BoxDecoration(
         color: const Color(0xFF06060A),
-        border: Border(top: BorderSide(color: Colors.white.withOpacity(0.08))),
+        border: Border(top: BorderSide(color: Colors.white.withValues(alpha: 0.08))),
       ),
       child: Column(
         children: [
@@ -1063,7 +1063,7 @@ class _LandingPageState extends State<LandingPage>
           const SizedBox(height: 50),
           
           // Divider
-          Container(height: 1, color: Colors.white.withOpacity(0.06)),
+          Container(height: 1, color: Colors.white.withValues(alpha: 0.06)),
           
           const SizedBox(height: 24),
           
@@ -1108,7 +1108,7 @@ class _LandingPageState extends State<LandingPage>
               const SizedBox(height: 12),
               Text(
                 'The future of retail shopping.',
-                style: TextStyle(color: Colors.white.withOpacity(0.3), fontSize: 13),
+                style: TextStyle(color: Colors.white.withValues(alpha: 0.3), fontSize: 13),
               ),
             ],
           ),
@@ -1137,7 +1137,7 @@ class _LandingPageState extends State<LandingPage>
         // Logo
         Image.asset('assets/logo.png', height: 50),
         const SizedBox(height: 16),
-        Text('Scan. Shop. Simplify.', style: TextStyle(color: Colors.white.withOpacity(0.5))),
+        Text('Scan. Shop. Simplify.', style: TextStyle(color: Colors.white.withValues(alpha: 0.5))),
         const SizedBox(height: 32),
         
         // Links in row
@@ -1163,7 +1163,7 @@ class _LandingPageState extends State<LandingPage>
       children: [
         Text(
           title,
-          style: TextStyle(color: Colors.white.withOpacity(0.7), fontWeight: FontWeight.w600, fontSize: 14),
+          style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontWeight: FontWeight.w600, fontSize: 14),
         ),
         const SizedBox(height: 16),
         ...links.map((link) => Padding(
@@ -1179,7 +1179,7 @@ class _LandingPageState extends State<LandingPage>
       onTap: () {},
       child: Text(
         text,
-        style: TextStyle(color: Colors.white.withOpacity(0.4), fontSize: 14),
+        style: TextStyle(color: Colors.white.withValues(alpha: 0.4), fontSize: 14),
       ),
     );
   }
@@ -1189,10 +1189,10 @@ class _LandingPageState extends State<LandingPage>
       width: 36,
       height: 36,
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.05),
+        color: Colors.white.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(8),
       ),
-      child: Icon(icon, color: Colors.white.withOpacity(0.4), size: 18),
+      child: Icon(icon, color: Colors.white.withValues(alpha: 0.4), size: 18),
     );
   }
 
@@ -1203,7 +1203,7 @@ class _LandingPageState extends State<LandingPage>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
       decoration: BoxDecoration(
-        color: _cyan.withOpacity(0.1),
+        color: _cyan.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(text, style: TextStyle(color: _cyan, fontWeight: FontWeight.w600, fontSize: 12, letterSpacing: 1.5)),
@@ -1220,7 +1220,7 @@ class _LandingPageState extends State<LandingPage>
         decoration: BoxDecoration(
           gradient: LinearGradient(colors: [_cyan, const Color(0xFF00B4D8)]),  // Cyan-blue gradient
           borderRadius: BorderRadius.circular(12),
-          boxShadow: [BoxShadow(color: _cyan.withOpacity(0.25), blurRadius: 20, offset: const Offset(0, 6))],
+          boxShadow: [BoxShadow(color: _cyan.withValues(alpha: 0.25), blurRadius: 20, offset: const Offset(0, 6))],
         ),
         child: Text(text, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15)),
       ),
@@ -1311,12 +1311,12 @@ class _BgPainter extends CustomPainter {
     final p = Paint()..style = PaintingStyle.fill;
     
     // Primary Purple glow (top-right)
-    p.shader = RadialGradient(colors: [const Color(0xFF8B5CF6).withOpacity(0.12), const Color(0xFF8B5CF6).withOpacity(0)])
+    p.shader = RadialGradient(colors: [const Color(0xFF8B5CF6).withValues(alpha: 0.12), const Color(0xFF8B5CF6).withValues(alpha: 0)])
       .createShader(Rect.fromCircle(center: Offset(size.width * 0.85, size.height * 0.1), radius: 350));
     canvas.drawCircle(Offset(size.width * 0.85, size.height * 0.1), 350, p);
     
     // Cyan accent glow (left)
-    p.shader = RadialGradient(colors: [const Color(0xFF00D4FF).withOpacity(0.08), const Color(0xFF00D4FF).withOpacity(0)])
+    p.shader = RadialGradient(colors: [const Color(0xFF00D4FF).withValues(alpha: 0.08), const Color(0xFF00D4FF).withValues(alpha: 0)])
       .createShader(Rect.fromCircle(center: Offset(size.width * 0.1, size.height * 0.5), radius: 400));
     canvas.drawCircle(Offset(size.width * 0.1, size.height * 0.5), 400, p);
   }

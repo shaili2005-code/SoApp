@@ -9,7 +9,7 @@
 // ============================================================
 
 import 'package:flutter/material.dart';
-import '../utils/theme.dart';
+import 'package:soapp/utils/theme.dart';
 
 /// AnimatedButton - Premium button with gradient and animations
 class AnimatedButton extends StatefulWidget {
@@ -116,14 +116,14 @@ class _AnimatedButtonState extends State<AnimatedButton>
                 ? [
                     // Glow effect
                     BoxShadow(
-                      color: AppColors.primary.withOpacity(_isPressed ? 0.5 : 0.35),
+                      color: AppColors.primary.withValues(alpha: _isPressed ? 0.5 : 0.35),
                       blurRadius: _isPressed ? 24 : 18,
                       spreadRadius: 0,
                       offset: const Offset(0, 6),
                     ),
                     // Base shadow
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.3),
+                      color: Colors.black.withValues(alpha: 0.3),
                       blurRadius: 12,
                       offset: const Offset(0, 4),
                     ),
@@ -202,7 +202,7 @@ class _LoadingIndicatorState extends State<_LoadingIndicator>
                   width: 10,
                   height: 10,
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.9),
+                    color: Colors.white.withValues(alpha: 0.9),
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -247,11 +247,11 @@ class _SecondaryButtonState extends State<SecondaryButton> {
           height: 56,
           decoration: BoxDecoration(
             color: _isHovered 
-                ? AppColors.primary.withOpacity(0.1) 
+                ? AppColors.primary.withValues(alpha: 0.1) 
                 : Colors.transparent,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: AppColors.primary.withOpacity(_isHovered ? 1 : 0.5),
+              color: AppColors.primary.withValues(alpha: _isHovered ? 1 : 0.5),
               width: 2,
             ),
           ),

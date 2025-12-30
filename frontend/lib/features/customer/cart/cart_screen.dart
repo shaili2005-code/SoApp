@@ -11,9 +11,9 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../services/api_service.dart';
-import '../utils/theme.dart';
-import 'checkout_screen.dart';
+import 'package:soapp/services/api_service.dart';
+import 'package:soapp/utils/theme.dart';
+import 'package:soapp/features/customer/checkout/checkout_screen.dart';
 
 class CartScreen extends StatefulWidget {
   final VoidCallback? onCartUpdated;
@@ -282,7 +282,7 @@ class _CartScreenState extends State<CartScreen> with TickerProviderStateMixin {
                     width: 120,
                     height: 120,
                     decoration: BoxDecoration(
-                      color: AppColors.primary.withOpacity(0.1),
+                      color: AppColors.primary.withValues(alpha: 0.1),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
@@ -333,7 +333,7 @@ class _CartScreenState extends State<CartScreen> with TickerProviderStateMixin {
         padding: const EdgeInsets.only(right: 20),
         margin: const EdgeInsets.only(bottom: 14),
         decoration: BoxDecoration(
-          color: AppColors.error.withOpacity(0.2),
+          color: AppColors.error.withValues(alpha: 0.2),
           borderRadius: BorderRadius.circular(16),
         ),
         child: Icon(
@@ -346,10 +346,10 @@ class _CartScreenState extends State<CartScreen> with TickerProviderStateMixin {
         margin: const EdgeInsets.only(bottom: 14),
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: AppColors.surface.withOpacity(0.6),
+          color: AppColors.surface.withValues(alpha: 0.6),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: AppColors.glassBorder.withOpacity(0.2),
+            color: AppColors.glassBorder.withValues(alpha: 0.2),
           ),
         ),
         child: Row(
@@ -361,8 +361,8 @@ class _CartScreenState extends State<CartScreen> with TickerProviderStateMixin {
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
-                    AppColors.primary.withOpacity(0.15),
-                    AppColors.gradientPurple.withOpacity(0.15),
+                    AppColors.primary.withValues(alpha: 0.15),
+                    AppColors.gradientPurple.withValues(alpha: 0.15),
                   ],
                 ),
                 borderRadius: BorderRadius.circular(12),
@@ -458,7 +458,7 @@ class _CartScreenState extends State<CartScreen> with TickerProviderStateMixin {
         height: 32,
         decoration: BoxDecoration(
           color: enabled
-              ? AppColors.primary.withOpacity(0.15)
+              ? AppColors.primary.withValues(alpha: 0.15)
               : AppColors.surface,
           borderRadius: BorderRadius.circular(8),
         ),
@@ -479,7 +479,7 @@ class _CartScreenState extends State<CartScreen> with TickerProviderStateMixin {
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.2),
+            color: Colors.black.withValues(alpha: 0.2),
             blurRadius: 20,
             offset: const Offset(0, -5),
           ),
@@ -493,7 +493,7 @@ class _CartScreenState extends State<CartScreen> with TickerProviderStateMixin {
             const SizedBox(height: 8),
             _buildSummaryRow('Tax (8%)', '\$${_tax.toStringAsFixed(2)}'),
             const SizedBox(height: 12),
-            Divider(color: AppColors.glassBorder.withOpacity(0.3)),
+            Divider(color: AppColors.glassBorder.withValues(alpha: 0.3)),
             const SizedBox(height: 12),
             _buildSummaryRow(
               'Total',

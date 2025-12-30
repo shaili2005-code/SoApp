@@ -198,7 +198,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                   shape: BoxShape.circle,
                   gradient: RadialGradient(
                     colors: [
-                      _pages[_currentPage].gradient[0].withOpacity(0.15),
+                      _pages[_currentPage].gradient[0].withValues(alpha: 0.15),
                       Colors.transparent,
                     ],
                   ),
@@ -216,7 +216,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                   shape: BoxShape.circle,
                   gradient: RadialGradient(
                     colors: [
-                      _pages[_currentPage].gradient[1].withOpacity(0.1),
+                      _pages[_currentPage].gradient[1].withValues(alpha: 0.1),
                       Colors.transparent,
                     ],
                   ),
@@ -285,7 +285,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                           shape: BoxShape.circle,
                           boxShadow: [
                             BoxShadow(
-                              color: page.gradient[0].withOpacity(0.4),
+                              color: page.gradient[0].withValues(alpha: 0.4),
                               blurRadius: 40,
                               spreadRadius: 10,
                             ),
@@ -359,7 +359,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                 borderRadius: BorderRadius.circular(16),
                 boxShadow: [
                   BoxShadow(
-                    color: _pages[_currentPage].gradient[0].withOpacity(0.4),
+                    color: _pages[_currentPage].gradient[0].withValues(alpha: 0.4),
                     blurRadius: 20,
                     offset: const Offset(0, 8),
                   ),
@@ -405,11 +405,11 @@ class _OnboardingScreenState extends State<OnboardingScreen>
         borderRadius: BorderRadius.circular(5),
         color: isActive
             ? _pages[_currentPage].gradient[0]
-            : AppColors.textMuted.withOpacity(0.3),
+            : AppColors.textMuted.withValues(alpha: 0.3),
         boxShadow: isActive
             ? [
                 BoxShadow(
-                  color: _pages[_currentPage].gradient[0].withOpacity(0.5),
+                  color: _pages[_currentPage].gradient[0].withValues(alpha: 0.5),
                   blurRadius: 8,
                 ),
               ]

@@ -9,14 +9,14 @@
 // ============================================================
 
 import 'package:flutter/material.dart';
-import '../widgets/custom_textfield.dart';
-import '../widgets/animated_background.dart';
-import '../widgets/glassmorphic_card.dart';
-import '../widgets/animated_button.dart';
-import '../utils/theme.dart';
-import '../services/api_service.dart';
+import 'package:soapp/widgets/custom_textfield.dart';
+import 'package:soapp/widgets/animated_background.dart';
+import 'package:soapp/widgets/glassmorphic_card.dart';
+import 'package:soapp/widgets/animated_button.dart';
+import 'package:soapp/utils/theme.dart';
+import 'package:soapp/services/api_service.dart';
 import 'login_screen.dart';
-import 'shopping_home_screen.dart';
+import 'package:soapp/features/customer/discovery/shopping_home_screen.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});

@@ -11,9 +11,9 @@
 
 import 'dart:math';
 import 'package:flutter/material.dart';
-import '../services/api_service.dart';
-import '../utils/theme.dart';
-import 'login_screen.dart';
+import 'package:soapp/services/api_service.dart';
+import 'package:soapp/utils/theme.dart';
+import 'package:soapp/features/customer/auth/login_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});

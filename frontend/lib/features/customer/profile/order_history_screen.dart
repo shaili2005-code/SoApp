@@ -10,8 +10,8 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../services/api_service.dart';
-import '../utils/theme.dart';
+import 'package:soapp/services/api_service.dart';
+import 'package:soapp/utils/theme.dart';
 
 class OrderHistoryScreen extends StatefulWidget {
   const OrderHistoryScreen({super.key});
@@ -155,7 +155,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen>
                   width: 100,
                   height: 100,
                   decoration: BoxDecoration(
-                    color: AppColors.primary.withOpacity(0.1),
+                    color: AppColors.primary.withValues(alpha: 0.1),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
@@ -235,12 +235,12 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen>
         margin: const EdgeInsets.only(bottom: 14),
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-          color: AppColors.surface.withOpacity(0.6),
+          color: AppColors.surface.withValues(alpha: 0.6),
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
             color: isExpanded
-                ? AppColors.primary.withOpacity(0.3)
-                : AppColors.glassBorder.withOpacity(0.2),
+                ? AppColors.primary.withValues(alpha: 0.3)
+                : AppColors.glassBorder.withValues(alpha: 0.2),
           ),
         ),
         child: Column(
@@ -255,8 +255,8 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen>
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       colors: [
-                        AppColors.primary.withOpacity(0.15),
-                        AppColors.gradientPurple.withOpacity(0.15),
+                        AppColors.primary.withValues(alpha: 0.15),
+                        AppColors.gradientPurple.withValues(alpha: 0.15),
                       ],
                     ),
                     borderRadius: BorderRadius.circular(12),
@@ -314,7 +314,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen>
                         vertical: 3,
                       ),
                       decoration: BoxDecoration(
-                        color: statusColor.withOpacity(0.15),
+                        color: statusColor.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
@@ -334,7 +334,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen>
             // Expanded content
             if (isExpanded) ...[
               const SizedBox(height: 16),
-              Divider(color: AppColors.glassBorder.withOpacity(0.3)),
+              Divider(color: AppColors.glassBorder.withValues(alpha: 0.3)),
               const SizedBox(height: 12),
 
               // Order number

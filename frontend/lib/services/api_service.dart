@@ -7,8 +7,8 @@
 
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import 'api_config.dart';
-import 'auth_storage.dart';
+import 'package:soapp/services/api_config.dart';
+import 'package:soapp/services/auth_storage.dart';
 
 /// ApiService - Handles all backend API calls
 /// 

@@ -9,7 +9,7 @@
 
 import 'dart:math';
 import 'package:flutter/material.dart';
-import '../utils/theme.dart';
+import 'package:soapp/utils/theme.dart';
 
 /// AnimatedBackground - Full-screen animated gradient with floating shapes
 class AnimatedBackground extends StatefulWidget {
@@ -106,20 +106,20 @@ class _AnimatedBackgroundState extends State<AnimatedBackground>
         _GlowOrb(
           controller: _gradientAnimation,
           alignment: const Alignment(-0.8, -0.6),
-          color: AppColors.gradientPurple.withOpacity(0.15),
+          color: AppColors.gradientPurple.withValues(alpha: 0.15),
           size: 300,
         ),
         _GlowOrb(
           controller: _gradientAnimation,
           alignment: const Alignment(0.9, 0.7),
-          color: AppColors.primary.withOpacity(0.12),
+          color: AppColors.primary.withValues(alpha: 0.12),
           size: 350,
           reversed: true,
         ),
         _GlowOrb(
           controller: _gradientAnimation,
           alignment: const Alignment(0.3, -0.3),
-          color: AppColors.gradientPink.withOpacity(0.08),
+          color: AppColors.gradientPink.withValues(alpha: 0.08),
           size: 200,
         ),
         
@@ -171,14 +171,14 @@ class _FloatingShape extends StatelessWidget {
                     : index % 3 == 1 
                       ? AppColors.gradientPurple 
                       : AppColors.gradientPink
-                  ).withOpacity(opacity),
+                  ).withValues(alpha: opacity),
                   Colors.transparent,
                 ],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
               border: Border.all(
-                color: AppColors.glassBorder.withOpacity(opacity * 2),
+                color: AppColors.glassBorder.withValues(alpha: opacity * 2),
                 width: 1,
               ),
             ),
@@ -226,7 +226,7 @@ class _GlowOrb extends StatelessWidget {
                   gradient: RadialGradient(
                     colors: [
                       color,
-                      color.withOpacity(0),
+                      color.withValues(alpha: 0),
                     ],
                     stops: const [0.0, 1.0],
                   ),

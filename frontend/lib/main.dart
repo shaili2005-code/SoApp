@@ -10,12 +10,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'screens/landing_page.dart';
-import 'screens/shopping_home_screen.dart';
-import 'screens/onboarding_screen.dart';
-import 'services/auth_storage.dart';
-import 'services/api_service.dart';
-import 'utils/theme.dart';
+import 'package:soapp/features/customer/auth/landing_page.dart';
+import 'package:soapp/features/customer/discovery/shopping_home_screen.dart';
+import 'package:soapp/features/customer/auth/onboarding_screen.dart';
+import 'package:soapp/services/auth_storage.dart';
+import 'package:soapp/services/api_service.dart';
+import 'package:soapp/utils/theme.dart';
 
 // ============================================================
 // MAIN FUNCTION - App starts here
@@ -158,7 +158,7 @@ class _AuthWrapperState extends State<AuthWrapper> with SingleTickerProviderStat
                         borderRadius: BorderRadius.circular(26),
                         boxShadow: [
                           BoxShadow(
-                            color: AppColors.gold.withOpacity(0.4),
+                            color: AppColors.gold.withValues(alpha: 0.4),
                             blurRadius: 40,
                             spreadRadius: 5,
                           ),

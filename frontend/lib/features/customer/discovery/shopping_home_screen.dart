@@ -12,14 +12,14 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../services/api_service.dart';
-import '../utils/theme.dart';
-import 'login_screen.dart';
-import 'scan_product_screen.dart';
-import 'cart_screen.dart';
-import 'order_history_screen.dart';
-import 'store_selector_screen.dart';
-import 'edit_profile_screen.dart';
+import 'package:soapp/services/api_service.dart';
+import 'package:soapp/utils/theme.dart';
+import 'package:soapp/features/customer/auth/login_screen.dart';
+import 'package:soapp/features/customer/discovery/scan_product_screen.dart';
+import 'package:soapp/features/customer/cart/cart_screen.dart';
+import 'package:soapp/features/customer/profile/order_history_screen.dart';
+import 'package:soapp/features/customer/discovery/store_selector_screen.dart';
+import 'package:soapp/features/customer/profile/edit_profile_screen.dart';
 
 class ShoppingHomeScreen extends StatefulWidget {
   const ShoppingHomeScreen({super.key});
@@ -336,11 +336,11 @@ class _ShoppingHomeScreenState extends State<ShoppingHomeScreen>
               color: AppColors.surface,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
-                color: AppColors.glassBorder.withOpacity(0.3),
+                color: AppColors.glassBorder.withValues(alpha: 0.3),
               ),
               boxShadow: [
                 BoxShadow(
-                  color: AppColors.primary.withOpacity(0.1),
+                  color: AppColors.primary.withValues(alpha: 0.1),
                   blurRadius: 20,
                 ),
               ],
@@ -362,7 +362,7 @@ class _ShoppingHomeScreenState extends State<ShoppingHomeScreen>
                   shape: BoxShape.circle,
                   boxShadow: [
                     BoxShadow(
-                      color: AppColors.primary.withOpacity(0.5),
+                      color: AppColors.primary.withValues(alpha: 0.5),
                       blurRadius: 8,
                     ),
                   ],
@@ -401,13 +401,13 @@ class _ShoppingHomeScreenState extends State<ShoppingHomeScreen>
                 borderRadius: BorderRadius.circular(28),
                 boxShadow: [
                   BoxShadow(
-                    color: AppColors.primary.withOpacity(0.4),
+                    color: AppColors.primary.withValues(alpha: 0.4),
                     blurRadius: 30,
                     offset: const Offset(0, 15),
                     spreadRadius: 0,
                   ),
                   BoxShadow(
-                    color: AppColors.gradientPurple.withOpacity(0.3),
+                    color: AppColors.gradientPurple.withValues(alpha: 0.3),
                     blurRadius: 40,
                     offset: const Offset(-10, 10),
                   ),
@@ -420,11 +420,11 @@ class _ShoppingHomeScreenState extends State<ShoppingHomeScreen>
                     width: 80,
                     height: 80,
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.2),
+                      color: Colors.white.withValues(alpha: 0.2),
                       shape: BoxShape.circle,
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.white.withOpacity(0.3),
+                          color: Colors.white.withValues(alpha: 0.3),
                           blurRadius: 20,
                         ),
                       ],
@@ -449,7 +449,7 @@ class _ShoppingHomeScreenState extends State<ShoppingHomeScreen>
                   Text(
                     'Scan product • Add to cart • Walk out',
                     style: TextStyle(
-                      color: Colors.white.withOpacity(0.85),
+                      color: Colors.white.withValues(alpha: 0.85),
                       fontSize: 14,
                     ),
                   ),
@@ -471,15 +471,15 @@ class _ShoppingHomeScreenState extends State<ShoppingHomeScreen>
       child: Container(
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          color: AppColors.surface.withOpacity(0.7),
+          color: AppColors.surface.withValues(alpha: 0.7),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: AppColors.success.withOpacity(0.3),
+            color: AppColors.success.withValues(alpha: 0.3),
             width: 1.5,
           ),
           boxShadow: [
             BoxShadow(
-              color: AppColors.success.withOpacity(0.1),
+              color: AppColors.success.withValues(alpha: 0.1),
               blurRadius: 20,
             ),
           ],
@@ -490,7 +490,7 @@ class _ShoppingHomeScreenState extends State<ShoppingHomeScreen>
               width: 52,
               height: 52,
               decoration: BoxDecoration(
-                color: AppColors.success.withOpacity(0.15),
+                color: AppColors.success.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Icon(
@@ -594,7 +594,7 @@ class _ShoppingHomeScreenState extends State<ShoppingHomeScreen>
               borderRadius: BorderRadius.circular(20),
               boxShadow: [
                 BoxShadow(
-                  color: (promo['gradient'] as List<Color>)[0].withOpacity(0.3),
+                  color: (promo['gradient'] as List<Color>)[0].withValues(alpha: 0.3),
                   blurRadius: 15,
                   offset: const Offset(0, 8),
                 ),
@@ -623,7 +623,7 @@ class _ShoppingHomeScreenState extends State<ShoppingHomeScreen>
                     Text(
                       promo['subtitle'] as String,
                       style: TextStyle(
-                        color: Colors.white.withOpacity(0.9),
+                        color: Colors.white.withValues(alpha: 0.9),
                         fontSize: 13,
                       ),
                     ),
@@ -703,10 +703,10 @@ class _ShoppingHomeScreenState extends State<ShoppingHomeScreen>
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 20),
         decoration: BoxDecoration(
-          color: AppColors.surface.withOpacity(0.6),
+          color: AppColors.surface.withValues(alpha: 0.6),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: color.withOpacity(0.2),
+            color: color.withValues(alpha: 0.2),
           ),
         ),
         child: Column(
@@ -715,7 +715,7 @@ class _ShoppingHomeScreenState extends State<ShoppingHomeScreen>
               width: 44,
               height: 44,
               decoration: BoxDecoration(
-                color: color.withOpacity(0.15),
+                color: color.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Icon(icon, color: color, size: 22),
@@ -799,8 +799,8 @@ class _ShoppingHomeScreenState extends State<ShoppingHomeScreen>
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
-                    AppColors.primary.withOpacity(0.2),
-                    AppColors.gradientPurple.withOpacity(0.2),
+                    AppColors.primary.withValues(alpha: 0.2),
+                    AppColors.gradientPurple.withValues(alpha: 0.2),
                   ],
                 ),
                 borderRadius: BorderRadius.circular(14),
@@ -930,9 +930,9 @@ class _ShoppingHomeScreenState extends State<ShoppingHomeScreen>
               width: double.infinity,
               padding: const EdgeInsets.symmetric(vertical: 16),
               decoration: BoxDecoration(
-                color: Colors.red.withOpacity(0.1),
+                color: Colors.red.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.red.withOpacity(0.3)),
+                border: Border.all(color: Colors.red.withValues(alpha: 0.3)),
               ),
               child: const Center(
                 child: Text(
@@ -960,7 +960,7 @@ class _ShoppingHomeScreenState extends State<ShoppingHomeScreen>
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
-          color: AppColors.surface.withOpacity(0.5),
+          color: AppColors.surface.withValues(alpha: 0.5),
           borderRadius: BorderRadius.circular(12),
         ),
         child: Row(
@@ -1001,7 +1001,7 @@ class _ShoppingHomeScreenState extends State<ShoppingHomeScreen>
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.2),
+            color: Colors.black.withValues(alpha: 0.2),
             blurRadius: 20,
             offset: const Offset(0, -5),
           ),
@@ -1036,7 +1036,7 @@ class _ShoppingHomeScreenState extends State<ShoppingHomeScreen>
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
-          color: isActive ? AppColors.primary.withOpacity(0.15) : Colors.transparent,
+          color: isActive ? AppColors.primary.withValues(alpha: 0.15) : Colors.transparent,
           borderRadius: BorderRadius.circular(12),
         ),
         child: Column(
@@ -1119,8 +1119,8 @@ class _ShoppingBackgroundPainter extends CustomPainter {
     final orbPaint1 = Paint()
       ..shader = RadialGradient(
         colors: [
-          AppColors.primary.withOpacity(0.15),
-          AppColors.primary.withOpacity(0.0),
+          AppColors.primary.withValues(alpha: 0.15),
+          AppColors.primary.withValues(alpha: 0.0),
         ],
       ).createShader(
         Rect.fromCircle(
@@ -1144,8 +1144,8 @@ class _ShoppingBackgroundPainter extends CustomPainter {
     final orbPaint2 = Paint()
       ..shader = RadialGradient(
         colors: [
-          AppColors.gradientPurple.withOpacity(0.1),
-          AppColors.gradientPurple.withOpacity(0.0),
+          AppColors.gradientPurple.withValues(alpha: 0.1),
+          AppColors.gradientPurple.withValues(alpha: 0.0),
         ],
       ).createShader(
         Rect.fromCircle(

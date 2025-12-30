@@ -396,8 +396,8 @@ class AppTheme {
     ),
     
     // Splash & highlight
-    splashColor: AppColors.gold.withOpacity(0.1),
-    highlightColor: AppColors.gold.withOpacity(0.05),
+    splashColor: AppColors.gold.withValues(alpha: 0.1),
+    highlightColor: AppColors.gold.withValues(alpha: 0.05),
     
     // Text theme
     textTheme: TextTheme(

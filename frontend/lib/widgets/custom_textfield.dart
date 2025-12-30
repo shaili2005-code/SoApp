@@ -9,7 +9,7 @@
 // ============================================================
 
 import 'package:flutter/material.dart';
-import '../utils/theme.dart';
+import 'package:soapp/utils/theme.dart';
 
 /// CustomTextField - Premium styled input field with animations
 class CustomTextField extends StatefulWidget {
@@ -111,7 +111,7 @@ class _CustomTextFieldState extends State<CustomTextField>
                 borderRadius: BorderRadius.circular(14),
                 boxShadow: _isFocused ? [
                   BoxShadow(
-                    color: AppColors.primary.withOpacity(0.25 * _glowAnimation.value),
+                    color: AppColors.primary.withValues(alpha: 0.25 * _glowAnimation.value),
                     blurRadius: 16 * _glowAnimation.value,
                     spreadRadius: 0,
                   ),
@@ -139,7 +139,7 @@ class _CustomTextFieldState extends State<CustomTextField>
               hintText: widget.hint,
               prefixIcon: widget.prefixIcon,
               filled: true,
-              fillColor: AppColors.surfaceLight.withOpacity(0.6),
+              fillColor: AppColors.surfaceLight.withValues(alpha: 0.6),
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 20,
                 vertical: 18,
