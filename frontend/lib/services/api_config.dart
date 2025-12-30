@@ -37,35 +37,35 @@ class ApiConfig {
   static const String logout = '/api/v1/auth/logout';
   
   /// User endpoints
-  static const String currentUser = '/api/v1/users/me';
+  static const String currentUser = '/api/v1/customer/users/me';
   
   /// Profile endpoints
-  static const String myProfile = '/api/v1/profiles/me';
-  static const String createProfile = '/api/v1/profiles/';
+  static const String myProfile = '/api/v1/customer/profiles/me';
+  static const String createProfile = '/api/v1/customer/profiles/';
   
   /// NFC Tag endpoints
-  static const String tags = '/api/v1/tags/';
+  static const String tags = '/api/v1/admin/tags/';
   
   /// Scan endpoints (core NFC functionality)
-  static const String scan = '/api/v1/scan/';
-  static const String scanConnect = '/api/v1/scan/connect';
-  static const String connections = '/api/v1/scan/connections';
+  static const String scan = '/api/v1/customer/scan/';
+  static const String scanConnect = '/api/v1/customer/scan/connect';
+  static const String connections = '/api/v1/customer/scan/connections';
 
   /// Retail M-Commerce endpoints
-  static const String products = '/api/v1/products/';
-  static const String productScan = '/api/v1/products/scan';
-  static const String productCategories = '/api/v1/products/categories/list';
+  static const String products = '/api/v1/customer/products/';
+  static const String productScan = '/api/v1/customer/products/scan';
+  static const String productCategories = '/api/v1/customer/products/categories/list';
   
-  static const String cart = '/api/v1/cart/';
-  static const String cartAdd = '/api/v1/cart/add';
-  static const String cartUpdate = '/api/v1/cart/update';
-  static const String cartRemove = '/api/v1/cart/remove';
-  static const String cartClear = '/api/v1/cart/clear';
+  static const String cart = '/api/v1/customer/cart/';
+  static const String cartAdd = '/api/v1/customer/cart/add';
+  static const String cartUpdate = '/api/v1/customer/cart/update';
+  static const String cartRemove = '/api/v1/customer/cart/remove';
+  static const String cartClear = '/api/v1/customer/cart/clear';
   
-  static const String checkout = '/api/v1/orders/checkout';
-  static const String orders = '/api/v1/orders/';
+  static const String checkout = '/api/v1/customer/orders/checkout';
+  static const String orders = '/api/v1/customer/orders/';
   
-  static const String stores = '/api/v1/stores/';
-  static const String storesNearby = '/api/v1/stores/nearby';
-  static const String storesFeatured = '/api/v1/stores/featured/list';
+  static const String stores = '/api/v1/customer/stores/';
+  static const String storesNearby = '/api/v1/customer/stores/nearby';
+  static const String storesFeatured = '/api/v1/customer/stores/featured/list';
 }

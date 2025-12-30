@@ -18,46 +18,52 @@ API v1 Router - combines all route modules.
 # ============================================================
 
 from fastapi import APIRouter
-from .endpoints import auth, users, nfc_tags, profiles, scan, products, cart, orders, stores
+from . import auth
+from .customer import users, profiles, scan, products, cart, orders, stores
+from .admin import nfc_tags
 
 # Create the main v1 router
-# All endpoints will be prefixed with "/api/v1"
 api_router = APIRouter()
 
 # ============================================================
-# INCLUDE ALL ENDPOINT ROUTERS
+# UNIFIED/SHARED ENDPOINTS
 # ============================================================
-# Each router handles a specific feature area
 
-# Authentication: /api/v1/auth/register, /api/v1/auth/login
+# Authentication: /api/v1/auth/
 api_router.include_router(auth.router, prefix="/auth", tags=["Authentication"])
 
-# Users: /api/v1/users/me
-api_router.include_router(users.router, prefix="/users", tags=["Users"])
+# ============================================================
+# CUSTOMER DOMAIN: /api/v1/customer/
+# ============================================================
+customer_router = APIRouter()
 
-# Profiles: /api/v1/profiles/
-api_router.include_router(profiles.router, prefix="/profiles", tags=["Profiles"])
+customer_router.include_router(users.router, prefix="/users", tags=["Customer: Users"])
+customer_router.include_router(profiles.router, prefix="/profiles", tags=["Customer: Profiles"])
+customer_router.include_router(scan.router, prefix="/scan", tags=["Customer: Scan"])
+customer_router.include_router(products.router, prefix="/products", tags=["Customer: Products"])
+customer_router.include_router(cart.router, prefix="/cart", tags=["Customer: Cart"])
+customer_router.include_router(orders.router, prefix="/orders", tags=["Customer: Orders"])
+customer_router.include_router(stores.router, prefix="/stores", tags=["Customer: Stores"])
 
-# NFC Tags: /api/v1/tags/
-api_router.include_router(nfc_tags.router, prefix="/tags", tags=["NFC Tags"])
-
-# Scan: /api/v1/scan/ (core NFC scanning functionality)
-api_router.include_router(scan.router, prefix="/scan", tags=["Scan"])
+api_router.include_router(customer_router, prefix="/customer")
 
 # ============================================================
-# RETAIL M-COMMERCE ENDPOINTS
+# ADMIN DOMAIN: /api/v1/admin/
 # ============================================================
+admin_router = APIRouter()
 
-# Products: /api/v1/products/ (product listing and scanning)
-api_router.include_router(products.router, prefix="/products", tags=["Products"])
+admin_router.include_router(nfc_tags.router, prefix="/tags", tags=["Admin: NFC Tags"])
 
-# Cart: /api/v1/cart/ (shopping cart management)
-api_router.include_router(cart.router, prefix="/cart", tags=["Cart"])
+api_router.include_router(admin_router, prefix="/admin")
 
-# Orders: /api/v1/orders/ (checkout and order history)
-api_router.include_router(orders.router, prefix="/orders", tags=["Orders"])
+# ============================================================
+# STORE DOMAIN: /api/v1/store/
+# ============================================================
+store_router = APIRouter()
 
-# Stores: /api/v1/stores/ (store locations and nearby stores)
-api_router.include_router(stores.router, prefix="/stores", tags=["Stores"])
+# Placeholders for future store-owner specific endpoints
+# store_router.include_router(inventory.router, prefix="/inventory", tags=["Store: Inventory"])
+
+api_router.include_router(store_router, prefix="/store")
 
 
