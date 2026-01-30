@@ -1,10 +1,8 @@
 // ============================================================
-// store_orders_screen.dart - Order Management
+// store_orders_screen.dart - Transaction History
 // ============================================================
-// Features:
-// - Order listing with status filters
-// - Order details view
-// - Update order status
+// Traditional retail store: Customer scans → Pays → Leaves
+// Transactions are instant - no approval workflow needed
 // ============================================================
 
 import 'package:flutter/material.dart';
@@ -19,81 +17,110 @@ class StoreOrdersScreen extends StatefulWidget {
 class _StoreOrdersScreenState extends State<StoreOrdersScreen> {
   static const Color primaryColor = Color(0xFFF59E0B);
   
-  String _selectedStatus = 'All';
+  String _selectedFilter = 'Today';
   
-  // Mock orders
-  final List<Map<String, dynamic>> _orders = [
+  // Mock transactions - In-store purchases (scan → pay → done)
+  final List<Map<String, dynamic>> _transactions = [
     {
-      'id': 'ORD-001',
-      'customer': 'Rahul Sharma',
-      'email': 'rahul@email.com',
+      'id': 'TXN-001',
+      'customer': 'Walk-in Customer',
       'items': 3,
       'amount': 450.0,
-      'status': 'Pending',
-      'date': '30 Jan 2026, 11:30 AM',
-      'products': ['Milk', 'Bread', 'Eggs'],
+      'paymentMethod': 'UPI',
+      'time': '11:30 AM',
+      'date': 'Today',
+      'products': ['Milk ×2', 'Bread', 'Eggs'],
     },
     {
-      'id': 'ORD-002',
+      'id': 'TXN-002',
       'customer': 'Priya Patel',
-      'email': 'priya@email.com',
       'items': 5,
       'amount': 890.0,
-      'status': 'Processing',
-      'date': '30 Jan 2026, 11:05 AM',
-      'products': ['Rice', 'Oil', 'Spices', 'Lentils', 'Sugar'],
+      'paymentMethod': 'Card',
+      'time': '11:05 AM',
+      'date': 'Today',
+      'products': ['Rice (5kg)', 'Cooking Oil', 'Spices', 'Lentils', 'Sugar'],
     },
     {
-      'id': 'ORD-003',
-      'customer': 'Amit Kumar',
-      'email': 'amit@email.com',
+      'id': 'TXN-003',
+      'customer': 'Walk-in Customer',
       'items': 2,
       'amount': 320.0,
-      'status': 'Completed',
-      'date': '30 Jan 2026, 10:30 AM',
-      'products': ['Chicken', 'Vegetables'],
+      'paymentMethod': 'Cash',
+      'time': '10:30 AM',
+      'date': 'Today',
+      'products': ['Chicken (1kg)', 'Vegetables'],
     },
     {
-      'id': 'ORD-004',
-      'customer': 'Sneha Reddy',
-      'email': 'sneha@email.com',
+      'id': 'TXN-004',
+      'customer': 'Amit Kumar',
       'items': 7,
       'amount': 1250.0,
-      'status': 'Completed',
-      'date': '30 Jan 2026, 09:15 AM',
+      'paymentMethod': 'UPI',
+      'time': '09:15 AM',
+      'date': 'Today',
       'products': ['Fruits', 'Yogurt', 'Juice', 'Snacks', 'Cheese', 'Butter', 'Cream'],
     },
     {
-      'id': 'ORD-005',
-      'customer': 'Vikram Singh',
-      'email': 'vikram@email.com',
+      'id': 'TXN-005',
+      'customer': 'Walk-in Customer',
       'items': 4,
       'amount': 680.0,
-      'status': 'Pending',
-      'date': '29 Jan 2026, 08:45 PM',
-      'products': ['Fish', 'Prawns', 'Lemon', 'Herbs'],
+      'paymentMethod': 'Card',
+      'time': '08:45 PM',
+      'date': 'Yesterday',
+      'products': ['Detergent', 'Soap', 'Shampoo', 'Toothpaste'],
+    },
+    {
+      'id': 'TXN-006',
+      'customer': 'Rahul Sharma',
+      'items': 2,
+      'amount': 199.0,
+      'paymentMethod': 'UPI',
+      'time': '06:30 PM',
+      'date': 'Yesterday',
+      'products': ['Biscuits', 'Cold Drinks'],
     },
   ];
 
-  final List<String> _statusFilters = ['All', 'Pending', 'Processing', 'Completed', 'Cancelled'];
+  final List<String> _filters = ['Today', 'Yesterday', 'This Week', 'This Month'];
 
-  List<Map<String, dynamic>> get _filteredOrders {
-    if (_selectedStatus == 'All') return _orders;
-    return _orders.where((o) => o['status'] == _selectedStatus).toList();
+  List<Map<String, dynamic>> get _filteredTransactions {
+    if (_selectedFilter == 'Today') {
+      return _transactions.where((t) => t['date'] == 'Today').toList();
+    } else if (_selectedFilter == 'Yesterday') {
+      return _transactions.where((t) => t['date'] == 'Yesterday').toList();
+    }
+    return _transactions; // All for week/month
   }
 
-  Color _getStatusColor(String status) {
-    switch (status) {
-      case 'Pending':
-        return const Color(0xFFF59E0B);
-      case 'Processing':
+  double get _totalRevenue {
+    return _filteredTransactions.fold(0.0, (sum, t) => sum + (t['amount'] as double));
+  }
+
+  Color _getPaymentColor(String method) {
+    switch (method) {
+      case 'UPI':
         return const Color(0xFF6366F1);
-      case 'Completed':
+      case 'Card':
         return const Color(0xFF22C55E);
-      case 'Cancelled':
-        return const Color(0xFFEF4444);
+      case 'Cash':
+        return primaryColor;
       default:
         return Colors.grey;
+    }
+  }
+
+  IconData _getPaymentIcon(String method) {
+    switch (method) {
+      case 'UPI':
+        return Icons.qr_code_rounded;
+      case 'Card':
+        return Icons.credit_card_rounded;
+      case 'Cash':
+        return Icons.payments_rounded;
+      default:
+        return Icons.payment_rounded;
     }
   }
 
@@ -106,17 +133,17 @@ class _StoreOrdersScreenState extends State<StoreOrdersScreen> {
         children: [
           _buildHeader(),
           const SizedBox(height: 24),
-          _buildStatusTabs(),
+          _buildSummaryCards(),
           const SizedBox(height: 24),
-          _buildOrdersTable(),
+          _buildFilterTabs(),
+          const SizedBox(height: 24),
+          _buildTransactionsList(),
         ],
       ),
     );
   }
 
   Widget _buildHeader() {
-    final pendingCount = _orders.where((o) => o['status'] == 'Pending').length;
-    
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -124,7 +151,7 @@ class _StoreOrdersScreenState extends State<StoreOrdersScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Orders',
+              'Transactions',
               style: TextStyle(
                 color: Colors.white,
                 fontSize: 26,
@@ -133,7 +160,7 @@ class _StoreOrdersScreenState extends State<StoreOrdersScreen> {
             ),
             const SizedBox(height: 4),
             Text(
-              '${_orders.length} total orders • $pendingCount pending',
+              'In-store purchase history',
               style: TextStyle(
                 color: Colors.white.withValues(alpha: 0.6),
                 fontSize: 14,
@@ -164,76 +191,160 @@ class _StoreOrdersScreenState extends State<StoreOrdersScreen> {
     );
   }
 
-  Widget _buildStatusTabs() {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
+  Widget _buildSummaryCards() {
+    final todayTransactions = _transactions.where((t) => t['date'] == 'Today').length;
+    final todayRevenue = _transactions
+        .where((t) => t['date'] == 'Today')
+        .fold(0.0, (sum, t) => sum + (t['amount'] as double));
+
+    return Row(
+      children: [
+        Expanded(
+          child: _buildSummaryCard(
+            'Today\'s Sales',
+            '₹${todayRevenue.toStringAsFixed(0)}',
+            '+₹450 from yesterday',
+            Icons.trending_up_rounded,
+            const Color(0xFF22C55E),
+          ),
+        ),
+        const SizedBox(width: 16),
+        Expanded(
+          child: _buildSummaryCard(
+            'Transactions',
+            '$todayTransactions',
+            'Completed today',
+            Icons.receipt_long_rounded,
+            const Color(0xFF6366F1),
+          ),
+        ),
+        const SizedBox(width: 16),
+        Expanded(
+          child: _buildSummaryCard(
+            'Avg. Basket',
+            '₹${(todayRevenue / todayTransactions).toStringAsFixed(0)}',
+            'Per customer',
+            Icons.shopping_basket_rounded,
+            primaryColor,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSummaryCard(String title, String value, String subtitle, IconData icon, Color color) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1A1A35),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: color.withValues(alpha: 0.2)),
+      ),
       child: Row(
-        children: _statusFilters.map((status) {
-          final isSelected = _selectedStatus == status;
-          final count = status == 'All' 
-              ? _orders.length 
-              : _orders.where((o) => o['status'] == status).length;
-          
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.15),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, color: color, size: 24),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.6),
+                    fontSize: 12,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  value,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                Text(
+                  subtitle,
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.4),
+                    fontSize: 11,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFilterTabs() {
+    return Row(
+      children: [
+        Text(
+          'Filter by: ',
+          style: TextStyle(color: Colors.white.withValues(alpha: 0.6)),
+        ),
+        const SizedBox(width: 12),
+        ..._filters.map((filter) {
+          final isSelected = _selectedFilter == filter;
           return Padding(
-            padding: const EdgeInsets.only(right: 12),
+            padding: const EdgeInsets.only(right: 8),
             child: Material(
               color: Colors.transparent,
               child: InkWell(
-                onTap: () => setState(() => _selectedStatus = status),
-                borderRadius: BorderRadius.circular(10),
+                onTap: () => setState(() => _selectedFilter = filter),
+                borderRadius: BorderRadius.circular(8),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 200),
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                   decoration: BoxDecoration(
                     gradient: isSelected
                         ? LinearGradient(colors: [primaryColor, const Color(0xFFFBBF24)])
                         : null,
                     color: isSelected ? null : const Color(0xFF1A1A35),
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(8),
                     border: Border.all(
                       color: isSelected ? Colors.transparent : const Color(0xFF252540),
                     ),
                   ),
-                  child: Row(
-                    children: [
-                      Text(
-                        status,
-                        style: TextStyle(
-                          color: isSelected ? Colors.white : Colors.white70,
-                          fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: isSelected 
-                              ? Colors.white.withValues(alpha: 0.2) 
-                              : const Color(0xFF252540),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Text(
-                          '$count',
-                          style: TextStyle(
-                            color: isSelected ? Colors.white : Colors.white.withValues(alpha: 0.6),
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ],
+                  child: Text(
+                    filter,
+                    style: TextStyle(
+                      color: isSelected ? Colors.white : Colors.white70,
+                      fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                      fontSize: 13,
+                    ),
                   ),
                 ),
               ),
             ),
           );
-        }).toList(),
-      ),
+        }),
+        const Spacer(),
+        Text(
+          'Total: ₹${_totalRevenue.toStringAsFixed(0)}',
+          style: TextStyle(
+            color: primaryColor,
+            fontWeight: FontWeight.bold,
+            fontSize: 16,
+          ),
+        ),
+      ],
     );
   }
 
-  Widget _buildOrdersTable() {
-    if (_filteredOrders.isEmpty) {
+  Widget _buildTransactionsList() {
+    if (_filteredTransactions.isEmpty) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(60),
@@ -242,7 +353,7 @@ class _StoreOrdersScreenState extends State<StoreOrdersScreen> {
               Icon(Icons.receipt_long_outlined, size: 64, color: Colors.white.withValues(alpha: 0.3)),
               const SizedBox(height: 16),
               Text(
-                'No orders found',
+                'No transactions found',
                 style: TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 16),
               ),
             ],
@@ -258,178 +369,164 @@ class _StoreOrdersScreenState extends State<StoreOrdersScreen> {
         border: Border.all(color: const Color(0xFF252540)),
       ),
       child: Column(
-        children: [
-          // Table header
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-            decoration: BoxDecoration(
-              color: const Color(0xFF252540).withValues(alpha: 0.5),
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-            ),
-            child: Row(
-              children: [
-                _tableHeader('Order ID', flex: 2),
-                _tableHeader('Customer', flex: 3),
-                _tableHeader('Items', flex: 1),
-                _tableHeader('Amount', flex: 2),
-                _tableHeader('Status', flex: 2),
-                _tableHeader('Date', flex: 2),
-                _tableHeader('Actions', flex: 2),
-              ],
-            ),
-          ),
-          // Table rows
-          ..._filteredOrders.map((order) => _buildOrderRow(order)).toList(),
-        ],
+        children: _filteredTransactions.asMap().entries.map((entry) {
+          final index = entry.key;
+          final txn = entry.value;
+          return Column(
+            children: [
+              _buildTransactionItem(txn),
+              if (index < _filteredTransactions.length - 1)
+                const Divider(color: Color(0xFF252540), height: 1),
+            ],
+          );
+        }).toList(),
       ),
     );
   }
 
-  Widget _tableHeader(String text, {int flex = 1}) {
-    return Expanded(
-      flex: flex,
-      child: Text(
-        text,
-        style: TextStyle(
-          color: Colors.white.withValues(alpha: 0.6),
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
+  Widget _buildTransactionItem(Map<String, dynamic> txn) {
+    final paymentColor = _getPaymentColor(txn['paymentMethod']);
+    final paymentIcon = _getPaymentIcon(txn['paymentMethod']);
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => _showTransactionDetails(txn),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              // Payment method icon
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: paymentColor.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(paymentIcon, color: paymentColor, size: 22),
+              ),
+              const SizedBox(width: 14),
+              // Transaction details
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Text(
+                          txn['id'],
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF22C55E).withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.check_circle, color: Color(0xFF22C55E), size: 10),
+                              const SizedBox(width: 4),
+                              const Text(
+                                'Paid',
+                                style: TextStyle(
+                                  color: Color(0xFF22C55E),
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        Icon(Icons.person_outline, 
+                             color: Colors.white.withValues(alpha: 0.4), size: 14),
+                        const SizedBox(width: 4),
+                        Text(
+                          txn['customer'],
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.5),
+                            fontSize: 12,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Icon(Icons.shopping_bag_outlined, 
+                             color: Colors.white.withValues(alpha: 0.4), size: 14),
+                        const SizedBox(width: 4),
+                        Text(
+                          '${txn['items']} items',
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.5),
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              // Amount and time
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    '₹${txn['amount'].toStringAsFixed(0)}',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: paymentColor.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          txn['paymentMethod'],
+                          style: TextStyle(
+                            color: paymentColor,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        txn['time'],
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.4),
+                          fontSize: 11,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(width: 10),
+              Icon(Icons.chevron_right, color: Colors.white.withValues(alpha: 0.3)),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildOrderRow(Map<String, dynamic> order) {
-    final statusColor = _getStatusColor(order['status']);
-    
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-      decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(color: const Color(0xFF252540).withValues(alpha: 0.5)),
-        ),
-      ),
-      child: Row(
-        children: [
-          // Order ID
-          Expanded(
-            flex: 2,
-            child: Text(
-              order['id'],
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-          // Customer
-          Expanded(
-            flex: 3,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  order['customer'],
-                  style: const TextStyle(color: Colors.white),
-                ),
-                Text(
-                  order['email'],
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.5),
-                    fontSize: 11,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          // Items
-          Expanded(
-            flex: 1,
-            child: Text(
-              '${order['items']}',
-              style: const TextStyle(color: Colors.white70),
-            ),
-          ),
-          // Amount
-          Expanded(
-            flex: 2,
-            child: Text(
-              '₹${order['amount'].toStringAsFixed(0)}',
-              style: TextStyle(
-                color: primaryColor,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-          // Status
-          Expanded(
-            flex: 2,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: statusColor.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Text(
-                order['status'],
-                style: TextStyle(
-                  color: statusColor,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                ),
-                textAlign: TextAlign.center,
-              ),
-            ),
-          ),
-          // Date
-          Expanded(
-            flex: 2,
-            child: Text(
-              order['date'],
-              style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.6),
-                fontSize: 12,
-              ),
-            ),
-          ),
-          // Actions
-          Expanded(
-            flex: 2,
-            child: Row(
-              children: [
-                IconButton(
-                  onPressed: () => _showOrderDetails(order),
-                  icon: Icon(Icons.visibility_outlined, color: primaryColor, size: 18),
-                  tooltip: 'View Details',
-                  constraints: const BoxConstraints(),
-                  padding: const EdgeInsets.all(8),
-                ),
-                const SizedBox(width: 4),
-                if (order['status'] == 'Pending')
-                  IconButton(
-                    onPressed: () => _updateOrderStatus(order, 'Processing'),
-                    icon: const Icon(Icons.check_circle_outline, color: Color(0xFF22C55E), size: 18),
-                    tooltip: 'Accept Order',
-                    constraints: const BoxConstraints(),
-                    padding: const EdgeInsets.all(8),
-                  ),
-                if (order['status'] == 'Processing')
-                  IconButton(
-                    onPressed: () => _updateOrderStatus(order, 'Completed'),
-                    icon: const Icon(Icons.done_all_rounded, color: Color(0xFF22C55E), size: 18),
-                    tooltip: 'Mark Complete',
-                    constraints: const BoxConstraints(),
-                    padding: const EdgeInsets.all(8),
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showOrderDetails(Map<String, dynamic> order) {
+  void _showTransactionDetails(Map<String, dynamic> txn) {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -438,20 +535,33 @@ class _StoreOrdersScreenState extends State<StoreOrdersScreen> {
         title: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('Order ${order['id']}', style: const TextStyle(color: Colors.white)),
+            Row(
+              children: [
+                Icon(Icons.receipt_rounded, color: primaryColor),
+                const SizedBox(width: 10),
+                Text(txn['id'], style: const TextStyle(color: Colors.white)),
+              ],
+            ),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
-                color: _getStatusColor(order['status']).withValues(alpha: 0.15),
+                color: const Color(0xFF22C55E).withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(6),
               ),
-              child: Text(
-                order['status'],
-                style: TextStyle(
-                  color: _getStatusColor(order['status']),
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.check_circle, color: Color(0xFF22C55E), size: 14),
+                  SizedBox(width: 4),
+                  Text(
+                    'Paid',
+                    style: TextStyle(
+                      color: Color(0xFF22C55E),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -462,20 +572,20 @@ class _StoreOrdersScreenState extends State<StoreOrdersScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _detailRow('Customer', order['customer']),
-              _detailRow('Email', order['email']),
-              _detailRow('Date', order['date']),
-              _detailRow('Total Amount', '₹${order['amount'].toStringAsFixed(0)}'),
+              _detailRow('Customer', txn['customer']),
+              _detailRow('Time', '${txn['time']} • ${txn['date']}'),
+              _detailRow('Payment', txn['paymentMethod']),
+              _detailRow('Total', '₹${txn['amount'].toStringAsFixed(0)}'),
               const SizedBox(height: 16),
               Text(
-                'Products (${order['items']} items)',
+                'Items Purchased (${txn['items']})',
                 style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 12),
               ),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
-                children: (order['products'] as List<String>).map((product) {
+                children: (txn['products'] as List<String>).map((product) {
                   return Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     decoration: BoxDecoration(
@@ -490,6 +600,20 @@ class _StoreOrdersScreenState extends State<StoreOrdersScreen> {
           ),
         ),
         actions: [
+          TextButton.icon(
+            onPressed: () {
+              Navigator.pop(context);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: const Text('Receipt sent to printer'),
+                  backgroundColor: primaryColor,
+                ),
+              );
+            },
+            icon: const Icon(Icons.print_rounded, size: 16),
+            label: const Text('Print Receipt'),
+            style: TextButton.styleFrom(foregroundColor: primaryColor),
+          ),
           TextButton(
             onPressed: () => Navigator.pop(context),
             child: const Text('Close', style: TextStyle(color: Colors.white70)),
@@ -508,18 +632,6 @@ class _StoreOrdersScreenState extends State<StoreOrdersScreen> {
           Text(label, style: TextStyle(color: Colors.white.withValues(alpha: 0.6))),
           Text(value, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w500)),
         ],
-      ),
-    );
-  }
-
-  void _updateOrderStatus(Map<String, dynamic> order, String newStatus) {
-    setState(() {
-      order['status'] = newStatus;
-    });
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Order ${order['id']} marked as $newStatus'),
-        backgroundColor: primaryColor,
       ),
     );
   }

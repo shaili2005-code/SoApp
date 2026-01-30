@@ -117,7 +117,7 @@ class _StoreDashboardState extends State<StoreDashboard> {
                   _sectionLabel('MAIN MENU'),
                   _navItem(0, Icons.dashboard_rounded, 'Overview'),
                   _navItem(1, Icons.inventory_2_rounded, 'Products'),
-                  _navItem(2, Icons.receipt_long_rounded, 'Orders'),
+                  _navItem(2, Icons.receipt_long_rounded, 'Transactions'),
                   
                   const SizedBox(height: 16),
                   
@@ -389,7 +389,7 @@ class _StoreDashboardState extends State<StoreDashboard> {
   // HEADER
   // ============================================================
   Widget _buildHeader() {
-    final screenTitles = ['Overview', 'Products', 'Orders', 'RFID Tags', 'Store Profile'];
+    final screenTitles = ['Overview', 'Products', 'Transactions', 'RFID Tags', 'Store Profile'];
     
     return Container(
       height: 70,
@@ -560,7 +560,9 @@ class _StoreDashboardState extends State<StoreDashboard> {
   Widget _getSelectedScreen() {
     switch (_selectedIndex) {
       case 0:
-        return const StoreOverviewScreen();
+        return StoreOverviewScreen(
+          onNavigate: (index) => setState(() => _selectedIndex = index),
+        );
       case 1:
         return const ProductsScreen();
       case 2:
