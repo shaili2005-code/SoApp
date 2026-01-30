@@ -59,7 +59,8 @@ class SoApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       
       // Smart auth wrapper
-      home: const AuthWrapper(),
+      // home: const AuthWrapper(),  // TODO: Restore after Store Dashboard is done
+      home: const StoreShell(), // DEV MODE: Testing Store Dashboard
     );
   }
 }
