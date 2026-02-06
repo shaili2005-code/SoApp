@@ -47,6 +47,14 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Mount static files
+from fastapi.staticfiles import StaticFiles
+import os
+
+# Ensure static directory exists
+os.makedirs("static/uploads", exist_ok=True)
+app.mount("/static", StaticFiles(directory="static"), name="static")
+
 # Include API routes
 app.include_router(api_v1_router, prefix="/api/v1")
 

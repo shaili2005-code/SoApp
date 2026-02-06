@@ -47,27 +47,8 @@ class _ShoppingHomeScreenState extends State<ShoppingHomeScreen>
   // Navigation
   int _currentNavIndex = 0;
 
-  // Demo promotional data
-  final List<Map<String, dynamic>> _promos = [
-    {
-      'title': '20% OFF',
-      'subtitle': 'Fresh Groceries',
-      'gradient': [const Color(0xFF00D4FF), const Color(0xFF8B5CF6)],
-      'icon': Icons.local_grocery_store_rounded,
-    },
-    {
-      'title': 'BOGO',
-      'subtitle': 'Electronics Week',
-      'gradient': [const Color(0xFFFF6B6B), const Color(0xFFFFE66D)],
-      'icon': Icons.devices_rounded,
-    },
-    {
-      'title': 'FREE',
-      'subtitle': 'Delivery Today',
-      'gradient': [const Color(0xFF2DD4BF), const Color(0xFF22D3EE)],
-      'icon': Icons.local_shipping_rounded,
-    },
-  ];
+  // Promotions
+  final List<Map<String, dynamic>> _promos = [];
 
   @override
   void initState() {

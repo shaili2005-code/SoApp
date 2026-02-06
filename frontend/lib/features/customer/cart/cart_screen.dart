@@ -71,40 +71,14 @@ class _CartScreenState extends State<CartScreen> with TickerProviderStateMixin {
         _isLoading = false;
       });
     } else {
-      // Mock data for demo
+    } else {
+      // Show empty state on error (or handle error properly)
       setState(() {
-        _cartItems = [
-          {
-            'id': '1',
-            'product_id': 'prod_1',
-            'quantity': 2,
-            'unit_price': 4.99,
-            'subtotal': 9.98,
-            'product': {
-              'id': 'prod_1',
-              'name': 'Organic Fresh Milk',
-              'price': 4.99,
-              'category': 'Dairy',
-            },
-          },
-          {
-            'id': '2',
-            'product_id': 'prod_3',
-            'quantity': 1,
-            'unit_price': 14.99,
-            'subtotal': 14.99,
-            'product': {
-              'id': 'prod_3',
-              'name': 'Premium Coffee Beans',
-              'price': 14.99,
-              'category': 'Beverages',
-            },
-          },
-        ];
-        _itemCount = 3;
-        _subtotal = 24.97;
-        _tax = 2.00;
-        _total = 26.97;
+        _cartItems = [];
+        _itemCount = 0;
+        _subtotal = 0.0;
+        _tax = 0.0;
+        _total = 0.0;
         _isLoading = false;
       });
     }

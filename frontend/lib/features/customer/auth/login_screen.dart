@@ -528,18 +528,21 @@ class _LoginScreenState extends State<LoginScreen>
                             _buildAnimatedField(
                               7,
                               Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  _SocialLoginButton(
-                                    icon: Icons.g_mobiledata_rounded,
-                                    label: 'Google',
-                                    onTap: () => debugPrint('Google login'),
+                                  Expanded(
+                                    child: _SocialLoginButton(
+                                      icon: Icons.g_mobiledata_rounded,
+                                      label: 'Google',
+                                      onTap: () => debugPrint('Google login'),
+                                    ),
                                   ),
-                                  const SizedBox(width: 16),
-                                  _SocialLoginButton(
-                                    icon: Icons.apple,
-                                    label: 'Apple',
-                                    onTap: () => debugPrint('Apple login'),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: _SocialLoginButton(
+                                      icon: Icons.apple,
+                                      label: 'Apple',
+                                      onTap: () => debugPrint('Apple login'),
+                                    ),
                                   ),
                                 ],
                               ),
@@ -618,7 +621,7 @@ class _SocialLoginButtonState extends State<_SocialLoginButton> {
         onTap: widget.onTap,
         child: AnimatedContainer(
           duration: AppAnimations.fast,
-          padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           decoration: BoxDecoration(
             color: _isHovered 
                 ? AppColors.surfaceLight.withValues(alpha: 0.8) 
@@ -636,6 +639,7 @@ class _SocialLoginButtonState extends State<_SocialLoginButton> {
             ] : null,
           ),
           child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(
                 widget.icon,
@@ -643,11 +647,14 @@ class _SocialLoginButtonState extends State<_SocialLoginButton> {
                 size: 24,
               ),
               const SizedBox(width: 8),
-              Text(
-                widget.label,
-                style: AppTextStyles.body.copyWith(
-                  color: _isHovered ? AppColors.textPrimary : AppColors.textSecondary,
-                  fontWeight: FontWeight.w600,
+              Flexible(
+                child: Text(
+                  widget.label,
+                  style: AppTextStyles.body.copyWith(
+                    color: _isHovered ? AppColors.textPrimary : AppColors.textSecondary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
             ],

@@ -213,7 +213,34 @@ class ApiService {
       };
     }
   }
-  
+
+  /// Upload avatar image
+  static Future<Map<String, dynamic>> uploadAvatar(List<int> imageBytes, String filename) async {
+    try {
+      final uri = Uri.parse('${ApiConfig.baseUrl}/users/me/avatar');
+      final request = http.MultipartRequest('POST', uri);
+      
+      request.headers.addAll(await _getAuthHeaders());
+      
+      request.files.add(
+        http.MultipartFile.fromBytes(
+          'file',
+          imageBytes,
+          filename: filename,
+        ),
+      );
+      
+      final streamedResponse = await request.send();
+      final response = await http.Response.fromStream(streamedResponse);
+      
+      if (response.statusCode == 200) {
+        return {'success': true, 'user': jsonDecode(response.body)};
+      }
+      return {'success': false, 'message': 'Failed to upload image'};
+    } catch (e) {
+      return {'success': false, 'message': 'Connection error: $e'};
+    }
+  }  
   // ============================================================
   // PRODUCTS - Retail M-Commerce
   // ============================================================

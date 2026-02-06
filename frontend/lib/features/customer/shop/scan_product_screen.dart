@@ -10,9 +10,11 @@
 // ============================================================
 
 import 'dart:math';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:soapp/services/api_service.dart';
+import 'package:soapp/services/nfc_service.dart';
 import 'package:soapp/utils/theme.dart';
 
 class ScanProductScreen extends StatefulWidget {
@@ -36,6 +38,8 @@ class _ScanProductScreenState extends State<ScanProductScreen>
 
   // State
   bool _isScanning = false;
+  bool _nfcAvailable = false;
+  bool _useSimulation = false; // True for web or devices without NFC
   Map<String, dynamic>? _scannedProduct;
   bool _showProductDetails = false;
   bool _addingToCart = false;
@@ -83,6 +87,20 @@ class _ScanProductScreenState extends State<ScanProductScreen>
   void initState() {
     super.initState();
     _setupAnimations();
+    _checkNfcAvailability();
+  }
+
+  Future<void> _checkNfcAvailability() async {
+    if (kIsWeb) {
+      setState(() => _useSimulation = true);
+      return;
+    }
+    
+    final available = await NfcService.isAvailable();
+    setState(() {
+      _nfcAvailable = available;
+      _useSimulation = !available;
+    });
   }
 
   void _setupAnimations() {
@@ -128,7 +146,7 @@ class _ScanProductScreenState extends State<ScanProductScreen>
     super.dispose();
   }
 
-  Future<void> _simulateScan() async {
+  Future<void> _startNfcScan() async {
     if (_isScanning) return;
 
     HapticFeedback.mediumImpact();
@@ -139,6 +157,71 @@ class _ScanProductScreenState extends State<ScanProductScreen>
 
     _scanLineController.repeat();
 
+    // If using simulation (web or no NFC), use mock scan
+    if (_useSimulation) {
+      await _simulateScan();
+      return;
+    }
+
+    // Start real NFC session
+    await NfcService.startSession(
+      onTagRead: (tagId) async {
+        _scanLineController.stop();
+        _scanLineController.reset();
+        HapticFeedback.heavyImpact();
+        
+        // Look up product by NFC tag ID from backend
+        await _lookupProductByTag(tagId);
+      },
+      onError: (error) {
+        _scanLineController.stop();
+        _scanLineController.reset();
+        setState(() => _isScanning = false);
+        
+        _showError(error);
+      },
+    );
+  }
+
+  Future<void> _lookupProductByTag(String tagId) async {
+    // Call backend to find product linked to this NFC tag
+    final result = await ApiService.scanProduct(tagId: tagId);
+    
+    await NfcService.stopSession();
+    
+    if (result['success'] && result['product'] != null) {
+      setState(() {
+        _isScanning = false;
+        _scannedProduct = result['product'];
+        _showProductDetails = true;
+      });
+      _slideController.forward();
+    } else {
+      setState(() => _isScanning = false);
+      _showError(result['message'] ?? 'Product not found for this tag');
+    }
+  }
+
+  void _showError(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            const Icon(Icons.error_outline, color: Colors.white),
+            const SizedBox(width: 12),
+            Expanded(child: Text(message)),
+          ],
+        ),
+        backgroundColor: Colors.red.shade700,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        margin: const EdgeInsets.all(16),
+      ),
+    );
+  }
+
+  Future<void> _simulateScan() async {
     // Simulate scan delay
     await Future.delayed(const Duration(milliseconds: 1500));
 
@@ -304,7 +387,7 @@ class _ScanProductScreenState extends State<ScanProductScreen>
       animation: _pulseAnimation,
       builder: (context, child) {
         return GestureDetector(
-          onTap: _simulateScan,
+          onTap: _startNfcScan,
           child: Transform.scale(
             scale: _isScanning ? 1.0 : _pulseAnimation.value,
             child: Container(
@@ -426,14 +509,16 @@ class _ScanProductScreenState extends State<ScanProductScreen>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'NFC & Barcode Ready',
+                  _useSimulation ? 'Simulation Mode' : 'NFC & Barcode Ready',
                   style: TextStyle(
                     color: AppColors.textPrimary,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
                 Text(
-                  'Tap to simulate a product scan',
+                  _useSimulation 
+                    ? 'Tap to simulate a product scan' 
+                    : 'Hold phone near product tag',
                   style: TextStyle(
                     color: AppColors.textSecondary,
                     fontSize: 12,

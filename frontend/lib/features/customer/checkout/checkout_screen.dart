@@ -89,7 +89,7 @@ class _CheckoutScreenState extends State<CheckoutScreen>
 
     final result = await ApiService.checkout(
       paymentMethod: _selectedPayment,
-      storeName: 'SoApp Demo Store',
+      // storeName will be handled by backend based on cart items or context
     );
 
     if (mounted) {

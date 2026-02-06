@@ -30,64 +30,11 @@ class _StoreSelectorScreenState extends State<StoreSelectorScreen>
   bool _isLoading = true;
   String? _selectedStoreId;
   String _searchQuery = '';
+  String? _errorMessage;
   
   // Animation
   late AnimationController _floatController;
   late Animation<double> _floatAnimation;
-
-  // Demo stores
-  final List<Map<String, dynamic>> _demoStores = [
-    {
-      'id': 'store_1',
-      'name': 'SoApp Downtown',
-      'code': 'NYC-001',
-      'address': '123 Main Street',
-      'city': 'New York',
-      'image_url': null,
-      'is_featured': true,
-      'distance_km': 0.5,
-    },
-    {
-      'id': 'store_2',
-      'name': 'SoApp Mall',
-      'code': 'NYC-002',
-      'address': '456 Shopping Plaza',
-      'city': 'New York',
-      'image_url': null,
-      'is_featured': true,
-      'distance_km': 1.2,
-    },
-    {
-      'id': 'store_3',
-      'name': 'SoApp Express',
-      'code': 'NYC-003',
-      'address': '789 Quick Lane',
-      'city': 'New York',
-      'image_url': null,
-      'is_featured': false,
-      'distance_km': 2.3,
-    },
-    {
-      'id': 'store_4',
-      'name': 'SoApp Midtown',
-      'code': 'NYC-004',
-      'address': '321 Central Ave',
-      'city': 'New York',
-      'image_url': null,
-      'is_featured': false,
-      'distance_km': 3.1,
-    },
-    {
-      'id': 'store_5',
-      'name': 'SoApp Brooklyn',
-      'code': 'BRK-001',
-      'address': '555 Brooklyn Blvd',
-      'city': 'Brooklyn',
-      'image_url': null,
-      'is_featured': false,
-      'distance_km': 5.8,
-    },
-  ];
 
   @override
   void initState() {
@@ -108,7 +55,10 @@ class _StoreSelectorScreenState extends State<StoreSelectorScreen>
   }
 
   Future<void> _loadStores() async {
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
 
     final result = await ApiService.getStores();
 
@@ -118,12 +68,13 @@ class _StoreSelectorScreenState extends State<StoreSelectorScreen>
         _featuredStores = _stores.where((s) => s['is_featured'] == true).toList();
         _isLoading = false;
       });
-    } else {
-      // Use demo data
+    } else if (mounted) {
+      // Show error state - no demo data fallback
       setState(() {
-        _stores = _demoStores;
-        _featuredStores = _demoStores.where((s) => s['is_featured'] == true).toList();
+        _stores = [];
+        _featuredStores = [];
         _isLoading = false;
+        _errorMessage = result['message'] ?? 'Failed to load stores';
       });
     }
   }

@@ -58,37 +58,9 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen>
         _isLoading = false;
       });
     } else {
-      // Demo data
+      // Show empty state on error
       setState(() {
-        _orders = [
-          {
-            'id': 'order_1',
-            'order_number': 'SO-20251228-ABC123',
-            'store_name': 'SoApp Demo Store',
-            'total_amount': 45.99,
-            'item_count': 5,
-            'status': 'completed',
-            'created_at': DateTime.now().subtract(const Duration(hours: 2)).toIso8601String(),
-          },
-          {
-            'id': 'order_2',
-            'order_number': 'SO-20251227-XYZ789',
-            'store_name': 'Metro Fresh',
-            'total_amount': 23.50,
-            'item_count': 3,
-            'status': 'completed',
-            'created_at': DateTime.now().subtract(const Duration(days: 1)).toIso8601String(),
-          },
-          {
-            'id': 'order_3',
-            'order_number': 'SO-20251225-DEF456',
-            'store_name': 'QuickMart',
-            'total_amount': 89.97,
-            'item_count': 8,
-            'status': 'completed',
-            'created_at': DateTime.now().subtract(const Duration(days: 3)).toIso8601String(),
-          },
-        ];
+        _orders = [];
         _isLoading = false;
       });
     }

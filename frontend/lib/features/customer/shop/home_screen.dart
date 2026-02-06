@@ -34,10 +34,10 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   // Bottom nav index
   int _currentNavIndex = 0;
   
-  // Demo stats (replace with real data from API)
-  final int _totalScans = 47;
-  final int _connections = 23;
-  final int _profileViews = 156;
+  // Stats (fetched from API)
+  int _totalScans = 0;
+  int _connections = 0;
+  int _profileViews = 0;
 
   @override
   void initState() {
@@ -404,12 +404,31 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         ),
         const SizedBox(height: 12),
         
-        // Demo connections
-        ...List.generate(3, (index) => _buildConnectionTile(
-          name: ['Alex Johnson', 'Sarah Williams', 'Mike Chen'][index],
-          subtitle: ['Designer at Figma', 'CEO at StartupX', 'Developer'][index],
-          time: ['2 min ago', '1 hour ago', 'Yesterday'][index],
-        )),
+        // Show empty state if no connections
+        Container(
+          padding: const EdgeInsets.symmetric(vertical: 30),
+          decoration: BoxDecoration(
+            color: AppColors.surface.withValues(alpha: 0.3),
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Center(
+            child: Column(
+              children: [
+                Icon(Icons.people_outline, color: AppColors.textMuted, size: 40),
+                const SizedBox(height: 12),
+                Text(
+                  'No connections yet',
+                  style: TextStyle(color: AppColors.textSecondary),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Scan NFC tags to connect with people',
+                  style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+        ),
       ],
     );
   }
@@ -567,23 +586,40 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           ),
           const SizedBox(height: 8),
           Text(
-            '$_connections people in your network',
+            _connections == 0 ? 'No connections yet' : '$_connections people in your network',
             style: TextStyle(color: AppColors.textSecondary),
           ),
           const SizedBox(height: 24),
           Expanded(
-            child: ListView.builder(
-              itemCount: 10,
-              itemBuilder: (context, index) {
-                final names = ['Alex', 'Sarah', 'Mike', 'Emma', 'James', 'Olivia', 'Liam', 'Sophia', 'Noah', 'Ava'];
-                final roles = ['Designer', 'CEO', 'Developer', 'Marketing', 'Sales', 'HR', 'Engineer', 'PM', 'Founder', 'CFO'];
-                return _buildConnectionTile(
-                  name: '${names[index]} ${['Johnson', 'Williams', 'Chen', 'Brown', 'Davis'][index % 5]}',
-                  subtitle: '${roles[index]} at Company',
-                  time: '${index + 1}d ago',
-                );
-              },
-            ),
+            child: _connections == 0
+              ? Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.people_outline, color: AppColors.textMuted, size: 60),
+                      const SizedBox(height: 16),
+                      Text(
+                        'Your network is empty',
+                        style: TextStyle(color: AppColors.textSecondary, fontSize: 16),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Start scanning NFC tags to build connections',
+                        style: TextStyle(color: AppColors.textMuted, fontSize: 14),
+                      ),
+                    ],
+                  ),
+                )
+              : ListView.builder(
+                  itemCount: _connections,
+                  itemBuilder: (context, index) {
+                    return _buildConnectionTile(
+                      name: 'Connection ${index + 1}',
+                      subtitle: 'Connected via NFC',
+                      time: 'Recently',
+                    );
+                  },
+                ),
           ),
         ],
       ),

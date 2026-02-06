@@ -227,34 +227,75 @@ class _EditProfileScreenState extends State<EditProfileScreen>
     HapticFeedback.mediumImpact();
     setState(() => _isSaving = true);
 
-    // Simulate API call
-    await Future.delayed(const Duration(milliseconds: 1200));
+    // Upload avatar if changed
+    if (_profileImageBytes != null) {
+      final filename = 'avatar_${DateTime.now().millisecondsSinceEpoch}.jpg';
+      final uploadResult = await ApiService.uploadAvatar(
+        _profileImageBytes!.toList(),
+        filename,
+      );
+      
+      if (!uploadResult['success']) {
+        if (mounted) {
+          setState(() => _isSaving = false);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(uploadResult['message'] ?? 'Failed to upload image'),
+              backgroundColor: AppColors.error,
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              margin: const EdgeInsets.all(16),
+            ),
+          );
+        }
+        return;
+      }
+    }
 
-    // TODO: Call actual API to update profile
-    // final result = await ApiService.updateProfile(...)
+    // Call actual API to update profile
+    final result = await ApiService.updateProfile(
+      fullName: _nameController.text.trim(),
+      phone: _phoneController.text.trim(),
+      address: _addressController.text.trim(),
+      city: _cityController.text.trim(),
+      zipCode: _zipController.text.trim(),
+    );
 
     if (mounted) {
       setState(() => _isSaving = false);
       
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Row(
-            children: [
-              const Icon(Icons.check_circle, color: Colors.white),
-              const SizedBox(width: 12),
-              const Text('Profile updated successfully!'),
-            ],
+      if (result['success']) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Row(
+              children: [
+                const Icon(Icons.check_circle, color: Colors.white),
+                const SizedBox(width: 12),
+                const Text('Profile updated successfully!'),
+              ],
+            ),
+            backgroundColor: AppColors.success,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            margin: const EdgeInsets.all(16),
           ),
-          backgroundColor: AppColors.success,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+        );
+        Navigator.pop(context, true); // Return true to indicate changes saved
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(result['message'] ?? 'Failed to update profile'),
+            backgroundColor: AppColors.error,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            margin: const EdgeInsets.all(16),
           ),
-          margin: const EdgeInsets.all(16),
-        ),
-      );
-      
-      Navigator.pop(context, true); // Return true to indicate changes saved
+        );
+      }
     }
   }
 
