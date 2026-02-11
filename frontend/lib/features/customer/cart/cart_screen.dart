@@ -71,7 +71,6 @@ class _CartScreenState extends State<CartScreen> with TickerProviderStateMixin {
         _isLoading = false;
       });
     } else {
-    } else {
       // Show empty state on error (or handle error properly)
       setState(() {
         _cartItems = [];

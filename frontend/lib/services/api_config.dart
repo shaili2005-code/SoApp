@@ -20,8 +20,9 @@ class ApiConfig {
   static String get baseUrl {
     // Web and iOS simulator work with localhost
     // Android emulator needs 10.0.2.2
-    // For now, default to localhost (works for Chrome and iOS)
-    return 'http://localhost:8000';
+    // True physical device usage needs the computer's LAN IP
+    // Detected IP: 192.168.1.13
+    return 'http://192.168.1.13:8000';
   }
   
   // ============================================================
@@ -68,4 +69,40 @@ class ApiConfig {
   static const String stores = '/api/v1/customer/stores/';
   static const String storesNearby = '/api/v1/customer/stores/nearby';
   static const String storesFeatured = '/api/v1/customer/stores/featured/list';
+
+  /// Customer RFID scan
+  static const String rfidScan = '/api/v1/customer/rfid/scan';
+
+  // ============================================================
+  // STORE OWNER ENDPOINTS
+  // ============================================================
+
+  /// Store Dashboard
+  static const String storeDashboard = '/api/v1/store/dashboard/stats';
+  static const String storeProfile = '/api/v1/store/profile';
+
+  /// Customer Dashboard
+  static const String customerDashboard = '/api/v1/customer/dashboard';
+  static const String productCategoriesByStore = '/api/v1/customer/products/categories/by-store';
+
+  /// Store Products
+  static const String storeProducts = '/api/v1/store/products/';
+
+  /// Store RFID Tag Management
+  static const String storeRfidRegister = '/api/v1/store/rfid/register';
+  static const String storeRfidBulkRegister = '/api/v1/store/rfid/bulk-register';
+  static const String storeRfidTags = '/api/v1/store/rfid/tags';
+
+  /// Store Order Management
+  static const String storeOrders = '/api/v1/store/orders/';
+
+  // ============================================================
+  // ADMIN ENDPOINTS
+  // ============================================================
+
+  static const String adminDashboard = '/api/v1/admin/dashboard';
+  static const String adminStores = '/api/v1/admin/stores';
+  static const String adminCustomers = '/api/v1/admin/customers';
+  static const String adminOrders = '/api/v1/admin/orders';
+  static const String adminRevenue = '/api/v1/admin/revenue';
 }

@@ -15,10 +15,35 @@ from app.core.security import (
     get_password_hash,
     verify_password,
     create_access_token,
+    get_current_user_id,
 )
 from app.core.config import settings
 
 router = APIRouter()
+
+
+async def get_current_user(
+    user_id: str = Depends(get_current_user_id),
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    Get current user by ID.
+    Used as validation dependency for other endpoints.
+    """
+    result = await db.execute(select(User).where(User.id == user_id))
+    user = result.scalar_one_or_none()
+    
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found"
+        )
+    if not user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Inactive user"
+        )
+    return user
 
 
 @router.post("/register", response_model=Token, status_code=status.HTTP_201_CREATED)
@@ -57,6 +82,7 @@ async def register(
         hashed_password=hashed_password,
         full_name=user_data.full_name,
         phone=user_data.phone,
+        role=user_data.role,  # Accept role from registration
     )
     db.add(new_user)
     await db.flush()  # Get the user ID
@@ -67,6 +93,19 @@ async def register(
         display_name=user_data.full_name or user_data.email.split("@")[0],
     )
     db.add(default_profile)
+    
+    # If registering as store owner, create store with pending status
+    if user_data.role == "store":
+        from app.models.store import Store
+        new_store = Store(
+            name=user_data.store_name or f"{user_data.full_name}'s Store",
+            address=user_data.store_address,
+            email=user_data.email,
+            phone=user_data.phone,
+            status="pending",  # Requires admin approval
+        )
+        db.add(new_store)
+    
     await db.commit()
     
     # Generate token

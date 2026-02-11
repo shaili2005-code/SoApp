@@ -30,7 +30,7 @@ class _StoreDashboardState extends State<StoreDashboard> {
   int _selectedIndex = 0;
   int? _hoveredIndex;
   
-  // Store info (mock data for now)
+  // Store info
   String _storeName = 'My Store';
   String _storeEmail = 'store@soapp.com';
 
@@ -42,12 +42,21 @@ class _StoreDashboardState extends State<StoreDashboard> {
 
   Future<void> _loadStoreInfo() async {
     try {
-      final result = await ApiService.getCurrentUser();
-      if (result['success'] && mounted) {
-        final user = result['user'] as Map<String, dynamic>?;
+      // First get user info for the email display
+      final userResult = await ApiService.getCurrentUser();
+      if (userResult['success'] && mounted) {
+        final user = userResult['user'] as Map<String, dynamic>?;
         setState(() {
-          _storeName = user?['full_name'] ?? 'My Store';
           _storeEmail = user?['email'] ?? 'store@soapp.com';
+        });
+      }
+
+      // Then get the real store name from the store profile
+      final storeResult = await ApiService.getStoreProfile();
+      if (storeResult['success'] == true && mounted) {
+        final data = storeResult['data'] as Map<String, dynamic>;
+        setState(() {
+          _storeName = data['name'] ?? 'My Store';
         });
       }
     } catch (e) {

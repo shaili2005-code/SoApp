@@ -70,6 +70,7 @@ class ProductPublic(BaseModel):
     discount_price: Optional[float] = None
     image_url: Optional[str] = None
     category: Optional[str] = None
+    store_id: Optional[str] = None
     
     class Config:
         from_attributes = True

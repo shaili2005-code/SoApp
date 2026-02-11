@@ -102,7 +102,7 @@ async def get_dashboard_stats(
             "revenue_generated": revenue_generated,
             "pending_stores": pending_stores,
             "new_orders": new_orders,
-            "active_tickets": 5,  # Placeholder until support system is built
+            "active_tickets": 0,  # TODO: Implement support ticket counting when system is built
             "last_updated": datetime.utcnow().isoformat()
         }
         
@@ -180,14 +180,14 @@ async def get_recent_activities(
                 "count": 0
             })
         
-        # Placeholder for support tickets
+        # Placeholder for support tickets - TODO: implement when support system is built
         activities.append({
             "type": "support_tickets",
             "icon": "support_agent",
-            "color": "red",
-            "title": "5 support ticket(s)",
-            "subtitle": "Recent",
-            "count": 5
+            "color": "gray",
+            "title": "Support system coming soon",
+            "subtitle": "Feature in development",
+            "count": 0
         })
         
         return {"activities": activities}
@@ -268,7 +268,7 @@ async def get_all_stores(
                     "name": s.name,
                     "email": s.email,
                     "phone": s.phone,
-                    "pincode": s.pincode,
+                    "pincode": s.zip_code,
                     "address": s.address,
                     "category": getattr(s, 'category', 'retail'),
                     "status": s.status,
@@ -324,7 +324,7 @@ async def get_pending_stores(
                     "name": s.name,
                     "email": s.email,
                     "phone": s.phone,
-                    "pincode": s.pincode,
+                    "pincode": s.zip_code,
                     "address": s.address,
                     "category": getattr(s, 'category', 'retail'),
                     "status": s.status,

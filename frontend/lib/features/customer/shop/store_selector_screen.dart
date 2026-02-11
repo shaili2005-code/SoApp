@@ -30,7 +30,6 @@ class _StoreSelectorScreenState extends State<StoreSelectorScreen>
   bool _isLoading = true;
   String? _selectedStoreId;
   String _searchQuery = '';
-  String? _errorMessage;
   
   // Animation
   late AnimationController _floatController;
@@ -57,7 +56,6 @@ class _StoreSelectorScreenState extends State<StoreSelectorScreen>
   Future<void> _loadStores() async {
     setState(() {
       _isLoading = true;
-      _errorMessage = null;
     });
 
     final result = await ApiService.getStores();
@@ -74,7 +72,6 @@ class _StoreSelectorScreenState extends State<StoreSelectorScreen>
         _stores = [];
         _featuredStores = [];
         _isLoading = false;
-        _errorMessage = result['message'] ?? 'Failed to load stores';
       });
     }
   }
@@ -468,7 +465,9 @@ class _StoreSelectorScreenState extends State<StoreSelectorScreen>
     
     // Pop back with selection
     Future.delayed(const Duration(milliseconds: 200), () {
-      Navigator.pop(context, store);
+      if (mounted) {
+        Navigator.pop(context, store);
+      }
     });
   }
 }

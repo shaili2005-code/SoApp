@@ -14,6 +14,7 @@ from app.db.database import Base
 class OrderStatus(str, enum.Enum):
     """Order status enumeration."""
     PENDING = "pending"
+    ACCEPTED = "accepted"
     PROCESSING = "processing"
     COMPLETED = "completed"
     CANCELLED = "cancelled"
@@ -61,6 +62,7 @@ class Order(Base):
     
     # Timestamps
     created_at = Column(DateTime, default=datetime.utcnow)
+    accepted_at = Column(DateTime, nullable=True)
     completed_at = Column(DateTime, nullable=True)
     
     # Relationships

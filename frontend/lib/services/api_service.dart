@@ -52,12 +52,16 @@ class ApiService {
     required String password,
     String? fullName,
     String? phone,
+    String role = 'customer',
+    String? storeName,
+    String? storeAddress,
   }) async {
     try {
       // Build the request body
       final body = {
         'email': email,
         'password': password,
+        'role': role,
       };
       
       // Add optional fields only if provided
@@ -66,6 +70,15 @@ class ApiService {
       }
       if (phone != null && phone.isNotEmpty) {
         body['phone'] = phone;
+      }
+      // Store registration fields
+      if (role == 'store') {
+        if (storeName != null && storeName.isNotEmpty) {
+          body['store_name'] = storeName;
+        }
+        if (storeAddress != null && storeAddress.isNotEmpty) {
+          body['store_address'] = storeAddress;
+        }
       }
       
       // Make the API call
@@ -249,6 +262,7 @@ class ApiService {
   static Future<Map<String, dynamic>> getProducts({
     String? category,
     String? search,
+    String? storeId,
     int limit = 50,
     int offset = 0,
   }) async {
@@ -259,6 +273,7 @@ class ApiService {
       };
       if (category != null) queryParams['category'] = category;
       if (search != null) queryParams['search'] = search;
+      if (storeId != null) queryParams['store_id'] = storeId;
       
       final uri = Uri.parse('${ApiConfig.baseUrl}${ApiConfig.products}')
           .replace(queryParameters: queryParams);
@@ -324,10 +339,57 @@ class ApiService {
       return {'success': false, 'message': 'Connection error'};
     }
   }
-  
-  // ============================================================
-  // CART - Shopping Cart Management
-  // ============================================================
+
+  /// Get categories for a specific store
+  static Future<Map<String, dynamic>> getStoreCategories(String storeId) async {
+    try {
+      final uri = Uri.parse('${ApiConfig.baseUrl}${ApiConfig.productCategoriesByStore}')
+          .replace(queryParameters: {'store_id': storeId});
+      final response = await http.get(uri, headers: await _getAuthHeaders());
+
+      if (response.statusCode == 200) {
+        return {'success': true, 'categories': jsonDecode(response.body)['categories']};
+      }
+      return {'success': false, 'message': 'Failed to fetch store categories'};
+    } catch (e) {
+      return {'success': false, 'message': 'Connection error'};
+    }
+  }
+
+  /// Get customer dashboard stats (total orders, total spent, etc.)
+  static Future<Map<String, dynamic>> getCustomerDashboard() async {
+    try {
+      final response = await http.get(
+        Uri.parse('${ApiConfig.baseUrl}${ApiConfig.customerDashboard}'),
+        headers: await _getAuthHeaders(),
+      );
+
+      if (response.statusCode == 200) {
+        return {'success': true, 'data': jsonDecode(response.body)};
+      }
+      return {'success': false, 'message': 'Failed to load dashboard'};
+    } catch (e) {
+      return {'success': false, 'message': 'Connection error'};
+    }
+  }
+
+  /// Get featured stores
+  static Future<Map<String, dynamic>> getFeaturedStores() async {
+    try {
+      final response = await http.get(
+        Uri.parse('${ApiConfig.baseUrl}${ApiConfig.storesFeatured}'),
+        headers: await _getAuthHeaders(),
+      );
+
+      if (response.statusCode == 200) {
+        return {'success': true, 'stores': jsonDecode(response.body)};
+      }
+      return {'success': false, 'message': 'Failed to fetch featured stores'};
+    } catch (e) {
+      return {'success': false, 'message': 'Connection error'};
+    }
+  }
+
   
   /// Get the current user's cart
   static Future<Map<String, dynamic>> getCart() async {
@@ -553,22 +615,7 @@ class ApiService {
     }
   }
   
-  /// Get featured stores
-  static Future<Map<String, dynamic>> getFeaturedStores() async {
-    try {
-      final response = await http.get(
-        Uri.parse('${ApiConfig.baseUrl}${ApiConfig.storesFeatured}'),
-        headers: await _getAuthHeaders(),
-      );
-      
-      if (response.statusCode == 200) {
-        return {'success': true, 'stores': jsonDecode(response.body)};
-      }
-      return {'success': false, 'message': 'Failed to fetch featured stores'};
-    } catch (e) {
-      return {'success': false, 'message': 'Connection error'};
-    }
-  }
+
   
   // ============================================================
   // PROFILE - User Profile Management
@@ -802,6 +849,128 @@ class ApiService {
         return {'success': true, 'customers': data['customers'] ?? [], 'total': data['total'] ?? 0};
       }
       return {'success': false, 'message': 'Failed to load customers'};
+    } catch (e) {
+      return {'success': false, 'message': 'Connection error'};
+    }
+  }
+
+  // ============================================================
+  // STORE API METHODS
+  // ============================================================
+
+  /// Get store dashboard stats
+  static Future<Map<String, dynamic>> getStoreDashboardStats() async {
+    try {
+      final headers = await _getAuthHeaders();
+      final response = await http.get(
+        Uri.parse('${ApiConfig.baseUrl}${ApiConfig.storeDashboard}'),
+        headers: headers,
+      );
+
+      if (response.statusCode == 200) {
+        return {'success': true, 'data': jsonDecode(response.body)};
+      }
+      return {'success': false, 'message': 'Failed to load store stats'};
+    } catch (e) {
+      return {'success': false, 'message': 'Connection error'};
+    }
+  }
+
+  /// Get full store profile for the logged-in store owner
+  static Future<Map<String, dynamic>> getStoreProfile() async {
+    try {
+      final headers = await _getAuthHeaders();
+      final response = await http.get(
+        Uri.parse('${ApiConfig.baseUrl}${ApiConfig.storeProfile}'),
+        headers: headers,
+      );
+
+      if (response.statusCode == 200) {
+        return {'success': true, 'data': jsonDecode(response.body)};
+      }
+      return {'success': false, 'message': 'Store not found'};
+    } catch (e) {
+      return {'success': false, 'message': 'Connection error: $e'};
+    }
+  }
+
+  /// Update store profile
+  static Future<Map<String, dynamic>> updateStoreProfile(Map<String, dynamic> updates) async {
+    try {
+      final headers = await _getAuthHeaders();
+      final response = await http.put(
+        Uri.parse('${ApiConfig.baseUrl}${ApiConfig.storeProfile}'),
+        headers: headers,
+        body: jsonEncode(updates),
+      );
+      return jsonDecode(response.body);
+    } catch (e) {
+      return {'success': false, 'message': 'Connection error: $e'};
+    }
+  }
+
+
+  /// Get store products
+  static Future<Map<String, dynamic>> getStoreProducts({
+    String? search,
+    String? category,
+  }) async {
+    try {
+      final headers = await _getAuthHeaders();
+      final queryParams = <String, String>{};
+      if (search != null) queryParams['search'] = search;
+      if (category != null) queryParams['category'] = category;
+      
+      final uri = Uri.parse('${ApiConfig.baseUrl}/api/v1/store/products')
+          .replace(queryParameters: queryParams.isNotEmpty ? queryParams : null);
+          
+      final response = await http.get(uri, headers: headers);
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        return {'success': true, 'products': data['products'] ?? [], 'total': data['total'] ?? 0};
+      }
+      return {'success': false, 'message': 'Failed to load products'};
+    } catch (e) {
+      return {'success': false, 'message': 'Connection error'};
+    }
+  }
+
+  /// Create new store product
+  static Future<Map<String, dynamic>> createStoreProduct(Map<String, dynamic> productData) async {
+    try {
+      final headers = await _getAuthHeaders();
+      final response = await http.post(
+        Uri.parse('${ApiConfig.baseUrl}/api/v1/store/products/'),
+        headers: headers,
+        body: jsonEncode(productData),
+      );
+
+      final data = jsonDecode(response.body);
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        return {'success': true, 'product': data['product'], 'message': data['message']};
+      }
+      return {'success': false, 'message': data['detail'] ?? 'Failed to create product'};
+    } catch (e) {
+      return {'success': false, 'message': 'Connection error'};
+    }
+  }
+
+  /// Update store product
+  static Future<Map<String, dynamic>> updateStoreProduct(String productId, Map<String, dynamic> productData) async {
+    try {
+      final headers = await _getAuthHeaders();
+      final response = await http.put(
+        Uri.parse('${ApiConfig.baseUrl}/api/v1/store/products/$productId'),
+        headers: headers,
+        body: jsonEncode(productData),
+      );
+
+      final data = jsonDecode(response.body);
+      if (response.statusCode == 200) {
+        return {'success': true, 'product': data['product'], 'message': data['message']};
+      }
+      return {'success': false, 'message': data['detail'] ?? 'Failed to update product'};
     } catch (e) {
       return {'success': false, 'message': 'Connection error'};
     }
@@ -1066,6 +1235,171 @@ class ApiService {
       return {'success': false, 'message': 'Failed to update store status'};
     } catch (e) {
       return {'success': false, 'message': 'Connection error'};
+    }
+  }
+
+  // ============================================================
+  // STORE RFID TAG MANAGEMENT
+  // ============================================================
+
+  /// Register a single RFID tag mapped to a product SKU
+  static Future<Map<String, dynamic>> registerRfidTag(String uid, String sku) async {
+    try {
+      final headers = await _getAuthHeaders();
+      final response = await http.post(
+        Uri.parse('${ApiConfig.baseUrl}${ApiConfig.storeRfidRegister}'),
+        headers: headers,
+        body: jsonEncode({'uid': uid, 'sku': sku}),
+      );
+      return jsonDecode(response.body);
+    } catch (e) {
+      return {'success': false, 'message': 'Connection error: $e'};
+    }
+  }
+
+  /// Bulk register multiple RFID tags
+  static Future<Map<String, dynamic>> bulkRegisterRfidTags(List<Map<String, String>> tags) async {
+    try {
+      final headers = await _getAuthHeaders();
+      final response = await http.post(
+        Uri.parse('${ApiConfig.baseUrl}${ApiConfig.storeRfidBulkRegister}'),
+        headers: headers,
+        body: jsonEncode({'tags': tags}),
+      );
+      return jsonDecode(response.body);
+    } catch (e) {
+      return {'success': false, 'message': 'Connection error: $e'};
+    }
+  }
+
+  /// Get all RFID tags for the store
+  static Future<Map<String, dynamic>> getStoreRfidTags({String? status, String? sku}) async {
+    try {
+      final headers = await _getAuthHeaders();
+      String url = '${ApiConfig.baseUrl}${ApiConfig.storeRfidTags}';
+      final params = <String>[];
+      if (status != null) params.add('status=$status');
+      if (sku != null) params.add('sku=$sku');
+      if (params.isNotEmpty) url += '?${params.join('&')}';
+
+      final response = await http.get(Uri.parse(url), headers: headers);
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      }
+      return {'tags': [], 'total': 0};
+    } catch (e) {
+      return {'tags': [], 'total': 0};
+    }
+  }
+
+  /// Remap an RFID tag to a new SKU
+  static Future<Map<String, dynamic>> remapRfidTag(String tagId, String newSku) async {
+    try {
+      final headers = await _getAuthHeaders();
+      final response = await http.put(
+        Uri.parse('${ApiConfig.baseUrl}${ApiConfig.storeRfidTags}/$tagId'),
+        headers: headers,
+        body: jsonEncode({'new_sku': newSku}),
+      );
+      return jsonDecode(response.body);
+    } catch (e) {
+      return {'success': false, 'message': 'Connection error: $e'};
+    }
+  }
+
+  /// Delete an RFID tag mapping
+  static Future<Map<String, dynamic>> deleteRfidTag(String tagId) async {
+    try {
+      final headers = await _getAuthHeaders();
+      final response = await http.delete(
+        Uri.parse('${ApiConfig.baseUrl}${ApiConfig.storeRfidTags}/$tagId'),
+        headers: headers,
+      );
+      return jsonDecode(response.body);
+    } catch (e) {
+      return {'success': false, 'message': 'Connection error: $e'};
+    }
+  }
+
+  // ============================================================
+  // STORE ORDER MANAGEMENT
+  // ============================================================
+
+  /// Get all orders for the store
+  static Future<Map<String, dynamic>> getStoreOrders({String? statusFilter}) async {
+    try {
+      final headers = await _getAuthHeaders();
+      String url = '${ApiConfig.baseUrl}${ApiConfig.storeOrders}';
+      if (statusFilter != null) url += '?status_filter=$statusFilter';
+
+      final response = await http.get(Uri.parse(url), headers: headers);
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      }
+      return {'orders': [], 'total': 0};
+    } catch (e) {
+      return {'orders': [], 'total': 0};
+    }
+  }
+
+  /// Accept a pending order
+  static Future<Map<String, dynamic>> acceptOrder(String orderId) async {
+    try {
+      final headers = await _getAuthHeaders();
+      final response = await http.put(
+        Uri.parse('${ApiConfig.baseUrl}${ApiConfig.storeOrders}$orderId/accept'),
+        headers: headers,
+      );
+      return jsonDecode(response.body);
+    } catch (e) {
+      return {'success': false, 'message': 'Connection error: $e'};
+    }
+  }
+
+  /// Complete an accepted order
+  static Future<Map<String, dynamic>> completeOrder(String orderId) async {
+    try {
+      final headers = await _getAuthHeaders();
+      final response = await http.put(
+        Uri.parse('${ApiConfig.baseUrl}${ApiConfig.storeOrders}$orderId/complete'),
+        headers: headers,
+      );
+      return jsonDecode(response.body);
+    } catch (e) {
+      return {'success': false, 'message': 'Connection error: $e'};
+    }
+  }
+
+  /// Reject an order
+  static Future<Map<String, dynamic>> rejectOrder(String orderId) async {
+    try {
+      final headers = await _getAuthHeaders();
+      final response = await http.put(
+        Uri.parse('${ApiConfig.baseUrl}${ApiConfig.storeOrders}$orderId/reject'),
+        headers: headers,
+      );
+      return jsonDecode(response.body);
+    } catch (e) {
+      return {'success': false, 'message': 'Connection error: $e'};
+    }
+  }
+
+  // ============================================================
+  // CUSTOMER RFID SCANNING
+  // ============================================================
+
+  /// Scan an RFID tag — looks up product and adds to cart
+  static Future<Map<String, dynamic>> scanRfidTag(String uid) async {
+    try {
+      final headers = await _getAuthHeaders();
+      final response = await http.post(
+        Uri.parse('${ApiConfig.baseUrl}${ApiConfig.rfidScan}'),
+        headers: headers,
+        body: jsonEncode({'uid': uid}),
+      );
+      return jsonDecode(response.body);
+    } catch (e) {
+      return {'success': false, 'message': 'Connection error: $e'};
     }
   }
 }

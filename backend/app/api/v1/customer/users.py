@@ -18,7 +18,7 @@ from app.core.config import settings
 router = APIRouter()
 
 
-@router.get("/me", response_model=UserResponse)
+@router.get("/me")
 async def get_current_user(
     user_id: str = Depends(get_current_user_id),
     db: AsyncSession = Depends(get_db)
@@ -33,7 +33,31 @@ async def get_current_user(
             detail="User not found"
         )
     
-    return user
+    # Build response with user data
+    response = {
+        "id": user.id,
+        "email": user.email,
+        "full_name": user.full_name,
+        "phone": user.phone,
+        "avatar_url": user.avatar_url,
+        "is_active": user.is_active,
+        "is_verified": user.is_verified,
+        "role": user.role,
+        "created_at": user.created_at,
+    }
+    
+    # If store owner, lookup store status
+    if user.role == "store":
+        from app.models.store import Store
+        store_result = await db.execute(
+            select(Store).where(Store.email == user.email)
+        )
+        store = store_result.scalar_one_or_none()
+        response["store_status"] = store.status if store else "pending"
+        response["store_id"] = store.id if store else None
+        response["store_name"] = store.name if store else None
+    
+    return response
 
 
 @router.patch("/me", response_model=UserResponse)

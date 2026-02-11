@@ -19,7 +19,7 @@ API v1 Router - combines all route modules.
 
 from fastapi import APIRouter
 from . import auth
-from .customer import users, profiles, scan, products, cart, orders, stores
+from .customer import users, profiles, scan, products, cart, orders, stores, rfid_scan, customer_stats
 from .admin import nfc_tags
 from .routes import admin as admin_routes
 
@@ -45,6 +45,8 @@ customer_router.include_router(products.router, prefix="/products", tags=["Custo
 customer_router.include_router(cart.router, prefix="/cart", tags=["Customer: Cart"])
 customer_router.include_router(orders.router, prefix="/orders", tags=["Customer: Orders"])
 customer_router.include_router(stores.router, prefix="/stores", tags=["Customer: Stores"])
+customer_router.include_router(rfid_scan.router, prefix="/rfid", tags=["Customer: RFID Scan"])
+customer_router.include_router(customer_stats.router, tags=["Customer: Dashboard"])
 
 api_router.include_router(customer_router, prefix="/customer")
 
@@ -63,9 +65,11 @@ api_router.include_router(admin_router, prefix="/admin")
 # ============================================================
 store_router = APIRouter()
 
-# Placeholders for future store-owner specific endpoints
-# store_router.include_router(inventory.router, prefix="/inventory", tags=["Store: Inventory"])
+from .store import dashboard, products as store_products, rfid, orders as store_orders
+
+store_router.include_router(dashboard.router, tags=["Store: Dashboard"])
+store_router.include_router(store_products.router, prefix="/products", tags=["Store: Products"])
+store_router.include_router(rfid.router, prefix="/rfid", tags=["Store: RFID Tags"])
+store_router.include_router(store_orders.router, prefix="/orders", tags=["Store: Orders"])
 
 api_router.include_router(store_router, prefix="/store")
-
-

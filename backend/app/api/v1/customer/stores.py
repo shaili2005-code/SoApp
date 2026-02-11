@@ -49,7 +49,9 @@ async def get_stores(
     db: AsyncSession = Depends(get_db),
 ):
     """Get list of stores with optional filters."""
-    query = select(Store).where(Store.is_active == True)
+    query = select(Store).where(
+        and_(Store.is_active == True, Store.status == "approved")
+    )
     
     if city:
         query = query.where(Store.city.ilike(f"%{city}%"))
@@ -87,6 +89,7 @@ async def get_nearby_stores(
         select(Store).where(
             and_(
                 Store.is_active == True,
+                Store.status == "approved",
                 Store.latitude.isnot(None),
                 Store.longitude.isnot(None),
             )
@@ -173,7 +176,7 @@ async def get_featured_stores(
     """Get featured/popular stores."""
     result = await db.execute(
         select(Store)
-        .where(and_(Store.is_active == True, Store.is_featured == True))
+        .where(and_(Store.is_active == True, Store.status == "approved", Store.is_featured == True))
         .limit(limit)
     )
     stores = result.scalars().all()

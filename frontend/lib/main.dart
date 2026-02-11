@@ -9,12 +9,14 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:soapp/features/customer/auth/landing_page.dart';
 import 'package:soapp/features/customer/shop/shopping_home_screen.dart';
 import 'package:soapp/features/customer/auth/onboarding_screen.dart';
 import 'package:soapp/features/admin/admin_shell.dart';
 import 'package:soapp/features/store/store_shell.dart';
+import 'package:soapp/features/store/screens/store_pending_screen.dart';
 import 'package:soapp/services/auth_storage.dart';
 import 'package:soapp/services/api_service.dart';
 import 'package:soapp/utils/theme.dart';
@@ -58,9 +60,8 @@ class SoApp extends StatelessWidget {
       
       debugShowCheckedModeBanner: false,
       
-      // Smart auth wrapper
-      // home: const AuthWrapper(),  // TODO: Restore after Store Dashboard is done
-      home: const StoreShell(), // DEV MODE: Testing Store Dashboard
+      // Smart auth wrapper - routes based on user role
+      home: const AuthWrapper(),
     );
   }
 }
@@ -81,6 +82,7 @@ class _AuthWrapperState extends State<AuthWrapper> with SingleTickerProviderStat
   bool _hasCompletedOnboarding = false;
   
   String _userRole = 'customer';
+  String _storeStatus = 'pending'; // For store owners: pending, approved, rejected
   
   // Animation
   late AnimationController _pulseController;
@@ -122,6 +124,7 @@ class _AuthWrapperState extends State<AuthWrapper> with SingleTickerProviderStat
         setState(() {
           _isLoggedIn = true;
           _userRole = userData?['role'] ?? 'customer';
+          _storeStatus = userData?['store_status'] ?? 'pending';
           _isLoading = false;
         });
         return;
@@ -232,13 +235,26 @@ class _AuthWrapperState extends State<AuthWrapper> with SingleTickerProviderStat
     }
 
     // Navigation logic
+    // On web/desktop: Always show landing page first
+    // Users can navigate to login/signup or see app features
+    if (kIsWeb) {
+      // Web: Always show landing page as entry point
+      return const LandingPage();
+    }
+    
+    // Mobile: Use the smart auth flow
     if (_isLoggedIn) {
       // Logged in - go to appropriate shell based on role
       switch (_userRole) {
         case 'admin':
           return const AdminShell();
         case 'store':
-          return const StoreShell();
+          // Check store approval status
+          if (_storeStatus == 'approved') {
+            return const StoreShell();
+          } else {
+            return const StorePendingScreen();
+          }
         default:
           return const ShoppingHomeScreen();
       }

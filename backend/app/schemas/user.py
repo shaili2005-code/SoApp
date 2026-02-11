@@ -18,6 +18,10 @@ class UserCreate(BaseModel):
     full_name: Optional[str] = None
     phone: Optional[str] = None
     role: str = "customer"
+    # Store registration fields (only used when role="store")
+    store_name: Optional[str] = None
+    store_address: Optional[str] = None
+    store_category: Optional[str] = "retail"
 
 
 class UserLogin(BaseModel):

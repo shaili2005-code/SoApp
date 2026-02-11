@@ -87,8 +87,16 @@ class _CheckoutScreenState extends State<CheckoutScreen>
     // Simulate payment processing
     await Future.delayed(const Duration(milliseconds: 1500));
 
+    // Extract store ID from first item (assuming single store checkout)
+    String? storeId;
+    if (widget.cartItems.isNotEmpty) {
+      final product = widget.cartItems.first['product'] as Map<String, dynamic>;
+      storeId = product['store_id'];
+    }
+
     final result = await ApiService.checkout(
       paymentMethod: _selectedPayment,
+      storeId: storeId,
       // storeName will be handled by backend based on cart items or context
     );
 

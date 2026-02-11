@@ -61,6 +61,155 @@ class _ViewStoresScreenState extends State<ViewStoresScreen> {
     if (mounted) setState(() => _isLoading = false);
   }
 
+  void _showStoreDetails(Map<String, dynamic> store) {
+    showDialog(
+      context: context,
+      builder: (context) => Dialog(
+        backgroundColor: const Color(0xFF1A1A2E),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        child: Container(
+          width: 500,
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Header
+              Row(
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: _getStoreColor(store['name']),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Center(
+                      child: Text(
+                        (store['name'] ?? 'S')[0].toUpperCase(),
+                        style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          store['name'] ?? 'Unknown Store',
+                          style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                        ),
+                        Text(
+                          'Code: ${store['code'] ?? '-'}',
+                          style: TextStyle(color: Colors.white54, fontSize: 13),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: (store['is_active'] ?? true) ? const Color(0xFF22C55E).withValues(alpha: 0.1) : const Color(0xFFEF4444).withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      (store['is_active'] ?? true) ? 'Active' : 'Blocked',
+                      style: TextStyle(
+                        color: (store['is_active'] ?? true) ? const Color(0xFF22C55E) : const Color(0xFFEF4444),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 24),
+              const Divider(color: Colors.white10),
+              const SizedBox(height: 24),
+              
+              // Details Grid
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _detailItem(Icons.person, 'Owner', store['owner_name'] ?? 'N/A'),
+                        const SizedBox(height: 16),
+                        _detailItem(Icons.email, 'Email', store['email'] ?? 'N/A'),
+                        const SizedBox(height: 16),
+                        _detailItem(Icons.phone, 'Phone', store['phone'] ?? 'N/A'),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _detailItem(Icons.location_on, 'Location', '${store['city'] ?? '-'}, ${store['zip_code'] ?? '-'}'),
+                        const SizedBox(height: 16),
+                        _detailItem(Icons.shopping_bag, 'Products', '${store['products_count'] ?? 0} listed'),
+                        const SizedBox(height: 16),
+                        _detailItem(Icons.receipt_long, 'Total Orders', '${store['orders_count'] ?? 0} orders'),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              
+              const SizedBox(height: 32),
+              
+              // Actions
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: const Text('Close', style: TextStyle(color: Colors.white54)),
+                  ),
+                  const SizedBox(width: 8),
+                  ElevatedButton.icon(
+                    onPressed: () {
+                      Navigator.pop(context); // Close dialog
+                      // Optional: Navigate to full details page if needed
+                    },
+                    icon: const Icon(Icons.open_in_new, size: 16),
+                    label: const Text('Full Profile'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF3B82F6),
+                      foregroundColor: Colors.white,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _detailItem(IconData icon, String label, String value) {
+    return Row(
+      children: [
+        Icon(icon, color: Colors.white30, size: 16),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label, style: const TextStyle(color: Colors.white30, fontSize: 11)),
+              const SizedBox(height: 2),
+              Text(value, style: const TextStyle(color: Colors.white70, fontSize: 14)),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   Future<void> _toggleStoreStatus(Map<String, dynamic> store) async {
     final isActive = store['is_active'] ?? true;
     final name = store['name'] ?? 'Store';
@@ -451,7 +600,7 @@ class _ViewStoresScreenState extends State<ViewStoresScreen> {
               children: [
                 IconButton(
                   icon: const Icon(Icons.remove_red_eye_outlined, color: Colors.white60, size: 18),
-                  onPressed: () {}, // View Details TODO
+                  onPressed: () => _showStoreDetails(store), // View Details
                   tooltip: 'View Details',
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(),

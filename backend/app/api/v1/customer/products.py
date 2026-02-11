@@ -132,3 +132,23 @@ async def list_categories(
     categories = [row[0] for row in result.all()]
     
     return {"categories": categories}
+
+
+@router.get("/categories/by-store")
+async def list_categories_by_store(
+    store_id: str = Query(..., description="Store ID to filter categories"),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Get unique product categories for a specific store.
+    """
+    result = await db.execute(
+        select(Product.category).where(
+            Product.category.isnot(None),
+            Product.is_active == True,
+            Product.store_id == store_id,
+        ).distinct()
+    )
+    categories = [row[0] for row in result.all()]
+
+    return {"categories": categories}

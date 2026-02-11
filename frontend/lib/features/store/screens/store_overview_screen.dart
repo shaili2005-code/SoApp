@@ -6,6 +6,7 @@
 // ============================================================
 
 import 'package:flutter/material.dart';
+import 'package:soapp/services/api_service.dart';
 
 class StoreOverviewScreen extends StatefulWidget {
   final Function(int)? onNavigate; // Callback to navigate to other screens
@@ -21,27 +22,54 @@ class _StoreOverviewScreenState extends State<StoreOverviewScreen> {
   static const Color primaryColor = Color(0xFFF59E0B);
   static const Color primaryLight = Color(0xFFFBBF24);
   
-  // Mock data - Today's stats
-  final int _todayTransactions = 12;
-  final double _todayRevenue = 4850.0;
-  final int _totalProducts = 24;
-  final int _activeRfidTags = 156;
-  final int _lowStockItems = 3;
+  bool _isLoading = true;
+  
+  // Stats Data
+  double _todayRevenue = 0.0;
+  int _todayTransactions = 0;
+  int _totalProducts = 0;
+  int _activeRfidTags = 0;
+  int _lowStockCount = 0;
+  String? _storeName;
 
-  // Recent transactions (last 5)
-  final List<Map<String, dynamic>> _recentTransactions = [
-    {'id': 'TXN-012', 'amount': 450.0, 'items': 3, 'payment': 'UPI', 'time': '2 min ago'},
-    {'id': 'TXN-011', 'amount': 890.0, 'items': 5, 'payment': 'Card', 'time': '15 min ago'},
-    {'id': 'TXN-010', 'amount': 320.0, 'items': 2, 'payment': 'Cash', 'time': '28 min ago'},
-    {'id': 'TXN-009', 'amount': 1250.0, 'items': 7, 'payment': 'UPI', 'time': '45 min ago'},
-  ];
+  // Recent transactions
+  List<Map<String, dynamic>> _recentTransactions = [];
 
   // Low stock alerts
-  final List<Map<String, dynamic>> _lowStockProducts = [
-    {'name': 'Basmati Rice (5kg)', 'stock': 3, 'threshold': 10},
-    {'name': 'Cooking Oil (1L)', 'stock': 5, 'threshold': 15},
-    {'name': 'Fresh Milk', 'stock': 8, 'threshold': 20},
-  ];
+  List<Map<String, dynamic>> _lowStockProducts = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadStats();
+  }
+
+  Future<void> _loadStats() async {
+    setState(() => _isLoading = true);
+    
+    try {
+      final result = await ApiService.getStoreDashboardStats();
+      
+      if (result['success'] && mounted) {
+        final data = result['data'];
+        setState(() {
+          _todayRevenue = (data['revenue'] ?? 0).toDouble();
+          _todayTransactions = data['transactions'] ?? 0;
+          _totalProducts = data['products'] ?? 0;
+          _activeRfidTags = data['active_rfid_tags'] ?? 0;
+          _lowStockCount = data['low_stock_count'] ?? 0;
+          _storeName = data['store_name'];
+          
+          _recentTransactions = List<Map<String, dynamic>>.from(data['recent_transactions'] ?? []);
+          _lowStockProducts = List<Map<String, dynamic>>.from(data['low_stock_products'] ?? []);
+        });
+      }
+    } catch (e) {
+      debugPrint('Error loading store stats: $e');
+    }
+    
+    if (mounted) setState(() => _isLoading = false);
+  }
 
   void _navigateTo(int index) {
     if (widget.onNavigate != null) {
@@ -51,6 +79,10 @@ class _StoreOverviewScreenState extends State<StoreOverviewScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_isLoading) {
+      return const Center(child: CircularProgressIndicator(color: primaryColor));
+    }
+    
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
       child: Column(
@@ -110,9 +142,9 @@ class _StoreOverviewScreenState extends State<StoreOverviewScreen> {
               ),
             ),
             const SizedBox(height: 4),
-            const Text(
+            Text(
               'Store Overview',
-              style: TextStyle(
+              style: const TextStyle(
                 color: Colors.white,
                 fontSize: 26,
                 fontWeight: FontWeight.bold,
@@ -159,7 +191,7 @@ class _StoreOverviewScreenState extends State<StoreOverviewScreen> {
       _StatData(
         title: "Today's Revenue",
         value: '₹${_todayRevenue.toStringAsFixed(0)}',
-        subtitle: '${_todayTransactions} transactions',
+        subtitle: '$_todayTransactions transactions',
         icon: Icons.currency_rupee_rounded,
         color: const Color(0xFF22C55E),
         gradient: [const Color(0xFF22C55E), const Color(0xFF4ADE80)],
@@ -175,7 +207,7 @@ class _StoreOverviewScreenState extends State<StoreOverviewScreen> {
       _StatData(
         title: 'Products',
         value: _totalProducts.toString(),
-        subtitle: '${_lowStockItems} low stock',
+        subtitle: '$_lowStockCount low stock',
         icon: Icons.inventory_2_rounded,
         color: primaryColor,
         gradient: [primaryColor, primaryLight],
@@ -417,7 +449,14 @@ class _StoreOverviewScreenState extends State<StoreOverviewScreen> {
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: const Color(0xFF252540)),
           ),
-          child: Column(
+          child: _recentTransactions.isEmpty 
+          ? const Padding(
+              padding: EdgeInsets.all(24),
+              child: Center(
+                child: Text('No transactions yet', style: TextStyle(color: Colors.white38)),
+              ),
+            )
+          : Column(
             children: _recentTransactions.asMap().entries.map((entry) {
               final index = entry.key;
               final txn = entry.value;
@@ -467,7 +506,7 @@ class _StoreOverviewScreenState extends State<StoreOverviewScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  txn['id'],
+                  txn['id'] ?? '-',
                   style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w600,
@@ -488,7 +527,7 @@ class _StoreOverviewScreenState extends State<StoreOverviewScreen> {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                '₹${txn['amount'].toStringAsFixed(0)}',
+                '₹${(txn['amount'] as num).toDouble().toStringAsFixed(0)}',
                 style: const TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.bold,
@@ -501,7 +540,7 @@ class _StoreOverviewScreenState extends State<StoreOverviewScreen> {
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: Text(
-                  txn['payment'],
+                  txn['payment'] ?? 'Cash',
                   style: TextStyle(
                     color: paymentColor,
                     fontSize: 9,
@@ -543,19 +582,19 @@ class _StoreOverviewScreenState extends State<StoreOverviewScreen> {
                 child: const Icon(Icons.storefront_rounded, color: Colors.white, size: 24),
               ),
               const SizedBox(width: 14),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Fresh Mart Express',
-                      style: TextStyle(
+                      _storeName ?? 'My Store',
+                      style: const TextStyle(
                         color: Colors.white,
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                    Text(
+                    const Text(
                       'Grocery & Supermarket',
                       style: TextStyle(color: Colors.white60, fontSize: 12),
                     ),
@@ -620,35 +659,38 @@ class _StoreOverviewScreenState extends State<StoreOverviewScreen> {
             ],
           ),
           const SizedBox(height: 16),
-          ..._lowStockProducts.map((product) => Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    product['name'],
-                    style: const TextStyle(color: Colors.white70, fontSize: 12),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFEF4444).withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Text(
-                    '${product['stock']} left',
-                    style: const TextStyle(
-                      color: Color(0xFFEF4444),
-                      fontSize: 10,
-                      fontWeight: FontWeight.w600,
+          if (_lowStockProducts.isEmpty)
+             const Text('All products are well stocked', style: TextStyle(color: Colors.white38, fontSize: 12))
+          else
+            ..._lowStockProducts.map((product) => Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      product['name'],
+                      style: const TextStyle(color: Colors.white70, fontSize: 12),
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                ),
-              ],
-            ),
-          )),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEF4444).withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Text(
+                      '${product['stock']} left',
+                      style: const TextStyle(
+                        color: Color(0xFFEF4444),
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            )),
           const SizedBox(height: 8),
           SizedBox(
             width: double.infinity,

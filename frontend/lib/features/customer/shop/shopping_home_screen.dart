@@ -9,16 +9,17 @@
 // - Premium bottom navigation
 // ============================================================
 
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:soapp/services/api_service.dart';
-import 'package:soapp/utils/theme.dart';
-import 'package:soapp/features/customer/auth/login_screen.dart';
+import '../../../../services/api_service.dart';
+import '../../../utils/theme.dart';
+import '../shared/store_card_compact.dart';
 import 'package:soapp/features/customer/shop/scan_product_screen.dart';
 import 'package:soapp/features/customer/cart/cart_screen.dart';
 import 'package:soapp/features/customer/profile/order_history_screen.dart';
-import 'package:soapp/features/customer/shop/store_selector_screen.dart';
 import 'package:soapp/features/customer/profile/edit_profile_screen.dart';
+import 'package:soapp/features/customer/shop/store_details_screen.dart';
 
 class ShoppingHomeScreen extends StatefulWidget {
   const ShoppingHomeScreen({super.key});
@@ -37,6 +38,13 @@ class _ShoppingHomeScreenState extends State<ShoppingHomeScreen>
   int _cartItemCount = 0;
   double _cartTotal = 0.0;
   
+  // Dynamic data from API
+  List<Map<String, dynamic>> _featuredStores = [];
+  List<Map<String, dynamic>> _allStores = [];
+  List<String> _categories = [];
+  int _totalOrders = 0;
+  double _totalSpent = 0.0;
+
   // Animation controllers
   late AnimationController _pulseController;
   late AnimationController _floatController;
@@ -46,9 +54,6 @@ class _ShoppingHomeScreenState extends State<ShoppingHomeScreen>
   
   // Navigation
   int _currentNavIndex = 0;
-
-  // Promotions
-  final List<Map<String, dynamic>> _promos = [];
 
   @override
   void initState() {
@@ -86,9 +91,24 @@ class _ShoppingHomeScreenState extends State<ShoppingHomeScreen>
   }
 
   Future<void> _loadData() async {
-    final userResult = await ApiService.getCurrentUser();
-    final cartResult = await ApiService.getCart();
+    // Fetch all data in parallel
+    final results = await Future.wait([
+      ApiService.getCurrentUser(),
+      ApiService.getCart(),
+      ApiService.getFeaturedStores(),
+      ApiService.getCategories(),
+      ApiService.getCustomerDashboard(),
+      ApiService.getStores(),
+    ]);
 
+    final userResult = results[0];
+    final cartResult = results[1];
+    final storesResult = results[2];
+    final catResult = results[3];
+    final statsResult = results[4];
+    final allStoresResult = results[5];
+
+    if (!mounted) return;
     setState(() {
       if (userResult['success']) {
         _user = userResult['user'];
@@ -97,6 +117,20 @@ class _ShoppingHomeScreenState extends State<ShoppingHomeScreen>
         final cart = cartResult['cart'];
         _cartItemCount = cart['item_count'] ?? 0;
         _cartTotal = (cart['total'] ?? 0.0).toDouble();
+      }
+      if (storesResult['success']) {
+        _featuredStores = List<Map<String, dynamic>>.from(storesResult['stores'] ?? []);
+      }
+      if (catResult['success']) {
+        _categories = List<String>.from(catResult['categories'] ?? []);
+      }
+      if (statsResult['success']) {
+        final data = statsResult['data'];
+        _totalOrders = data['total_orders'] ?? 0;
+        _totalSpent = (data['total_spent'] ?? 0.0).toDouble();
+      }
+      if (allStoresResult['success']) {
+        _allStores = List<Map<String, dynamic>>.from(allStoresResult['stores'] ?? []);
       }
       _isLoading = false;
     });
@@ -121,7 +155,9 @@ class _ShoppingHomeScreenState extends State<ShoppingHomeScreen>
 
           // Main content
           SafeArea(
-            child: _buildCurrentPage(),
+            child: _isLoading 
+                ? const Center(child: CircularProgressIndicator())
+                : _buildCurrentPage(),
           ),
         ],
       ),
@@ -196,15 +232,35 @@ class _ShoppingHomeScreenState extends State<ShoppingHomeScreen>
               const SizedBox(height: 28),
             ],
 
-            // Promotional Banners
-            _buildPromoBanners(),
+            // Customer Stats Cards
+            _buildCustomerStats(),
 
             const SizedBox(height: 28),
+
+            // Featured Stores
+            if (_featuredStores.isNotEmpty) ...[
+              _buildFeaturedStores(),
+              const SizedBox(height: 28),
+            ],
+
+            // Browse by Category
+            if (_categories.isNotEmpty) ...[
+              _buildBrowseCategories(),
+              const SizedBox(height: 28),
+            ],
 
             // Quick Actions Grid
             _buildQuickActionsGrid(),
 
             const SizedBox(height: 28),
+            
+            // All Stores
+            if (_allStores.isNotEmpty) ...[
+              _buildAllStoresHeader(),
+              const SizedBox(height: 16),
+              _buildAllStoresList(),
+               const SizedBox(height: 28),
+            ],
 
             // How It Works
             _buildHowItWorks(),
@@ -494,7 +550,7 @@ class _ShoppingHomeScreenState extends State<ShoppingHomeScreen>
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    '$_cartItemCount items • Ready to checkout',
+                    '$_cartItemCount items • ₹${_cartTotal.toStringAsFixed(0)}',
                     style: TextStyle(
                       color: AppColors.textSecondary,
                       fontSize: 13,
@@ -503,465 +559,252 @@ class _ShoppingHomeScreenState extends State<ShoppingHomeScreen>
                 ],
               ),
             ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  '\$${_cartTotal.toStringAsFixed(2)}',
-                  style: TextStyle(
-                    color: AppColors.success,
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                Icon(
-                  Icons.arrow_forward_ios_rounded,
-                  color: AppColors.textSecondary,
-                  size: 14,
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildPromoBanners() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Special Offers',
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        const SizedBox(height: 14),
-        SizedBox(
-          height: 130,
-          child: ListView.builder(
-            scrollDirection: Axis.horizontal,
-            itemCount: _promos.length,
-            itemBuilder: (context, index) {
-              final promo = _promos[index];
-              return _buildPromoCard(promo, index);
-            },
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildPromoCard(Map<String, dynamic> promo, int index) {
-    return AnimatedBuilder(
-      animation: _floatAnimation,
-      builder: (context, child) {
-        return Transform.translate(
-          offset: Offset(0, _floatAnimation.value * (index.isEven ? 0.5 : -0.5)),
-          child: Container(
-            width: 180,
-            margin: EdgeInsets.only(right: 14, left: index == 0 ? 0 : 0),
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: promo['gradient'] as List<Color>,
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [
-                BoxShadow(
-                  color: (promo['gradient'] as List<Color>)[0].withValues(alpha: 0.3),
-                  blurRadius: 15,
-                  offset: const Offset(0, 8),
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Icon(
-                  promo['icon'] as IconData,
-                  color: Colors.white.withValues(alpha: 0.9),
-                  size: 28,
-                ),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      promo['title'] as String,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    Text(
-                      promo['subtitle'] as String,
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.9),
-                        fontSize: 13,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildQuickActionsGrid() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Quick Actions',
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        const SizedBox(height: 14),
-        Row(
-          children: [
-            Expanded(
-              child: _buildQuickAction(
-                icon: Icons.history_rounded,
-                label: 'Orders',
-                color: const Color(0xFF8B5CF6),
-                onTap: () => setState(() => _currentNavIndex = 3),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _buildQuickAction(
-                icon: Icons.local_offer_rounded,
-                label: 'Deals',
-                color: const Color(0xFFFF6B6B),
-                onTap: () {},
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _buildQuickAction(
-                icon: Icons.store_rounded,
-                label: 'Stores',
-                color: const Color(0xFF2DD4BF),
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const StoreSelectorScreen()),
-                  );
-                },
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _buildQuickAction({
-    required IconData icon,
-    required String label,
-    required Color color,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: () {
-        HapticFeedback.lightImpact();
-        onTap();
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 20),
-        decoration: BoxDecoration(
-          color: AppColors.surface.withValues(alpha: 0.6),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: color.withValues(alpha: 0.2),
-          ),
-        ),
-        child: Column(
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(icon, color: color, size: 22),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              label,
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildHowItWorks() {
-    final steps = [
-      {'icon': Icons.qr_code_scanner_rounded, 'text': 'Scan'},
-      {'icon': Icons.add_shopping_cart_rounded, 'text': 'Add'},
-      {'icon': Icons.payment_rounded, 'text': 'Pay'},
-      {'icon': Icons.exit_to_app_rounded, 'text': 'Go'},
-    ];
-
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: AppColors.surface.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: AppColors.glassBorder.withValues(alpha: 0.2),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.lightbulb_outline_rounded,
-                  color: AppColors.primary, size: 20),
-              const SizedBox(width: 8),
-              Text(
-                'How SoApp Works',
-                style: TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 18),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: List.generate(
-              steps.length,
-              (index) => _buildStep(
-                steps[index]['icon'] as IconData,
-                steps[index]['text'] as String,
-                index + 1,
-                index < steps.length - 1,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildStep(IconData icon, String text, int number, bool showArrow) {
-    return Row(
-      children: [
-        Column(
-          children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    AppColors.primary.withValues(alpha: 0.2),
-                    AppColors.gradientPurple.withValues(alpha: 0.2),
-                  ],
-                ),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Icon(icon, color: AppColors.primary, size: 22),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              text,
-              style: TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-        if (showArrow) ...[
-          const SizedBox(width: 8),
-          Icon(
-            Icons.arrow_forward_rounded,
-            color: AppColors.textMuted,
-            size: 16,
-          ),
-          const SizedBox(width: 8),
-        ],
-      ],
-    );
-  }
-
-  // ============================================================
-  // PROFILE PAGE
-  // ============================================================
-  Widget _buildProfilePage() {
-    final name = _user?['full_name'] ?? 'Your Name';
-    final email = _user?['email'] ?? 'email@example.com';
-
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        children: [
-          const SizedBox(height: 20),
-
-          // Profile Avatar with gradient border
-          Container(
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: AppColors.buttonGradient,
-            ),
-            child: Container(
-              width: 100,
-              height: 100,
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                shape: BoxShape.circle,
-              ),
-              child: Center(
-                child: Text(
-                  name[0].toUpperCase(),
-                  style: TextStyle(
-                    color: AppColors.primary,
-                    fontSize: 40,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-            ),
-          ),
-
-          const SizedBox(height: 20),
-
-          Text(
-            name,
-            style: TextStyle(
-              color: AppColors.textPrimary,
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-
-          const SizedBox(height: 4),
-
-          Text(
-            email,
-            style: TextStyle(
-              color: AppColors.textSecondary,
-              fontSize: 14,
-            ),
-          ),
-
-          const SizedBox(height: 32),
-
-          // Profile options
-          _buildProfileOption(
-            Icons.person_outline, 
-            'Edit Profile',
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => EditProfileScreen(user: _user),
-                ),
-              ).then((result) {
-                if (result == true) _loadData();
-              });
-            },
-          ),
-          _buildProfileOption(Icons.credit_card_rounded, 'Payment Methods'),
-          _buildProfileOption(Icons.location_on_outlined, 'Saved Addresses'),
-          _buildProfileOption(Icons.notifications_outlined, 'Notifications'),
-          _buildProfileOption(Icons.help_outline_rounded, 'Help & Support'),
-
-          const SizedBox(height: 20),
-
-          // Logout button
-          GestureDetector(
-            onTap: () async {
-              await ApiService.logout();
-              if (mounted) {
-                Navigator.of(context).pushReplacement(
-                  MaterialPageRoute(builder: (_) => const LoginScreen()),
-                );
-              }
-            },
-            child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              decoration: BoxDecoration(
-                color: Colors.red.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.red.withValues(alpha: 0.3)),
-              ),
-              child: const Center(
-                child: Text(
-                  'Sign Out',
-                  style: TextStyle(
-                    color: Colors.red,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildProfileOption(IconData icon, String label, {VoidCallback? onTap}) {
-    return GestureDetector(
-      onTap: () {
-        HapticFeedback.lightImpact();
-        onTap?.call();
-      },
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        decoration: BoxDecoration(
-          color: AppColors.surface.withValues(alpha: 0.5),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Row(
-          children: [
-            Icon(icon, color: AppColors.textSecondary, size: 22),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Text(
-                label,
-                style: TextStyle(
-                  color: AppColors.textPrimary,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ),
             Icon(
               Icons.chevron_right_rounded,
               color: AppColors.textSecondary,
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildBrowseCategories() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Shop by Category',
+          style: TextStyle(
+             fontWeight: FontWeight.bold,
+             fontSize: 18,
+             letterSpacing: -0.5,
+          ),
+        ),
+        const SizedBox(height: 14),
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 4,
+            childAspectRatio: 0.8,
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
+          ),
+          itemCount: _categories.length,
+          itemBuilder: (context, index) {
+            final cat = _categories[index];
+            return Column(
+              children: [
+                Expanded(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceLight,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: AppColors.glassBorder.withValues(alpha: 0.3)),
+                    ),
+                    child: Center(
+                      child: Icon(Icons.category, color: AppColors.primary),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  cat,
+                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500),
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+  Widget _buildFeaturedStores() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Padding(
+          padding: EdgeInsets.fromLTRB(20, 0, 20, 10),
+          child: Text(
+            'Featured Stores',
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 18,
+              letterSpacing: -0.5,
+            ),
+          ),
+        ),
+        SizedBox(
+          // Height for vertical card in horizontal list
+          height: 260, 
+          child: ListView.builder(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            scrollDirection: Axis.horizontal,
+            itemCount: _featuredStores.length,
+            itemBuilder: (context, index) {
+              return Padding(
+                padding: const EdgeInsets.only(right: 16),
+                child: SizedBox(
+                  width: 200, // Fixed width for horizontal scrolling
+                  child: StoreCardCompact(
+                    store: _featuredStores[index],
+                    onTap: () => _navigateToStore(_featuredStores[index]),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 24),
+      ],
+    );
+  }
+
+  Widget _buildAllStoresHeader() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+      child: Row(
+        children: [
+           const Text(
+            'All Stores Nearby',
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 18,
+              letterSpacing: -0.5,
+            ),
+          ),
+          const Spacer(),
+          // Optional filter button could go here
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAllStoresList() {
+    if (_allStores.isEmpty) {
+       return Padding(
+           padding: const EdgeInsets.all(40),
+           child: Column(
+             children: [
+               Icon(Icons.store_mall_directory_outlined, size: 60, color: Colors.grey[300]),
+               const SizedBox(height: 16),
+               const Text('No stores found nearby', style: TextStyle(color: Colors.grey)),
+             ],
+           ),
+       );
+    }
+    
+    return GridView.builder(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        childAspectRatio: 0.75, // Adjust based on card height/width ratio
+        crossAxisSpacing: 16,
+        mainAxisSpacing: 16,
+      ),
+      itemCount: _allStores.length,
+      itemBuilder: (context, index) {
+        return StoreCardCompact(
+          store: _allStores[index],
+          onTap: () => _navigateToStore(_allStores[index]),
+        );
+      },
+    );
+  }
+
+  void _navigateToStore(Map<String, dynamic> store) async {
+    final cartUpdated = await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => StoreDetailsScreen(store: store)),
+    );
+    if (cartUpdated == true) _loadData();
+  }
+
+  Widget _buildProfilePage() {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          CircleAvatar(
+            radius: 50,
+            backgroundColor: AppColors.surfaceLight,
+            child: Icon(Icons.person, size: 50, color: AppColors.textSecondary),
+          ),
+          const SizedBox(height: 20),
+          Text(
+            _user?['full_name'] ?? 'User',
+            style: TextStyle(
+              color: AppColors.textPrimary,
+              fontSize: 24,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          Text(
+            _user?['email'] ?? '',
+            style: TextStyle(color: AppColors.textSecondary),
+          ),
+          const SizedBox(height: 40),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 40),
+            child: ElevatedButton(
+              onPressed: () {
+                 if (_user != null) {
+                   Navigator.push(
+                    context, 
+                    MaterialPageRoute(builder: (_) => EditProfileScreen(user: _user))
+                   ).then((_) => _loadData());
+                 }
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.surface,
+                foregroundColor: AppColors.textPrimary,
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+              child: const Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.edit),
+                  SizedBox(width: 8),
+                  Text('Edit Profile'),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+           Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 40),
+            child: ElevatedButton(
+              onPressed: () async {
+                 await ApiService.logout();
+                 if (mounted) {
+                   Navigator.of(context).pushNamedAndRemoveUntil('/login', (route) => false);
+                 }
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.error.withValues(alpha: 0.1),
+                foregroundColor: AppColors.error,
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                 elevation: 0,
+              ),
+              child: const Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.logout),
+                  SizedBox(width: 8),
+                  Text('Logout'),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -1063,6 +906,125 @@ class _ShoppingHomeScreenState extends State<ShoppingHomeScreen>
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildCustomerStats() {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.glassBorder.withValues(alpha: 0.2)),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceAround,
+        children: [
+          _buildMiniStat('Orders', '$_totalOrders', Icons.receipt_long),
+          Container(width: 1, height: 40, color: AppColors.glassBorder.withValues(alpha: 0.2)),
+          _buildMiniStat('Spent', '₹${_totalSpent.toInt()}', Icons.account_balance_wallet),
+          Container(width: 1, height: 40, color: AppColors.glassBorder.withValues(alpha: 0.2)),
+          _buildMiniStat('Saved', '₹${(_totalSpent * 0.1).toInt()}', Icons.savings),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMiniStat(String label, String value, IconData icon) {
+    return Column(
+      children: [
+        Icon(icon, size: 20, color: AppColors.primary),
+        const SizedBox(height: 8),
+        Text(value, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+        Text(label, style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+      ],
+    );
+  }
+
+  Widget _buildQuickActionsGrid() {
+    final actions = [
+      {'icon': Icons.favorite, 'label': 'Favorites', 'color': Colors.red},
+      {'icon': Icons.history, 'label': 'Reorder', 'color': Colors.blue},
+      {'icon': Icons.support_agent, 'label': 'Support', 'color': Colors.green},
+      {'icon': Icons.card_giftcard, 'label': 'Offers', 'color': Colors.orange},
+    ];
+
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 4,
+        childAspectRatio: 1,
+        crossAxisSpacing: 12,
+        mainAxisSpacing: 12,
+      ),
+      itemCount: actions.length,
+      itemBuilder: (context, index) {
+        final action = actions[index];
+        return Column(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: (action['color'] as Color).withValues(alpha: 0.1),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(action['icon'] as IconData, color: action['color'] as Color, size: 20),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              action['label'] as String,
+              style: const TextStyle(fontSize: 11),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildHowItWorks() {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceLight,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('How it Works', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+          const SizedBox(height: 16),
+          _buildStep(1, 'Scan QR Code on product'),
+          _buildStep(2, 'Add to cart & pay in app'),
+          _buildStep(3, 'Show exit code & leave'),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStep(int number, String text) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        children: [
+          Container(
+            width: 24,
+            height: 24,
+            decoration: BoxDecoration(
+              color: AppColors.primary,
+              shape: BoxShape.circle,
+            ),
+            child: Center(
+              child: Text(
+                '$number',
+                style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 12),
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Text(text, style: TextStyle(color: AppColors.textSecondary)),
+        ],
       ),
     );
   }

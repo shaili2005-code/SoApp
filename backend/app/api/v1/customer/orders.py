@@ -4,7 +4,7 @@ Orders endpoint - checkout and order history.
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, delete, func
+from sqlalchemy import select, delete, func, update
 from datetime import datetime
 from typing import List
 import random
@@ -13,6 +13,8 @@ import string
 from app.db.database import get_db
 from app.models.cart import CartItem
 from app.models.order import Order, OrderItem, OrderStatus
+from app.models.product import Product
+from app.models.rfid_tag import RfidTag
 from app.schemas.order import (
     OrderResponse, OrderSummary, CheckoutRequest, CheckoutResponse
 )
@@ -57,7 +59,7 @@ async def checkout(
     tax_amount = subtotal * TAX_RATE
     total_amount = subtotal + tax_amount
     
-    # Create order
+    # Create order — status starts as PENDING
     order = Order(
         order_number=generate_order_number(),
         user_id=user_id,
@@ -68,15 +70,14 @@ async def checkout(
         discount_amount=0.0,
         total_amount=round(total_amount, 2),
         payment_method=checkout_data.payment_method,
-        payment_status="completed",  # Mock: assume payment succeeds
-        status=OrderStatus.COMPLETED,
+        payment_status="completed",
+        status=OrderStatus.PENDING,
         notes=checkout_data.notes,
-        completed_at=datetime.utcnow()
     )
     db.add(order)
     await db.flush()  # Get order ID
     
-    # Create order items
+    # Create order items and update inventory
     order_items = []
     for cart_item in cart_items:
         product = cart_item.product
@@ -92,7 +93,27 @@ async def checkout(
         )
         db.add(order_item)
         order_items.append(order_item)
-    
+
+        # Reduce stock quantity
+        result = await db.execute(
+            select(Product).where(Product.id == product.id)
+        )
+        db_product = result.scalar_one_or_none()
+        if db_product:
+            db_product.stock_quantity = max(0, db_product.stock_quantity - cart_item.quantity)
+
+        # Mark RFID tags as sold (up to the purchased quantity)
+        rfid_result = await db.execute(
+            select(RfidTag).where(
+                RfidTag.product_id == product.id,
+                RfidTag.store_id == checkout_data.store_id,
+                RfidTag.status == "active",
+            ).limit(cart_item.quantity)
+        )
+        rfid_tags = rfid_result.scalars().all()
+        for rfid_tag in rfid_tags:
+            rfid_tag.status = "sold"
+
     # Clear cart
     await db.execute(
         delete(CartItem).where(CartItem.user_id == user_id)

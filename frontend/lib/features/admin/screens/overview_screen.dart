@@ -47,20 +47,29 @@ class _OverviewScreenState extends State<OverviewScreen> with SingleTickerProvid
     setState(() => _isLoading = true);
     
     try {
-      final statsResult = await ApiService.getAdminDashboardStats();
-      if (statsResult['success'] && mounted) {
-        setState(() {
-          _stats = statsResult['data'] ?? {};
-          _lastUpdated = 'Just now';
-        });
-      }
+      // Load stats and activities in PARALLEL for faster loading
+      final results = await Future.wait([
+        ApiService.getAdminDashboardStats(),
+        ApiService.getAdminActivities(),
+      ]);
       
-      final activitiesResult = await ApiService.getAdminActivities();
-      if (activitiesResult['success'] && mounted) {
-        final list = activitiesResult['activities'] as List? ?? [];
-        setState(() {
-          _activities = list.map((a) => a as Map<String, dynamic>).toList();
-        });
+      final statsResult = results[0];
+      final activitiesResult = results[1];
+      
+      if (mounted) {
+        if (statsResult['success']) {
+          setState(() {
+            _stats = statsResult['data'] ?? {};
+            _lastUpdated = 'Just now';
+          });
+        }
+        
+        if (activitiesResult['success']) {
+          final list = activitiesResult['activities'] as List? ?? [];
+          setState(() {
+            _activities = list.map((a) => a as Map<String, dynamic>).toList();
+          });
+        }
       }
     } catch (e) {
       debugPrint('Error loading dashboard: $e');

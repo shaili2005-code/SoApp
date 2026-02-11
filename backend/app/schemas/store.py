@@ -47,9 +47,13 @@ class StoreListItem(BaseModel):
     id: str
     name: str
     code: Optional[str]
+    description: Optional[str] = None
     address: Optional[str]
     city: Optional[str]
+    phone: Optional[str] = None
+    hours: Optional[Dict[str, Any]] = {}
     image_url: Optional[str]
+    logo_url: Optional[str] = None
     is_featured: bool
     
     # Computed distance (for nearby stores)

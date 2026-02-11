@@ -2,14 +2,16 @@
 // dashboard_screen.dart - Admin Dashboard Overview
 // ============================================================
 // Features:
+// - Real-time stats from API
 // - Animated stats cards with gradients
 // - Quick action buttons
-// - Recent activities feed
+// - Recent activities feed from API
 // ============================================================
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:soapp/utils/theme.dart';
+import 'package:soapp/services/api_service.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -23,17 +25,16 @@ class _DashboardScreenState extends State<DashboardScreen>
   late AnimationController _pulseController;
   late Animation<double> _pulseAnimation;
 
-  // Demo data
-  final int _totalStores = 3;
-  final int _totalCustomers = 9;
-  final int _totalOrders = 26;
-  final double _totalRevenue = 7955.0;
-
-  final List<Map<String, dynamic>> _recentActivities = [
-    {'title': 'No pending store approvals', 'subtitle': 'All caught up', 'icon': Icons.check_circle_outline, 'color': Color(0xFF22C55E)},
-    {'title': 'No new orders', 'subtitle': 'All caught up', 'icon': Icons.shopping_cart_outlined, 'color': Color(0xFF6366F1)},
-    {'title': 'New customer registered', 'subtitle': '2 hours ago', 'icon': Icons.person_add_outlined, 'color': Color(0xFFFF6B6B)},
-  ];
+  // Real data from API
+  bool _isLoading = true;
+  int _totalStores = 0;
+  int _totalCustomers = 0;
+  int _totalOrders = 0;
+  double _totalRevenue = 0;
+  int _pendingStores = 0;
+  int _newOrders = 0;
+  int _activeTickets = 0;
+  List<Map<String, dynamic>> _recentActivities = [];
 
   @override
   void initState() {
@@ -46,6 +47,50 @@ class _DashboardScreenState extends State<DashboardScreen>
     _pulseAnimation = Tween<double>(begin: 1.0, end: 1.05).animate(
       CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
     );
+
+    _loadDashboardData();
+  }
+
+  Future<void> _loadDashboardData() async {
+    setState(() => _isLoading = true);
+    
+    try {
+      // Load stats and activities in parallel
+      final results = await Future.wait([
+        ApiService.getAdminDashboardStats(),
+        ApiService.getAdminActivities(),
+      ]);
+      
+      final statsResult = results[0];
+      final activitiesResult = results[1];
+      
+      if (mounted) {
+        if (statsResult['success']) {
+          final data = statsResult['data'];
+          setState(() {
+            _totalStores = data['total_stores'] ?? 0;
+            _totalCustomers = data['total_customers'] ?? 0;
+            _totalOrders = data['total_orders'] ?? 0;
+            _totalRevenue = (data['revenue_generated'] ?? 0).toDouble();
+            _pendingStores = data['pending_stores'] ?? 0;
+            _newOrders = data['new_orders'] ?? 0;
+            _activeTickets = data['active_tickets'] ?? 0;
+          });
+        }
+        
+        if (activitiesResult['success']) {
+          setState(() {
+            _recentActivities = (activitiesResult['activities'] as List?)
+                ?.map((a) => a as Map<String, dynamic>)
+                .toList() ?? [];
+          });
+        }
+      }
+    } catch (e) {
+      debugPrint('Error loading dashboard data: $e');
+    }
+    
+    if (mounted) setState(() => _isLoading = false);
   }
 
   @override
@@ -56,29 +101,56 @@ class _DashboardScreenState extends State<DashboardScreen>
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Header
-          _buildHeader(),
-          
-          const SizedBox(height: 24),
-          
-          // Stats Cards
-          _buildStatsGrid(),
-          
-          const SizedBox(height: 32),
-          
-          // Quick Actions
-          _buildQuickActions(),
-          
-          const SizedBox(height: 32),
-          
-          // Recent Activities
-          _buildRecentActivities(),
-        ],
+    return RefreshIndicator(
+      onRefresh: _loadDashboardData,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Header
+            _buildHeader(),
+            
+            const SizedBox(height: 24),
+            
+            // Stats Cards
+            _isLoading ? _buildLoadingStats() : _buildStatsGrid(),
+            
+            const SizedBox(height: 32),
+            
+            // Quick Actions
+            _buildQuickActions(),
+            
+            const SizedBox(height: 32),
+            
+            // Recent Activities
+            _buildRecentActivities(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLoadingStats() {
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        crossAxisSpacing: 16,
+        mainAxisSpacing: 16,
+        childAspectRatio: 1.8,
+      ),
+      itemCount: 4,
+      itemBuilder: (context, index) => Container(
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: const Center(
+          child: CircularProgressIndicator(strokeWidth: 2),
+        ),
       ),
     );
   }
@@ -87,46 +159,32 @@ class _DashboardScreenState extends State<DashboardScreen>
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Dashboard Overview',
-              style: AppTextStyles.heading.copyWith(fontSize: 26),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              "Welcome back! Here's what's happening with SoApp today.",
-              style: TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: 14,
-              ),
-            ),
-          ],
-        ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceLight.withValues(alpha: 0.5),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Row(
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Last updated',
-                style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+                'Dashboard Overview',
+                style: AppTextStyles.heading.copyWith(fontSize: 26),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(height: 4),
               Text(
-                'Just now',
+                "Welcome back! Here's what's happening with SoApp today.",
                 style: TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
+                  color: AppColors.textSecondary,
+                  fontSize: 14,
                 ),
               ),
             ],
           ),
+        ),
+        IconButton(
+          onPressed: _loadDashboardData,
+          icon: Icon(
+            Icons.refresh_rounded,
+            color: _isLoading ? AppColors.primary : AppColors.textMuted,
+          ),
+          tooltip: 'Refresh',
         ),
       ],
     );
@@ -145,7 +203,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       _StatData(
         title: 'Total Customers',
         value: _totalCustomers.toString(),
-        subtitle: '+0%',
+        subtitle: 'Registered users',
         icon: Icons.people_alt_rounded,
         color: const Color(0xFF8B5CF6),
         gradient: [const Color(0xFF8B5CF6), const Color(0xFFA855F7)],
@@ -153,7 +211,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       _StatData(
         title: 'Total Orders',
         value: _totalOrders.toString(),
-        subtitle: 'No new orders',
+        subtitle: _newOrders > 0 ? '$_newOrders new' : 'No new orders',
         icon: Icons.shopping_cart_rounded,
         color: const Color(0xFF6366F1),
         gradient: [const Color(0xFF6366F1), const Color(0xFF818CF8)],
@@ -261,25 +319,25 @@ class _DashboardScreenState extends State<DashboardScreen>
     final actions = [
       _QuickAction(
         title: 'Approve\nStores',
-        subtitle: '0 pending',
+        subtitle: '$_pendingStores pending',
         icon: Icons.check_circle_outline_rounded,
-        color: const Color(0xFFFF6B6B),
+        color: _pendingStores > 0 ? const Color(0xFFFF6B6B) : const Color(0xFF22C55E),
       ),
       _QuickAction(
         title: 'View\nOrders',
-        subtitle: '0 new',
+        subtitle: '$_newOrders new',
         icon: Icons.shopping_cart_outlined,
         color: const Color(0xFF2DD4BF),
       ),
       _QuickAction(
         title: 'Manage\nStores',
-        subtitle: '3 total',
+        subtitle: '$_totalStores total',
         icon: Icons.store_rounded,
         color: const Color(0xFF6366F1),
       ),
       _QuickAction(
         title: 'Support\nTickets',
-        subtitle: '5 active',
+        subtitle: '$_activeTickets active',
         icon: Icons.support_agent_rounded,
         color: const Color(0xFFF59E0B),
       ),
@@ -393,25 +451,69 @@ class _DashboardScreenState extends State<DashboardScreen>
               color: AppColors.glassBorder.withValues(alpha: 0.2),
             ),
           ),
-          child: Column(
-            children: _recentActivities.asMap().entries.map((entry) {
-              final index = entry.key;
-              final activity = entry.value;
-              return Column(
-                children: [
-                  _buildActivityItem(activity),
-                  if (index < _recentActivities.length - 1)
-                    Divider(color: AppColors.glassBorder.withValues(alpha: 0.2), height: 1),
-                ],
-              );
-            }).toList(),
-          ),
+          child: _recentActivities.isEmpty
+              ? const Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Center(
+                    child: Text('No recent activities', style: TextStyle(color: Colors.grey)),
+                  ),
+                )
+              : Column(
+                  children: _recentActivities.asMap().entries.map((entry) {
+                    final index = entry.key;
+                    final activity = entry.value;
+                    return Column(
+                      children: [
+                        _buildActivityItem(activity),
+                        if (index < _recentActivities.length - 1)
+                          Divider(color: AppColors.glassBorder.withValues(alpha: 0.2), height: 1),
+                      ],
+                    );
+                  }).toList(),
+                ),
         ),
       ],
     );
   }
 
+  IconData _getActivityIcon(String? iconName) {
+    switch (iconName) {
+      case 'store':
+        return Icons.store_rounded;
+      case 'check_circle':
+        return Icons.check_circle_rounded;
+      case 'shopping_cart':
+        return Icons.shopping_cart_rounded;
+      case 'support_agent':
+        return Icons.support_agent_rounded;
+      case 'person_add':
+        return Icons.person_add_rounded;
+      default:
+        return Icons.info_rounded;
+    }
+  }
+
+  Color _getActivityColor(String? colorName) {
+    switch (colorName) {
+      case 'green':
+        return const Color(0xFF22C55E);
+      case 'orange':
+        return const Color(0xFFF59E0B);
+      case 'blue':
+        return const Color(0xFF6366F1);
+      case 'red':
+        return const Color(0xFFFF6B6B);
+      case 'gray':
+        return Colors.grey;
+      default:
+        return AppColors.primary;
+    }
+  }
+
   Widget _buildActivityItem(Map<String, dynamic> activity) {
+    final icon = _getActivityIcon(activity['icon']);
+    final color = _getActivityColor(activity['color']);
+    
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Row(
@@ -420,14 +522,10 @@ class _DashboardScreenState extends State<DashboardScreen>
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: (activity['color'] as Color).withValues(alpha: 0.15),
+              color: color.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(
-              activity['icon'] as IconData,
-              color: activity['color'] as Color,
-              size: 20,
-            ),
+            child: Icon(icon, color: color, size: 20),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -435,14 +533,14 @@ class _DashboardScreenState extends State<DashboardScreen>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  activity['title'],
+                  activity['title'] ?? '',
                   style: TextStyle(
                     color: AppColors.textPrimary,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
                 Text(
-                  activity['subtitle'],
+                  activity['subtitle'] ?? '',
                   style: TextStyle(
                     color: AppColors.textMuted,
                     fontSize: 12,

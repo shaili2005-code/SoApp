@@ -17,6 +17,7 @@ import 'package:soapp/utils/theme.dart';
 import 'package:soapp/services/api_service.dart';
 import 'login_screen.dart';
 import 'package:soapp/features/customer/shop/shopping_home_screen.dart';
+import 'package:soapp/features/store/screens/store_pending_screen.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -41,6 +42,11 @@ class _SignupScreenState extends State<SignupScreen>
   // Optional fields
   final _fullNameController = TextEditingController();
   final _phoneController = TextEditingController();
+  
+  // Store owner fields
+  bool _isStoreOwner = false;
+  final _storeNameController = TextEditingController();
+  final _storeAddressController = TextEditingController();
   
   // Loading state
   bool _isLoading = false;
@@ -102,6 +108,8 @@ class _SignupScreenState extends State<SignupScreen>
     _confirmPasswordController.dispose();
     _fullNameController.dispose();
     _phoneController.dispose();
+    _storeNameController.dispose();
+    _storeAddressController.dispose();
     _entranceController.dispose();
     _logoController.dispose();
     super.dispose();
@@ -163,6 +171,9 @@ class _SignupScreenState extends State<SignupScreen>
       password: _passwordController.text,
       fullName: _fullNameController.text.trim(),
       phone: _phoneController.text.trim(),
+      role: _isStoreOwner ? 'store' : 'customer',
+      storeName: _isStoreOwner ? _storeNameController.text.trim() : null,
+      storeAddress: _isStoreOwner ? _storeAddressController.text.trim() : null,
     );
     
     // Hide loading
@@ -191,10 +202,18 @@ class _SignupScreenState extends State<SignupScreen>
         ),
       );
       
-      // Navigate to shopping home screen
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const ShoppingHomeScreen()),
-      );
+      // Navigate based on role
+      if (_isStoreOwner) {
+        // Store owners go to pending approval screen
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => const StorePendingScreen()),
+        );
+      } else {
+        // Regular customers go to shopping home
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => const ShoppingHomeScreen()),
+        );
+      }
     } else {
       // ============ ERROR ============
       ScaffoldMessenger.of(context).showSnackBar(
@@ -403,9 +422,106 @@ class _SignupScreenState extends State<SignupScreen>
                                 hint: 'Enter phone (optional)',
                                 controller: _phoneController,
                                 keyboardType: TextInputType.phone,
-                                textInputAction: TextInputAction.done,
+                                textInputAction: _isStoreOwner ? TextInputAction.next : TextInputAction.done,
                               ),
                             ),
+                            
+                            const SizedBox(height: 20),
+                            
+                            // ============ STORE OWNER TOGGLE ============
+                            _buildAnimatedField(
+                              7,
+                              Container(
+                                padding: const EdgeInsets.all(16),
+                                decoration: BoxDecoration(
+                                  color: _isStoreOwner 
+                                      ? AppColors.primary.withValues(alpha: 0.1)
+                                      : AppColors.surface.withValues(alpha: 0.5),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: _isStoreOwner 
+                                        ? AppColors.primary.withValues(alpha: 0.5)
+                                        : AppColors.glassBorder,
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.all(10),
+                                      decoration: BoxDecoration(
+                                        color: _isStoreOwner 
+                                            ? AppColors.primary.withValues(alpha: 0.2)
+                                            : AppColors.surface,
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      child: Icon(
+                                        Icons.storefront_rounded,
+                                        color: _isStoreOwner ? AppColors.primary : AppColors.textSecondary,
+                                        size: 24,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 14),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            "I'm a Store Owner",
+                                            style: TextStyle(
+                                              color: AppColors.textPrimary,
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            'Register your retail business',
+                                            style: TextStyle(
+                                              color: AppColors.textSecondary,
+                                              fontSize: 12,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    Switch(
+                                      value: _isStoreOwner,
+                                      onChanged: (v) => setState(() => _isStoreOwner = v),
+                                      activeColor: AppColors.primary,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            
+                            // ============ STORE FIELDS (Conditional) ============
+                            if (_isStoreOwner) ...[
+                              const SizedBox(height: 20),
+                              _buildAnimatedField(
+                                8,
+                                CustomTextField(
+                                  label: 'Store Name *',
+                                  hint: 'Enter your store name',
+                                  controller: _storeNameController,
+                                  keyboardType: TextInputType.text,
+                                  validator: (v) => _isStoreOwner && (v == null || v.isEmpty) 
+                                      ? 'Store name is required' : null,
+                                ),
+                              ),
+                              const SizedBox(height: 20),
+                              _buildAnimatedField(
+                                9,
+                                CustomTextField(
+                                  label: 'Store Address *',
+                                  hint: 'Enter store address',
+                                  controller: _storeAddressController,
+                                  keyboardType: TextInputType.streetAddress,
+                                  textInputAction: TextInputAction.done,
+                                  validator: (v) => _isStoreOwner && (v == null || v.isEmpty)
+                                      ? 'Store address is required' : null,
+                                ),
+                              ),
+                            ],
                             
                             const SizedBox(height: 32),
                             

@@ -12,6 +12,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:soapp/services/api_service.dart';
 
 class ProductsScreen extends StatefulWidget {
   const ProductsScreen({super.key});
@@ -28,109 +29,72 @@ class _ProductsScreenState extends State<ProductsScreen> with SingleTickerProvid
   String _selectedCategory = 'All';
   String _viewMode = 'grid'; // 'grid' or 'list'
   
-  // Mock products with more details
-  final List<Map<String, dynamic>> _products = [
-    {
-      'id': 'PRD-001',
-      'name': 'Organic Milk',
-      'price': 65.0,
-      'stock': 50,
-      'category': 'Dairy',
-      'icon': Icons.local_drink,
-      'nfcLinked': true,
-      'nfcTagId': 'NFC-A1B2C3',
-      'sku': 'MILK-001',
-      'soldToday': 8,
-    },
-    {
-      'id': 'PRD-002',
-      'name': 'Whole Wheat Bread',
-      'price': 45.0,
-      'stock': 30,
-      'category': 'Bakery',
-      'icon': Icons.bakery_dining,
-      'nfcLinked': true,
-      'nfcTagId': 'NFC-D4E5F6',
-      'sku': 'BKRY-002',
-      'soldToday': 12,
-    },
-    {
-      'id': 'PRD-003',
-      'name': 'Fresh Apples (1kg)',
-      'price': 180.0,
-      'stock': 5,
-      'category': 'Fruits',
-      'icon': Icons.apple,
-      'nfcLinked': true,
-      'nfcTagId': 'NFC-G7H8I9',
-      'sku': 'FRT-003',
-      'soldToday': 3,
-    },
-    {
-      'id': 'PRD-004',
-      'name': 'Basmati Rice (5kg)',
-      'price': 450.0,
-      'stock': 3,
-      'category': 'Grains',
-      'icon': Icons.grain,
-      'nfcLinked': false,
-      'nfcTagId': null,
-      'sku': 'GRN-004',
-      'soldToday': 2,
-    },
-    {
-      'id': 'PRD-005',
-      'name': 'Chicken Breast (500g)',
-      'price': 320.0,
-      'stock': 20,
-      'category': 'Meat',
-      'icon': Icons.restaurant,
-      'nfcLinked': true,
-      'nfcTagId': 'NFC-J1K2L3',
-      'sku': 'MEAT-005',
-      'soldToday': 6,
-    },
-    {
-      'id': 'PRD-006',
-      'name': 'Greek Yogurt',
-      'price': 95.0,
-      'stock': 40,
-      'category': 'Dairy',
-      'icon': Icons.icecream,
-      'nfcLinked': true,
-      'nfcTagId': 'NFC-M4N5O6',
-      'sku': 'DAIRY-006',
-      'soldToday': 5,
-    },
-    {
-      'id': 'PRD-007',
-      'name': 'Orange Juice (1L)',
-      'price': 120.0,
-      'stock': 35,
-      'category': 'Beverages',
-      'icon': Icons.local_cafe,
-      'nfcLinked': false,
-      'nfcTagId': null,
-      'sku': 'BEV-007',
-      'soldToday': 4,
-    },
-    {
-      'id': 'PRD-008',
-      'name': 'Potato Chips',
-      'price': 30.0,
-      'stock': 100,
-      'category': 'Snacks',
-      'icon': Icons.fastfood,
-      'nfcLinked': true,
-      'nfcTagId': 'NFC-P7Q8R9',
-      'sku': 'SNK-008',
-      'soldToday': 15,
-    },
-  ];
+  bool _isLoading = true;
+  List<Map<String, dynamic>> _products = [];
 
-  final List<String> _categories = ['All', 'Dairy', 'Bakery', 'Fruits', 'Grains', 'Meat', 'Beverages', 'Snacks'];
+  final List<String> _categories = ['All', 'Dairy', 'Bakery', 'Fruits', 'Vegetables', 'Grains', 'Meat', 'Beverages', 'Snacks', 'Household'];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProducts();
+  }
+
+  Future<void> _loadProducts() async {
+    setState(() => _isLoading = true);
+    try {
+      final result = await ApiService.getStoreProducts(
+        category: _selectedCategory == 'All' ? null : _selectedCategory,
+        search: _searchQuery.isEmpty ? null : _searchQuery,
+      );
+      
+      if (result['success'] && mounted) {
+        setState(() {
+          _products = List<Map<String, dynamic>>.from(result['products']).map((p) {
+             // Map backend fields to frontend UI expectation
+             return {
+               'id': p['id'],
+               'name': p['name'],
+               'price': (p['price'] as num).toDouble(),
+               'stock': p['stock_quantity'],
+               'category': p['category'] ?? 'General',
+               'icon': _getCategoryIcon(p['category']),
+               'nfcLinked': p['nfc_tag_id'] != null,
+               'nfcTagId': p['nfc_tag_id'],
+               'sku': p['sku'],
+               'soldToday': 0, // Need separate stats endpoint for this if critical
+             };
+          }).toList();
+        });
+      }
+    } catch (e) {
+      debugPrint('Error loading products: $e');
+    }
+    if (mounted) setState(() => _isLoading = false);
+  }
+
+  IconData _getCategoryIcon(String? category) {
+    switch (category) {
+      case 'Dairy': return Icons.local_drink;
+      case 'Bakery': return Icons.bakery_dining;
+      case 'Fruits': return Icons.apple;
+      case 'Vegetables': return Icons.eco;
+      case 'Grains': return Icons.grain;
+      case 'Meat': return Icons.restaurant;
+      case 'Beverages': return Icons.local_cafe;
+      case 'Snacks': return Icons.fastfood;
+      case 'Household': return Icons.cleaning_services;
+      default: return Icons.inventory_2;
+    }
+  }
 
   List<Map<String, dynamic>> get _filteredProducts {
+    // Since we are fetching filtered data from API, we can just return _products
+    // But for better UX (instant search while typing), we can keep local filtering
+    // and debounce the API call. For now, let's just return _products as we
+    // will trigger _loadProducts() on change.
+    
+    // Actually, local filtering is smoother for small datasets.
     return _products.where((p) {
       final matchesSearch = p['name'].toLowerCase().contains(_searchQuery.toLowerCase()) ||
                            p['sku'].toLowerCase().contains(_searchQuery.toLowerCase());
@@ -144,6 +108,10 @@ class _ProductsScreenState extends State<ProductsScreen> with SingleTickerProvid
 
   @override
   Widget build(BuildContext context) {
+    if (_isLoading && _products.isEmpty) {
+      return const Center(child: CircularProgressIndicator(color: primaryColor));
+    }
+    
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
       child: Column(
@@ -1127,46 +1095,72 @@ class _ProductsScreenState extends State<ProductsScreen> with SingleTickerProvid
               ),
             ),
           ),
-          actions: [
+            actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
               child: Text('Cancel', style: TextStyle(color: Colors.white.withValues(alpha: 0.6))),
             ),
             ElevatedButton(
-              onPressed: () {
-                Navigator.pop(context);
+              onPressed: () async {
+                final name = nameController.text.trim();
+                final price = double.tryParse(priceController.text) ?? 0;
+                final stock = int.tryParse(stockController.text) ?? 0;
+                final sku = skuController.text.trim();
+                
+                if (name.isEmpty || sku.isEmpty || price <= 0) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Please fill valid details'), backgroundColor: Colors.red),
+                  );
+                  return;
+                }
+                
+                Navigator.pop(context); // Close dialog
+                setState(() => _isLoading = true);
+
+                bool success = false;
+                String message = '';
+
                 if (product == null) {
                   // Add new product
-                  setState(() {
-                    _products.add({
-                      'id': 'PRD-${_products.length + 1}'.padLeft(3, '0'),
-                      'name': nameController.text,
-                      'price': double.tryParse(priceController.text) ?? 0,
-                      'stock': int.tryParse(stockController.text) ?? 0,
-                      'category': selectedCategory,
-                      'icon': Icons.inventory_2,
-                      'nfcLinked': false,
-                      'nfcTagId': null,
-                      'sku': skuController.text,
-                      'soldToday': 0,
-                    });
+                  final result = await ApiService.createStoreProduct({
+                    'name': name,
+                    'price': price,
+                    'stock_quantity': stock,
+                    'category': selectedCategory,
+                    'sku': sku,
+                    'is_active': true,
                   });
+                  success = result['success'];
+                  message = result['message'] ?? (success ? 'Product added!' : 'Failed');
                 } else {
-                  // Edit existing
-                  setState(() {
-                    product['name'] = nameController.text;
-                    product['price'] = double.tryParse(priceController.text) ?? product['price'];
-                    product['stock'] = int.tryParse(stockController.text) ?? product['stock'];
-                    product['sku'] = skuController.text;
-                    product['category'] = selectedCategory;
+                  // Edit existing (Implement update endpoint call here)
+                  // For now, let's focus on Add Product as verified in task
+                   final result = await ApiService.updateStoreProduct(product['id'], {
+                    'name': name,
+                    'price': price,
+                    'stock_quantity': stock,
+                    'category': selectedCategory,
+                    'sku': sku,
+                    'nfc_tag_id': product['nfcTagId'],
                   });
+                  success = result['success'];
+                  message = result['message'] ?? (success ? 'Product updated!' : 'Failed');
                 }
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(product == null ? 'Product added!' : 'Product updated!'),
-                    backgroundColor: const Color(0xFF22C55E),
-                  ),
-                );
+                
+                if (success) {
+                   _loadProducts(); // Reload list
+                } else {
+                   setState(() => _isLoading = false);
+                }
+
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(message),
+                      backgroundColor: success ? const Color(0xFF22C55E) : Colors.red,
+                    ),
+                  );
+                }
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: primaryColor,
