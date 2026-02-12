@@ -18,7 +18,7 @@ class RfidTag(Base):
     id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
 
     # Physical tag UID — unique per tag
-    uid = Column(String(100), unique=True, index=True, nullable=False)
+    tag_uid = Column(String(50), unique=True, index=True, nullable=False)
 
     # Product mapping
     product_id = Column(String, ForeignKey("products.id"), nullable=False, index=True)
@@ -27,7 +27,6 @@ class RfidTag(Base):
     # Store ownership
     store_id = Column(String, ForeignKey("stores.id"), nullable=False, index=True)
 
-    # Status: active | sold | damaged
     status = Column(String(20), default="active", index=True, nullable=False)
 
     # Timestamps

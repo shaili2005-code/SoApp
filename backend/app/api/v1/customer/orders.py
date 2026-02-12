@@ -54,12 +54,141 @@ async def checkout(
             detail="Cart is empty"
         )
     
+    # Separate RFID and Generic items
+    rfid_cart_items = [item for item in cart_items if item.nfc_tag_uid]
+    generic_cart_items = [item for item in cart_items if not item.nfc_tag_uid]
+    
+    # ------------------------------------------------------------
+    # PHASE 1: RESERVATION (LOCK & RESERVE)
+    # ------------------------------------------------------------
+    try:
+        # A. Handle RFID Items (Specific Physical Units)
+        rfid_uids = [item.nfc_tag_uid for item in rfid_cart_items]
+        reserved_tags = []
+        
+        if rfid_uids:
+            # Lock the tags
+            result = await db.execute(
+                select(RfidTag)
+                .where(RfidTag.tag_uid.in_(rfid_uids))
+                .with_for_update()
+            )
+            tags = result.scalars().all()
+            tags_map = {t.tag_uid: t for t in tags}
+            
+            # Validate and Reserve
+            for item in rfid_cart_items:
+                tag = tags_map.get(item.nfc_tag_uid)
+                if not tag:
+                     raise HTTPException(
+                        status_code=status.HTTP_404_NOT_FOUND,
+                        detail=f"Item with Tag {item.nfc_tag_uid} not found"
+                    )
+                if tag.status != "available":
+                     raise HTTPException(
+                        status_code=status.HTTP_409_CONFLICT,
+                        detail=f"Item {item.nfc_tag_uid} is {tag.status}. Cannot purchase."
+                    )
+                
+                # Reserve it
+                tag.status = "reserved"
+                reserved_tags.append(tag)
+        
+        # B. Handle Generic Items (Stock Quantity)
+        product_ids = sorted(list(set(item.product_id for item in generic_cart_items)))
+        reserved_products = []
+        
+        if product_ids:
+            result = await db.execute(
+                select(Product)
+                .where(Product.id.in_(product_ids))
+                .order_by(Product.id)
+                .with_for_update()
+            )
+            products_map = {p.id: p for p in result.scalars().all()}
+            
+            for item in generic_cart_items:
+                product = products_map.get(item.product_id)
+                if not product:
+                    raise HTTPException(status_code=404, detail=f"Product {item.product_id} not found")
+                
+                if product.stock_quantity < item.quantity:
+                     raise HTTPException(
+                        status_code=status.HTTP_400_BAD_REQUEST,
+                        detail=f"Insufficient stock for {product.name}"
+                    )
+                
+                # Deduct stock (Reservation)
+                product.stock_quantity -= item.quantity
+                reserved_products.append((product, item.quantity)) # Track for rollback
+                
+        # Commit Reservation
+        await db.commit()
+        
+    except HTTPException:
+        await db.rollback()
+        raise
+    except Exception as e:
+        await db.rollback()
+        raise HTTPException(status_code=500, detail=str(e))
+
+    # ------------------------------------------------------------
+    # PHASE 2: PAYMENT PROCESSING
+    # ------------------------------------------------------------
+    payment_success = False
+    try:
+        # Simulate Payment Gateway Call
+        # In real world: await payment_gateway.charge(...)
+        if checkout_data.payment_method == "fail_test": # For testing rollback
+            raise Exception("Payment Failed by User Request")
+            
+        payment_success = True
+        
+    except Exception as e:
+        # ------------------------------------------------------------
+        # PHASE 3B: ROLLBACK (IF PAYMENT FAILS)
+        # ------------------------------------------------------------
+        print(f"Payment Failed: {e}")
+        
+        # We need a new transaction since previous one was committed
+        # Revert RFID tags
+        if rfid_uids:
+            result = await db.execute(
+                select(RfidTag).where(RfidTag.tag_uid.in_(rfid_uids))
+            )
+            tags_to_revert = result.scalars().all()
+            for tag in tags_to_revert:
+                if tag.status == "reserved": # Only revert if we reserved it
+                    tag.status = "available"
+        
+        # Revert Generic Stock
+        if generic_cart_items:
+             # Need to re-fetch to modify
+            product_ids = sorted(list(set(item.product_id for item in generic_cart_items)))
+            result = await db.execute(select(Product).where(Product.id.in_(product_ids)))
+            products_map = {p.id: p for p in result.scalars().all()}
+            
+            for item in generic_cart_items:
+                if item.product_id in products_map:
+                    products_map[item.product_id].stock_quantity += item.quantity
+
+        await db.commit()
+        raise HTTPException(
+            status_code=status.HTTP_402_PAYMENT_REQUIRED,
+            detail="Payment failed. Items have been released."
+        )
+
+    # ------------------------------------------------------------
+    # PHASE 3A: FINALIZATION (SUCCESS)
+    # ------------------------------------------------------------
+    # Need new transaction for Order creation
+    
     # Calculate totals
     subtotal = sum(item.quantity * item.unit_price for item in cart_items)
     tax_amount = subtotal * TAX_RATE
     total_amount = subtotal + tax_amount
     
-    # Create order — status starts as PENDING
+    # Create Order
     order = Order(
         order_number=generate_order_number(),
         user_id=user_id,
@@ -75,44 +204,46 @@ async def checkout(
         notes=checkout_data.notes,
     )
     db.add(order)
-    await db.flush()  # Get order ID
+    await db.flush()
     
-    # Create order items and update inventory
+    # Create Order Items
     order_items = []
+    
+    # Helper to get product details (generic or rfid)
+    # Re-fetch products to be safe or use what we have? 
+    # We committed, so objects might be detached. Use IDs to verify.
+    # Simpler: Just create OrderItems from CartItems details.
+    
     for cart_item in cart_items:
-        product = cart_item.product
-        order_item = OrderItem(
-            order_id=order.id,
-            product_id=product.id,
-            product_name=product.name,
-            product_sku=product.sku,
-            product_image_url=product.image_url,
-            quantity=cart_item.quantity,
-            unit_price=cart_item.unit_price,
-            subtotal=cart_item.quantity * cart_item.unit_price
-        )
-        db.add(order_item)
-        order_items.append(order_item)
+        # We need product details (name, sku, image)
+        # Fetch fresh or assume valid?
+        # Let's fetch strictly to ensure data integrity
+        result = await db.execute(select(Product).where(Product.id == cart_item.product_id))
+        product = result.scalar_one_or_none()
+        
+        if product:
+            order_item = OrderItem(
+                order_id=order.id,
+                product_id=product.id,
+                product_name=product.name,
+                product_sku=product.sku,
+                product_image_url=product.image_url,
+                quantity=cart_item.quantity,
+                unit_price=cart_item.unit_price,
+                subtotal=cart_item.quantity * cart_item.unit_price
+            )
+            db.add(order_item)
+            order_items.append(order_item)
 
-        # Reduce stock quantity
+    # Finalize RFID Tags -> "sold"
+    if rfid_uids:
         result = await db.execute(
-            select(Product).where(Product.id == product.id)
+             select(RfidTag).where(RfidTag.tag_uid.in_(rfid_uids))
         )
-        db_product = result.scalar_one_or_none()
-        if db_product:
-            db_product.stock_quantity = max(0, db_product.stock_quantity - cart_item.quantity)
+        tags_to_sold = result.scalars().all()
+        for tag in tags_to_sold:
+            tag.status = "sold"
 
-        # Mark RFID tags as sold (up to the purchased quantity)
-        rfid_result = await db.execute(
-            select(RfidTag).where(
-                RfidTag.product_id == product.id,
-                RfidTag.store_id == checkout_data.store_id,
-                RfidTag.status == "active",
-            ).limit(cart_item.quantity)
-        )
-        rfid_tags = rfid_result.scalars().all()
-        for rfid_tag in rfid_tags:
-            rfid_tag.status = "sold"
 
     # Clear cart
     await db.execute(

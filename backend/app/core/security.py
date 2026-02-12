@@ -77,21 +77,22 @@ async def get_current_user_id(
     return user_id
 
 
+
 # ============================================================
 # RBAC - Role-Based Access Control
 # ============================================================
 
-class TokenPayload:
-    """Container for token data including role."""
-    def __init__(self, user_id: str, role: str):
-        self.user_id = user_id
-        self.role = role
+from app.db.database import AsyncSessionLocal
+from app.models.user import User
+from sqlalchemy import select
 
-
-async def get_current_user_with_role(
+async def get_current_user(
     credentials: HTTPAuthorizationCredentials = Depends(security)
-) -> TokenPayload:
-    """Extract user ID and role from JWT token."""
+) -> User:
+    """
+    Extract user ID from JWT, IGNORE token role, and fetch distinct User from DB.
+    This is the Single Source of Truth for identity and role.
+    """
     token = credentials.credentials
     payload = decode_access_token(token)
     
@@ -103,43 +104,52 @@ async def get_current_user_with_role(
         )
     
     user_id: str = payload.get("sub")
-    role: str = payload.get("role", "customer")
-    
     if user_id is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Token missing user information",
         )
-    
-    return TokenPayload(user_id=user_id, role=role)
-
-
-def require_roles(allowed_roles: List[str]):
-    """
-    Create a dependency that requires specific roles.
-    
-    Usage:
-        @router.get("/admin-only")
-        async def admin_endpoint(user: TokenPayload = Depends(require_roles(["admin"]))):
-            ...
-    """
-    async def role_checker(
-        credentials: HTTPAuthorizationCredentials = Depends(security)
-    ) -> TokenPayload:
-        token_data = await get_current_user_with_role(credentials)
         
-        if token_data.role not in allowed_roles:
+    async with AsyncSessionLocal() as db:
+        result = await db.execute(select(User).where(User.id == user_id))
+        user = result.scalar_one_or_none()
+        
+        if user is None:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="User not found",
+            )
+            
+        if not user.is_active:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail=f"Access denied. Required role: {', '.join(allowed_roles)}. Your role: {token_data.role}",
+                detail="User account is inactive",
             )
-        
-        return token_data
+            
+        return user
+
+
+def require_role(required_role: str):
+    """
+    Dependency that enforces a strict role check against the DB-fetched user.
+    """
+    async def role_checker(
+        current_user: User = Depends(get_current_user)
+    ) -> User:
+        if current_user.role != required_role:
+             # Strict Admin Isolation: Admin cannot access store routes unless role is exactly 'store_owner'
+             # If we want Admin to be a superset, we would explicitly allow it here.
+             # But directive says: "Strict Isolation".
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Access denied. Required role: {required_role}. Your role: {current_user.role}",
+            )
+        return current_user
     
     return role_checker
 
+# Pre-built role dependencies
+require_customer = require_role("customer")
+require_store_owner = require_role("store_owner")
+require_admin = require_role("admin")
 
-# Pre-built role dependencies for convenience
-require_admin = require_roles(["admin"])
-require_store = require_roles(["store", "admin"])  # Admin can also access store routes
-require_customer = require_roles(["customer", "store", "admin"])  # Everyone can access

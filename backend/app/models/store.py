@@ -16,6 +16,9 @@ class Store(Base):
     
     id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
     
+    # Owner
+    owner_id = Column(String, index=True, nullable=True) # Start nullable for migration
+    
     # Basic Info
     name = Column(String(200), nullable=False)
     code = Column(String(20), unique=True, index=True)  # e.g., "NYC-001"

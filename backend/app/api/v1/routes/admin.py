@@ -23,7 +23,7 @@ from sqlalchemy import func, desc, and_, or_
 import logging
 
 from app.db.database import get_db
-from app.core.security import require_admin, TokenPayload
+from app.core.security import require_admin
 from app.models.user import User
 from app.models.store import Store
 from app.models.order import Order
@@ -41,7 +41,7 @@ router = APIRouter(tags=["Admin Dashboard"])
 
 @router.get("/dashboard/stats")
 async def get_dashboard_stats(
-    user: TokenPayload = Depends(require_admin),
+    user: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db)
 ):
     """
@@ -56,7 +56,7 @@ async def get_dashboard_stats(
         - new_orders: Count of orders from today
         - active_tickets: Count of open support tickets (placeholder)
     """
-    logger.info(f"Admin {user.user_id} fetching dashboard stats")
+    logger.info(f"Admin {user.id} fetching dashboard stats")
     
     try:
         # Total approved stores
@@ -114,7 +114,7 @@ async def get_dashboard_stats(
 @router.get("/dashboard/activities")
 async def get_recent_activities(
     limit: int = Query(10, ge=1, le=50),
-    user: TokenPayload = Depends(require_admin),
+    user: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db)
 ):
     """
@@ -125,7 +125,7 @@ async def get_recent_activities(
     - Recent orders
     - Support tickets
     """
-    logger.info(f"Admin {user.user_id} fetching recent activities")
+    logger.info(f"Admin {user.id} fetching recent activities")
     
     activities = []
     
@@ -208,7 +208,7 @@ async def get_all_stores(
     search: Optional[str] = Query(None, description="Search by name or email"),
     limit: int = Query(50, ge=1, le=100),
     offset: int = Query(0, ge=0),
-    user: TokenPayload = Depends(require_admin),
+    user: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db)
 ):
     """
@@ -219,7 +219,7 @@ async def get_all_stores(
     - category: retail, restaurant, grocery, other
     - search: Search in name and email
     """
-    logger.info(f"Admin {user.user_id} fetching stores (status={status_filter}, category={category})")
+    logger.info(f"Admin {user.id} fetching stores (status={status_filter}, category={category})")
     
     try:
         query = select(Store).order_by(desc(Store.created_at))
@@ -294,13 +294,13 @@ async def get_all_stores(
 async def get_pending_stores(
     category: Optional[str] = Query(None),
     search: Optional[str] = Query(None),
-    user: TokenPayload = Depends(require_admin),
+    user: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db)
 ):
     """
     Get pending store applications for approval.
     """
-    logger.info(f"Admin {user.user_id} fetching pending stores")
+    logger.info(f"Admin {user.id} fetching pending stores")
     
     try:
         query = select(Store).where(Store.status == "pending").order_by(desc(Store.created_at))
@@ -343,13 +343,13 @@ async def get_pending_stores(
 @router.get("/stores/{store_id}")
 async def get_store_details(
     store_id: str,
-    user: TokenPayload = Depends(require_admin),
+    user: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db)
 ):
     """
     Get detailed store information including revenue.
     """
-    logger.info(f"Admin {user.user_id} fetching store details: {store_id}")
+    logger.info(f"Admin {user.id} fetching store details: {store_id}")
     
     try:
         result = await db.execute(select(Store).where(Store.id == store_id))
@@ -421,13 +421,13 @@ async def get_store_details(
 @router.patch("/stores/{store_id}/approve")
 async def approve_store(
     store_id: str,
-    user: TokenPayload = Depends(require_admin),
+    user: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db)
 ):
     """
     Approve a pending store application.
     """
-    logger.info(f"Admin {user.user_id} approving store: {store_id}")
+    logger.info(f"Admin {user.id} approving store: {store_id}")
     
     try:
         result = await db.execute(select(Store).where(Store.id == store_id))
@@ -440,7 +440,7 @@ async def approve_store(
         store.is_active = True
         await db.commit()
         
-        logger.info(f"Store {store_id} approved by admin {user.user_id}")
+        logger.info(f"Store {store_id} approved by admin {user.id}")
         
         return {"message": "Store approved successfully", "store_id": store_id}
         
@@ -456,13 +456,13 @@ async def approve_store(
 async def reject_store(
     store_id: str,
     reason: Optional[str] = None,
-    user: TokenPayload = Depends(require_admin),
+    user: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db)
 ):
     """
     Reject a pending store application.
     """
-    logger.info(f"Admin {user.user_id} rejecting store: {store_id}")
+    logger.info(f"Admin {user.id} rejecting store: {store_id}")
     
     try:
         result = await db.execute(select(Store).where(Store.id == store_id))
@@ -475,7 +475,7 @@ async def reject_store(
         store.is_active = False
         await db.commit()
         
-        logger.info(f"Store {store_id} rejected by admin {user.user_id}")
+        logger.info(f"Store {store_id} rejected by admin {user.id}")
         
         return {"message": "Store rejected", "store_id": store_id, "reason": reason}
         
@@ -497,13 +497,13 @@ async def get_all_customers(
     search: Optional[str] = Query(None),
     limit: int = Query(50, ge=1, le=100),
     offset: int = Query(0, ge=0),
-    user: TokenPayload = Depends(require_admin),
+    user: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db)
 ):
     """
     Get all customers with their wallet balance and order count.
     """
-    logger.info(f"Admin {user.user_id} fetching customers")
+    logger.info(f"Admin {user.id} fetching customers")
     
     try:
         query = select(User).where(User.role == "customer").order_by(desc(User.created_at))
@@ -568,13 +568,13 @@ async def get_all_customers(
 @router.get("/customers/{customer_id}")
 async def get_customer_details(
     customer_id: str,
-    user: TokenPayload = Depends(require_admin),
+    user: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db)
 ):
     """
     Get detailed customer information.
     """
-    logger.info(f"Admin {user.user_id} fetching customer details: {customer_id}")
+    logger.info(f"Admin {user.id} fetching customer details: {customer_id}")
     
     try:
         result = await db.execute(select(User).where(User.id == customer_id))
@@ -642,13 +642,13 @@ async def get_customer_details(
 @router.patch("/customers/{customer_id}/toggle-status")
 async def toggle_customer_status(
     customer_id: str,
-    user: TokenPayload = Depends(require_admin),
+    user: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db)
 ):
     """
     Toggle customer active status (blacklist/activate).
     """
-    logger.info(f"Admin {user.user_id} toggling customer status: {customer_id}")
+    logger.info(f"Admin {user.id} toggling customer status: {customer_id}")
     
     try:
         result = await db.execute(select(User).where(User.id == customer_id))
@@ -662,7 +662,7 @@ async def toggle_customer_status(
         await db.commit()
         
         status_text = "activated" if customer.is_active else "blacklisted"
-        logger.info(f"Customer {customer_id} {status_text} by admin {user.user_id}")
+        logger.info(f"Customer {customer_id} {status_text} by admin {user.id}")
         
         return {
             "success": True,
@@ -684,13 +684,13 @@ async def toggle_customer_status(
 @router.patch("/stores/{store_id}/toggle-status")
 async def toggle_store_status(
     store_id: str,
-    user: TokenPayload = Depends(require_admin),
+    user: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db)
 ):
     """
     Toggle store active status (blacklist/activate).
     """
-    logger.info(f"Admin {user.user_id} toggling store status: {store_id}")
+    logger.info(f"Admin {user.id} toggling store status: {store_id}")
     
     try:
         result = await db.execute(select(Store).where(Store.id == store_id))
@@ -704,7 +704,7 @@ async def toggle_store_status(
         await db.commit()
         
         status_text = "activated" if store.is_active else "blacklisted"
-        logger.info(f"Store {store_id} {status_text} by admin {user.user_id}")
+        logger.info(f"Store {store_id} {status_text} by admin {user.id}")
         
         return {
             "success": True,
@@ -733,13 +733,13 @@ async def get_all_orders(
     search: Optional[str] = Query(None),
     limit: int = Query(50, ge=1, le=100),
     offset: int = Query(0, ge=0),
-    user: TokenPayload = Depends(require_admin),
+    user: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db)
 ):
     """
     Get all orders across all stores.
     """
-    logger.info(f"Admin {user.user_id} fetching orders")
+    logger.info(f"Admin {user.id} fetching orders")
     
     try:
         query = select(Order).order_by(desc(Order.created_at))
@@ -795,7 +795,7 @@ async def get_all_orders(
 
 @router.get("/revenue")
 async def get_revenue_analytics(
-    user: TokenPayload = Depends(require_admin),
+    user: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db)
 ):
     """
@@ -891,7 +891,7 @@ async def get_support_tickets(
     status_filter: Optional[str] = Query(None, description="open, closed, pending"),
     ticket_type: Optional[str] = Query(None, description="customer_store, customer_admin, store_admin"),
     search: Optional[str] = Query(None),
-    user: TokenPayload = Depends(require_admin),
+    user: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db)
 ):
     """
@@ -986,7 +986,7 @@ from app.models.rfid_request import RfidRequest
 async def get_rfid_requests(
     status_filter: Optional[str] = Query(None, description="pending, approved, rejected"),
     search: Optional[str] = Query(None),
-    user: TokenPayload = Depends(require_admin),
+    user: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db)
 ):
     """Get all RFID tag requests from database."""
@@ -1042,7 +1042,7 @@ async def get_rfid_requests(
 @router.patch("/rfid/requests/{request_id}/approve")
 async def approve_rfid_request(
     request_id: str,
-    user: TokenPayload = Depends(require_admin),
+    user: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db)
 ):
     """Approve an RFID request."""
@@ -1066,7 +1066,7 @@ async def approve_rfid_request(
 async def reject_rfid_request(
     request_id: str,
     reason: Optional[str] = Query(None),
-    user: TokenPayload = Depends(require_admin),
+    user: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db)
 ):
     """Reject an RFID request."""
@@ -1089,7 +1089,7 @@ async def reject_rfid_request(
 @router.delete("/rfid/requests/{request_id}")
 async def delete_rfid_request(
     request_id: str,
-    user: TokenPayload = Depends(require_admin),
+    user: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db)
 ):
     """Delete an RFID request (only rejected ones can be deleted)."""
@@ -1116,7 +1116,7 @@ async def delete_rfid_request(
 
 @router.get("/profile")
 async def get_admin_profile(
-    user: TokenPayload = Depends(require_admin),
+    user: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db)
 ):
     """Get admin profile information."""
@@ -1153,7 +1153,7 @@ async def update_admin_profile(
     full_name: Optional[str] = None,
     phone: Optional[str] = None,
     region: Optional[str] = None,
-    user: TokenPayload = Depends(require_admin),
+    user: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db)
 ):
     """Update admin profile."""

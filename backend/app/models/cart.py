@@ -20,6 +20,7 @@ class CartItem(Base):
     # Foreign keys
     user_id = Column(String, ForeignKey("users.id"), nullable=False, index=True)
     product_id = Column(String, ForeignKey("products.id"), nullable=False)
+    nfc_tag_uid = Column(String, nullable=True) # Specific physical item
     
     # Quantity
     quantity = Column(Integer, default=1, nullable=False)

@@ -20,7 +20,9 @@ class TagType(str, enum.Enum):
 
 class TagStatus(str, enum.Enum):
     """Tag status."""
-    ACTIVE = "active"
+    AVAILABLE = "available" # Was ACTIVE
+    RESERVED = "reserved"   # In cart/checkout
+    SOLD = "sold"           # Purchased
     INACTIVE = "inactive"
     LOST = "lost"
 
@@ -40,7 +42,7 @@ class NFCTag(Base):
     name = Column(String, nullable=True)  # e.g., "My Business Card", "Work Badge"
     
     # Status
-    status = Column(Enum(TagStatus), default=TagStatus.ACTIVE)
+    status = Column(Enum(TagStatus), default=TagStatus.AVAILABLE)
     
     # Scan tracking
     scan_count = Column(String, default="0")  # Number of times scanned

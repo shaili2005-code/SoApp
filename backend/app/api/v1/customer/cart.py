@@ -115,31 +115,77 @@ async def add_to_cart(
             detail="Product is not available"
         )
     
-    # Check if product already in cart
-    result = await db.execute(
-        select(CartItem).where(
-            CartItem.user_id == user_id,
-            CartItem.product_id == product.id
-        )
+    # ENFORCE SINGLE STORE POLICY
+    # Check if user has items from another store
+    stmt = (
+        select(Product.store_id)
+        .join(CartItem, CartItem.product_id == Product.id)
+        .where(CartItem.user_id == user_id)
+        .limit(1)
     )
-    existing_item = result.scalar_one_or_none()
+    result = await db.execute(stmt)
+    current_store_id = result.scalar_one_or_none()
     
-    if existing_item:
-        # Update quantity
-        existing_item.quantity += cart_data.quantity
-        cart_item = existing_item
-    else:
-        # Create new cart item
-        # Use discount price if available
+    if current_store_id and current_store_id != product.store_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cannot add items from different stores. Please clear your cart first."
+        )
+    
+    # Check if product already in cart
+    # LOGIC BRANCH: RFID vs Generic
+    if cart_data.nfc_tag_id:
+        # RFID Item: MUST be unique in cart (physical item)
+        # Check if this specific UID is already in cart
+        uid_check = await db.execute(
+            select(CartItem).where(
+                CartItem.user_id == user_id,
+                CartItem.nfc_tag_uid == cart_data.nfc_tag_id
+            )
+        )
+        if uid_check.scalar_one_or_none():
+             raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="This item is already in your cart."
+            )
+            
+        # Create new item (quantity always 1 for unique RFID)
         price = product.discount_price if product.discount_price else product.price
-        
         cart_item = CartItem(
             user_id=user_id,
             product_id=product.id,
-            quantity=cart_data.quantity,
+            nfc_tag_uid=cart_data.nfc_tag_id, # Store specific UID
+            quantity=1,
             unit_price=price
         )
         db.add(cart_item)
+        
+    else:
+        # Generic Item: Aggregate
+        result = await db.execute(
+            select(CartItem).where(
+                CartItem.user_id == user_id,
+                CartItem.product_id == product.id,
+                CartItem.nfc_tag_uid == None # Only aggregate items without specific UID
+            )
+        )
+        existing_item = result.scalar_one_or_none()
+        
+        if existing_item:
+            # Update quantity
+            existing_item.quantity += cart_data.quantity
+            cart_item = existing_item
+        else:
+            # Create new cart item
+            price = product.discount_price if product.discount_price else product.price
+            
+            cart_item = CartItem(
+                user_id=user_id,
+                product_id=product.id,
+                quantity=cart_data.quantity,
+                unit_price=price
+            )
+            db.add(cart_item)
     
     await db.commit()
     await db.refresh(cart_item)

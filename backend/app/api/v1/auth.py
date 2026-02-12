@@ -160,3 +160,11 @@ async def logout():
     This endpoint exists for API completeness.
     """
     return {"message": "Successfully logged out"}
+
+
+@router.get("/me", response_model=UserResponse)
+async def read_users_me(current_user: User = Depends(get_current_user)):
+    """
+    Get current user details.
+    """
+    return current_user

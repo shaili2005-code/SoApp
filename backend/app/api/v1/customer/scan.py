@@ -11,33 +11,95 @@ from datetime import datetime
 from typing import Optional
 
 from app.db.database import get_db
+from app.core.security import get_current_user, get_current_user_id
+from app.models.connection import Connection
+from app.schemas.profile import ProfilePublic
 from app.models.nfc_tag import NFCTag
+from app.schemas.nfc_tag import NFCTagScan
 from app.models.profile import Profile
 from app.models.user import User
-from app.models.connection import Connection
-from app.schemas.nfc_tag import NFCTagScan
-from app.schemas.profile import ProfilePublic
-from app.core.security import get_current_user_id
+from app.models.product import Product
+from app.models.rfid_tag import RfidTag
 
 router = APIRouter()
 
-
-@router.post("/", response_model=ProfilePublic)
+@router.post("/", response_model=None)
 async def scan_tag(
     scan_data: NFCTagScan,
     db: AsyncSession = Depends(get_db),
-    scanner_id: Optional[str] = None  # Optional: if scanner is logged in
+    current_user: User = Depends(get_current_user) # Get full user for context
 ):
     """
-    Scan an NFC tag and get the associated profile.
-    This is the main endpoint for the app's core functionality.
-    
-    1. Looks up the tag by UID
-    2. Increments scan count
-    3. Returns the owner's public profile
-    4. Optionally creates a connection if scanner is logged in
+    Scan an NFC tag.
+    Returns:
+    - {'type': 'product', 'data': Product} if tag is a product.
+    - {'type': 'profile', 'data': Profile} if tag is a user profile.
     """
-    # Find the tag
+    # 1. Check if it's a PRODUCT
+    result = await db.execute(
+        select(Product).where(Product.nfc_tag_id == scan_data.tag_uid)
+    )
+    product = result.scalar_one_or_none()
+    
+    if product:
+        # ---------------------------------------------------------
+        # SERVER-CONTROLLED CONTEXT VALIDATION
+        # ---------------------------------------------------------
+        if not current_user.current_store_id:
+             raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="You must check in to a store before scanning products."
+            )
+            
+        # Check Expiry
+        if current_user.context_expires_at and current_user.context_expires_at < datetime.utcnow():
+             raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Check-in session expired. Please check in again."
+            )
+            
+        # Validate Store Match
+        if product.store_id != current_user.current_store_id:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"This product belongs to a different store."
+            )
+            
+        if not product.is_active:
+             raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Product is not available"
+            )
+            
+        # ---------------------------------------------------------
+        # ANTI-REUSE / THEFT PREVENTION
+        # ---------------------------------------------------------
+        # Check RFID Tag status if linked
+        # We check the RfidTag table (Inventory) for this UID.
+        
+        tag_result = await db.execute(
+            select(RfidTag).where(RfidTag.tag_uid == scan_data.tag_uid)
+        )
+        rfid_tag = tag_result.scalar_one_or_none()
+        
+        if rfid_tag:
+             if rfid_tag.status == "sold":
+                 raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="This item has already been sold."
+                )
+             if rfid_tag.status == "reserved":
+                 raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail="This item is currently reserved by another customer."
+                )
+
+        return {
+            "type": "product",
+            "data": product
+        }
+
+    # 2. Check if it's a PROFILE (NFCTag)
     result = await db.execute(
         select(NFCTag).where(NFCTag.tag_uid == scan_data.tag_uid)
     )
@@ -46,7 +108,7 @@ async def scan_tag(
     if not tag:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Tag not registered. This NFC tag is not linked to any profile."
+            detail="Tag not registered. This NFC tag is not linked to any profile or product."
         )
     
     if tag.status != "active":
@@ -58,6 +120,7 @@ async def scan_tag(
     # Update scan stats
     tag.increment_scan_count()
     tag.last_scanned_location = scan_data.location
+    tag.last_scanned_at = datetime.utcnow() # Ensure timestamp updates
     
     # Get the owner's profile
     result = await db.execute(
@@ -73,7 +136,10 @@ async def scan_tag(
     
     await db.commit()
     
-    return profile
+    return {
+        "type": "profile", 
+        "data": ProfilePublic.model_validate(profile)
+    }
 
 
 @router.post("/connect", status_code=status.HTTP_201_CREATED)

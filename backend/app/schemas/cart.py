@@ -28,6 +28,7 @@ class CartItemResponse(BaseModel):
     """Schema for cart item response."""
     id: str
     product_id: str
+    nfc_tag_uid: Optional[str] = None
     quantity: int
     unit_price: float
     subtotal: float

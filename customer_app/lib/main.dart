@@ -14,9 +14,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:soapp/features/customer/auth/landing_page.dart';
 import 'package:soapp/features/customer/shop/shopping_home_screen.dart';
 import 'package:soapp/features/customer/auth/onboarding_screen.dart';
-import 'package:soapp/features/admin/admin_shell.dart';
-import 'package:soapp/features/store/store_shell.dart';
-import 'package:soapp/features/store/screens/store_pending_screen.dart';
 import 'package:soapp/services/auth_storage.dart';
 import 'package:soapp/services/api_service.dart';
 import 'package:soapp/utils/theme.dart';
@@ -82,7 +79,6 @@ class _AuthWrapperState extends State<AuthWrapper> with SingleTickerProviderStat
   bool _hasCompletedOnboarding = false;
   
   String _userRole = 'customer';
-  String _storeStatus = 'pending'; // For store owners: pending, approved, rejected
   
   // Animation
   late AnimationController _pulseController;
@@ -121,17 +117,25 @@ class _AuthWrapperState extends State<AuthWrapper> with SingleTickerProviderStat
       
       if (result['success']) {
         final userData = result['user'] as Map<String, dynamic>?;
-        setState(() {
-          _isLoggedIn = true;
-          _userRole = userData?['role'] ?? 'customer';
-          _storeStatus = userData?['store_status'] ?? 'pending';
-          _isLoading = false;
-        });
-        return;
+        final role = userData?['role'] ?? 'customer';
+        
+        // STRICT ROLE CHECK: Only customers allowed in mobile app
+        if (role == 'customer') {
+           setState(() {
+            _isLoggedIn = true;
+            _userRole = role;
+            _isLoading = false;
+          });
+          return;
+        } else {
+           // Invalid role for mobile app
+           await AuthStorage.clearSession();
+           debugPrint("Access Denied: Role $role is not allowed in Customer App");
+        }
       }
     }
     
-    // No valid token
+    // No valid token or invalid role
     setState(() {
       _isLoggedIn = false;
       _isLoading = false;
@@ -186,7 +190,7 @@ class _AuthWrapperState extends State<AuthWrapper> with SingleTickerProviderStat
                                 color: Colors.black,
                                 fontSize: 44,
                                 fontWeight: FontWeight.bold,
-                              ),
+                                ),
                             ),
                           ),
                         ),
@@ -244,20 +248,8 @@ class _AuthWrapperState extends State<AuthWrapper> with SingleTickerProviderStat
     
     // Mobile: Use the smart auth flow
     if (_isLoggedIn) {
-      // Logged in - go to appropriate shell based on role
-      switch (_userRole) {
-        case 'admin':
-          return const AdminShell();
-        case 'store':
-          // Check store approval status
-          if (_storeStatus == 'approved') {
-            return const StoreShell();
-          } else {
-            return const StorePendingScreen();
-          }
-        default:
-          return const ShoppingHomeScreen();
-      }
+       // Logged in (checked as customer above)
+       return const ShoppingHomeScreen();
     } else if (!_hasCompletedOnboarding) {
       // First time user - show onboarding
       return const OnboardingScreen();
@@ -267,3 +259,4 @@ class _AuthWrapperState extends State<AuthWrapper> with SingleTickerProviderStat
     }
   }
 }
+

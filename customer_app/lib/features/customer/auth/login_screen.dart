@@ -12,10 +12,9 @@ import 'package:soapp/widgets/glassmorphic_card.dart';
 import 'package:soapp/widgets/animated_button.dart';
 import 'package:soapp/utils/theme.dart';
 import 'package:soapp/services/api_service.dart';
+import 'package:soapp/services/auth_storage.dart';
 import 'signup_screen.dart';
 import 'package:soapp/features/customer/shop/shopping_home_screen.dart';
-import 'package:soapp/features/admin/admin_dashboard.dart';
-import 'package:soapp/features/store/store_shell.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -141,6 +140,38 @@ class _LoginScreenState extends State<LoginScreen>
     if (!mounted) return;
     
     if (result['success']) {
+      // Fetch the user to get their role
+      final userResult = await ApiService.getCurrentUser();
+      String role = 'customer';
+      if (userResult['success']) {
+        final user = userResult['user'] as Map<String, dynamic>?;
+        role = user?['role'] ?? 'customer';
+      }
+      
+      // STRICT ROLE CHECK
+      if (role != 'customer') {
+          // Invalid role for mobile app
+          await AuthStorage.clearSession();
+          if (!mounted) return;
+          
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Row(
+                children: [
+                  const Icon(Icons.lock_outline, color: Colors.white),
+                  const SizedBox(width: 12),
+                  const Expanded(child: Text("Access Denied. Store/Admin access is available on the Web Dashboard only.")),
+                ],
+              ),
+              backgroundColor: Colors.red,
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              margin: const EdgeInsets.all(16),
+            ),
+          );
+          return;
+      }
+
       // ============ SUCCESS ============
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -160,30 +191,9 @@ class _LoginScreenState extends State<LoginScreen>
         ),
       );
       
-      // Fetch the user to get their role
-      final userResult = await ApiService.getCurrentUser();
-      String role = 'customer';
-      if (userResult['success']) {
-        final user = userResult['user'] as Map<String, dynamic>?;
-        role = user?['role'] ?? 'customer';
-      }
-      
-      if (!mounted) return;
-      
-      Widget destinationScreen;
-      switch (role) {
-        case 'admin':
-          destinationScreen = const AdminDashboard();
-          break;
-        case 'store':
-          destinationScreen = const StoreShell();
-          break;
-        default:
-          destinationScreen = const ShoppingHomeScreen();
-      }
-      
+      // Navigate to Shopping Home
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => destinationScreen),
+        MaterialPageRoute(builder: (_) => const ShoppingHomeScreen()),
       );
     } else {
       // ============ ERROR ============
