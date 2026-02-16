@@ -5,6 +5,7 @@ import 'package:soapp/core/constants/api_constants.dart';
 
 class SupportTicket {
   final String id;
+  final String userId;
   final String subject;
   final String description;
   final String category;
@@ -15,6 +16,7 @@ class SupportTicket {
 
   SupportTicket({
     required this.id,
+    required this.userId,
     required this.subject,
     required this.description,
     required this.category,
@@ -27,6 +29,7 @@ class SupportTicket {
   factory SupportTicket.fromJson(Map<String, dynamic> json) {
     return SupportTicket(
       id: json['id'],
+      userId: json['user_id'],
       subject: json['subject'],
       description: json['description'],
       category: json['category'],

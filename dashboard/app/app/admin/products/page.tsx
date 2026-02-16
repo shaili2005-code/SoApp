@@ -1,23 +1,37 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Search, Filter, Ban, CheckCircle, Package } from 'lucide-react';
 import DataTable from '@/app/components/DataTable';
 import StatusBadge from '@/app/components/StatusBadge';
 import { motion } from 'framer-motion';
 
-// Mock data for initial UI dev - replace with API call later
-const mockProducts = [
-    { id: '1', name: 'Premium Wireless Headphones', store: 'Tech Haven', price: 2499, stock: 45, status: 'active', sku: 'TH-WH-001' },
-    { id: '2', name: 'Organic Green Tea', store: 'Nature Basket', price: 450, stock: 120, status: 'active', sku: 'NB-GT-055' },
-    { id: '3', name: 'Leather Wallet', store: 'Urban Style', price: 1200, stock: 8, status: 'low_stock', sku: 'US-LW-889' },
-    { id: '4', name: 'Gaming Mouse', store: 'Tech Haven', price: 1800, stock: 0, status: 'out_of_stock', sku: 'TH-GM-002' },
-    { id: '5', name: 'Yoga Mat', store: 'FitLife', price: 800, stock: 25, status: 'active', sku: 'FL-YM-101' },
-];
-
 export default function AdminProductsPage() {
+    const [products, setProducts] = useState<any[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
     const [searchQuery, setSearchQuery] = useState('');
-    // const { data: products, isLoading } = useAdminProducts(); // To be implemented
+
+    useEffect(() => {
+        const fetchProducts = async () => {
+            setIsLoading(true);
+            try {
+                const res = await fetch(`http://127.0.0.1:8000/api/v1/admin/products/?search=${searchQuery}`, {
+                    headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    setProducts(data);
+                }
+            } catch (e) {
+                console.error(e);
+            } finally {
+                setIsLoading(false);
+            }
+        };
+
+        const timer = setTimeout(fetchProducts, 300); // Debounce
+        return () => clearTimeout(timer);
+    }, [searchQuery]);
 
     const columns = [
         {
@@ -39,7 +53,7 @@ export default function AdminProductsPage() {
             key: 'store',
             header: 'Store',
             render: (item: any) => (
-                <span className="text-sm text-text-secondary">{item.store}</span>
+                <span className="text-sm text-text-secondary">{item.store?.name || '—'}</span>
             )
         },
         {
@@ -64,8 +78,10 @@ export default function AdminProductsPage() {
             key: 'status',
             header: 'Status',
             render: (item: any) => {
-                const variant = item.status === 'active' ? 'active' : item.status === 'out_of_stock' ? 'inactive' : 'warning';
-                return <StatusBadge variant={variant}>{item.status.replace('_', ' ')}</StatusBadge>;
+                const variant = item.status === 'active' ? 'active' : (!item.is_active || item.stock === 0) ? 'inactive' : 'warning';
+                // Backend returns is_active bool, checking stock for status derivation or just use is_active
+                const statusLabel = item.stock === 0 ? 'Out of Stock' : item.is_active ? 'Active' : 'Inactive';
+                return <StatusBadge variant={variant}>{statusLabel}</StatusBadge>;
             }
         },
         {
@@ -113,8 +129,11 @@ export default function AdminProductsPage() {
                 animate={{ opacity: 1, y: 0 }}
                 className="bg-bg-surface border border-border-subtle rounded-[var(--radius-xl)] shadow-sm overflow-hidden"
             >
-                <DataTable columns={columns} data={mockProducts} />
-                {/* Empty State / Pagination would go here */}
+                {isLoading ? (
+                    <div className="p-8 text-center text-text-muted">Loading products...</div>
+                ) : (
+                    <DataTable columns={columns} data={products} />
+                )}
             </motion.div>
         </div>
     );

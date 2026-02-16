@@ -23,11 +23,10 @@ from .customer import (
 
 # --- Admin module imports ---
 from .admin import (
-    nfc_tags,
-    stores as admin_stores,
     users as admin_users,
     dashboard as admin_dashboard,
     support as admin_support,
+    products as admin_products,
 )
 
 # --- Store module imports ---
@@ -80,6 +79,7 @@ admin_router.include_router(nfc_tags.router, prefix="/tags", tags=["Admin: NFC T
 admin_router.include_router(admin_stores.router, prefix="/stores", tags=["Admin: Stores"])
 admin_router.include_router(admin_users.router, prefix="/users", tags=["Admin: Users"])
 admin_router.include_router(admin_dashboard.router, prefix="/dashboard", tags=["Admin: Dashboard"])
+admin_router.include_router(admin_products.router, prefix="/products", tags=["Admin: Products"])
 admin_router.include_router(admin_support.router, prefix="/support", tags=["Admin: Support"])
 
 api_router.include_router(

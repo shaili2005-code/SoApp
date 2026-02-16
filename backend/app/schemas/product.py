@@ -5,6 +5,7 @@ Product schemas for API request/response models.
 from pydantic import BaseModel, Field
 from typing import Optional
 from datetime import datetime
+from app.schemas.store import StoreListItem
 
 
 class ProductBase(BaseModel):
@@ -44,6 +45,7 @@ class ProductResponse(ProductBase):
     nfc_tag_id: Optional[str] = None
     barcode: Optional[str] = None
     store_id: Optional[str] = None
+    store: Optional[StoreListItem] = None
     is_active: bool
     created_at: datetime
     updated_at: datetime

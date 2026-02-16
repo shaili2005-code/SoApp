@@ -122,50 +122,40 @@ class _TicketChatScreenState extends State<TicketChatScreen> {
                   itemCount: messages.length,
                   itemBuilder: (context, index) {
                     final msg = messages[index];
-                    // Assuming if senderName is null or "You" it's the customer (us)
-                    // For now let's rely on alignment or assume senderId checks later.
-                    // Actually checking sender ID vs current user ID is best, but for simplicity:
-                    // We'll rely on the backend populating senderName or checking message sender.
-                    // Since we don't have current user ID handy without auth provider, we'll assume:
-                    // If senderId matches user_id of ticket -> Me (Right)
-                    // Else -> Admin (Left)
-                    
-                    // Simple hack: if senderId == ticket.id (which is wrong comparison but logic is needed)
-                    // Let's assume we can pass currentUserId or just render generic.
-                    // Actually, let's assume ALL messages from US are on right.
-                    
-                    // NOTE: In a real app we'd compare msg.senderId with authProvider.userId.
-                    // For now, let's just style them.
-                    
-                    final isMe = msg.senderId == ticket.messages.first.senderId; // Rough heuristic: creator is "me"
-                    // Wait, ticket.messages might be empty initially.
-                    // A better way: The ticket creator is the customer.
-                    // So if msg.senderId == ticket.description (wait no).
-                    // In `SupportTicket` model we don't have user_id, but the backend sends it.
-                    // Let's just assume right alignment for now for simplicity of this artifact.
+                    final isMe = msg.senderId == ticket.userId;
                     
                     return Align(
-                      alignment: Alignment.centerRight, // Validated logic needed later
+                      alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
                       child: Container(
-                        margin: const EdgeInsets.only(bottom: 12, left: 40),
+                        margin: EdgeInsets.only(
+                          bottom: 12, 
+                          left: isMe ? 40 : 0, 
+                          right: isMe ? 0 : 40
+                        ),
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: Colors.blue[600],
-                          borderRadius: const BorderRadius.only(
-                            topLeft: Radius.circular(16),
-                            topRight: Radius.circular(16),
-                            bottomLeft: Radius.circular(16),
-                            bottomRight: Radius.circular(2),
+                          color: isMe ? Colors.blue[600] : Colors.grey[200],
+                          borderRadius: BorderRadius.only(
+                            topLeft: const Radius.circular(16),
+                            topRight: const Radius.circular(16),
+                            bottomLeft: Radius.circular(isMe ? 16 : 2),
+                            bottomRight: Radius.circular(isMe ? 2 : 16),
                           ),
                         ),
                         child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
+                          crossAxisAlignment: isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
                           children: [
-                            Text(msg.message, style: const TextStyle(color: Colors.white)),
+                            Text(
+                              msg.message, 
+                              style: TextStyle(color: isMe ? Colors.white : Colors.black87)
+                            ),
                             const SizedBox(height: 4),
                             Text(
                               DateFormat('hh:mm a').format(msg.createdAt),
-                              style: const TextStyle(color: Colors.white70, fontSize: 10),
+                              style: TextStyle(
+                                color: isMe ? Colors.white70 : Colors.black54, 
+                                fontSize: 10
+                              ),
                             ),
                           ],
                         ),

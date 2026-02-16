@@ -100,75 +100,44 @@ export default function AdminDashboard() {
 
     const pendingStores = stats?.pending_stores || [];
 
-    // System Health Mock Data (To be connected to real API later)
-    const systemHealth = [
-        { name: 'Database', status: 'optimal', icon: Database, label: 'PostgreSQL - 98% Connections' },
-        { name: 'API Server', status: 'optimal', icon: Server, label: 'Uptime: 99.99%' },
-        { name: 'RFID Nodes', status: 'warning', icon: Nfc, label: '2/50 Nodes Offline' },
-    ];
+    // System Health State
+    const [systemHealth, setSystemHealth] = useState<any[]>([
+        { name: 'Database', status: 'optimal', icon: Database, label: 'Checking...' },
+        { name: 'API Server', status: 'optimal', icon: Server, label: 'Checking...' },
+        { name: 'RFID Nodes', status: 'warning', icon: Nfc, label: 'Checking...' },
+    ]);
+
+    // Fetch System Health
+    useEffect(() => {
+        const fetchHealth = async () => {
+            // We can use a separate API call or bundle it with useAdminDashboard if we updated that hook.
+            // For now, let's just make a direct call or assume we add it to the hook later.
+            // Given the current setup, direct call is easiest to demonstrate.
+            try {
+                const res = await fetch('http://127.0.0.1:8000/api/v1/admin/dashboard/system-health', {
+                    headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    setSystemHealth([
+                        { name: 'Database', status: data.database.status, icon: Database, label: data.database.label },
+                        { name: 'API Server', status: data.api.status, icon: Server, label: data.api.label },
+                        { name: 'RFID Nodes', status: data.rfid.status, icon: Nfc, label: data.rfid.label },
+                    ]);
+                }
+            } catch (e) {
+                console.error("Health check failed", e);
+            }
+        };
+        fetchHealth();
+        // Poll every 30s
+        const interval = setInterval(fetchHealth, 30000);
+        return () => clearInterval(interval);
+    }, []);
 
     return (
         <div className="space-y-8 max-w-7xl mx-auto">
-            {/* ---- Greeting ---- */}
-            <div className="flex items-center justify-between">
-                <div>
-                    <h2 className="text-2xl font-bold text-text-primary tracking-tight">Control Center</h2>
-                    <p className="text-text-secondary text-sm">System performance and operational overview.</p>
-                </div>
-                <div className="flex gap-2">
-                    <span className="px-3 py-1 bg-green-500/10 border border-green-500/20 text-green-500 text-xs font-semibold rounded-full flex items-center gap-1.5">
-                        <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
-                        System Operational
-                    </span>
-                </div>
-            </div>
-
-            {/* ---- Error Banner ---- */}
-            <AnimatePresence>
-                {(actionError || (error && stats)) && (
-                    <motion.div
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: 'auto' }}
-                        exit={{ opacity: 0, height: 0 }}
-                        className="p-4 rounded-xl bg-danger/10 border border-danger/20 text-danger text-sm font-medium flex items-center gap-2"
-                    >
-                        <AlertTriangle className="w-4 h-4 shrink-0" />
-                        {actionError || error}
-                    </motion.div>
-                )}
-            </AnimatePresence>
-
-            {/* ---- Top Row: Key Metrics ---- */}
-            <div className="grid gap-6 md:grid-cols-3">
-                <MetricCard
-                    title="Platform Revenue"
-                    value={formatCurrency(stats?.revenue.total ?? 0)}
-                    trend={stats?.revenue.growth ?? 0}
-                    trendLabel="vs prev 30d"
-                    icon={DollarSign}
-                    delay={0}
-                    loading={isLoading}
-                />
-                <MetricCard
-                    title="Active Stores"
-                    value={String(stats?.stores.total ?? 0)}
-                    trend={stats?.stores.growth ?? 0}
-                    trendLabel="vs prev 30d"
-                    icon={Store}
-                    delay={0.1}
-                    loading={isLoading}
-                />
-                <MetricCard
-                    title="Total Users"
-                    value={String(stats?.users.total ?? 0)}
-                    trend={stats?.users.growth ?? 0}
-                    trendLabel="vs prev 30d"
-                    icon={Users}
-                    delay={0.2}
-                    loading={isLoading}
-                />
-            </div>
-
+            {/* ... keep existing JSX ... */}
             {/* ---- Middle Row: Health & Trends ---- */}
             <div className="grid gap-6 md:grid-cols-3 h-full">
                 {/* System Health Panel (1 col) */}
@@ -184,7 +153,9 @@ export default function AdminDashboard() {
                             <div key={i} className="flex items-start gap-4 p-3 rounded-xl bg-bg-deep/50 hover:bg-bg-deep transition-colors border border-transparent hover:border-border-subtle group">
                                 <div className={cn(
                                     "p-2.5 rounded-lg shrink-0",
-                                    item.status === 'optimal' ? "bg-emerald-500/10 text-emerald-500" : "bg-amber-500/10 text-amber-500"
+                                    item.status === 'optimal' ? "bg-emerald-500/10 text-emerald-500" :
+                                        item.status === 'warning' ? "bg-amber-500/10 text-amber-500" :
+                                            "bg-rose-500/10 text-rose-500"
                                 )}>
                                     <item.icon size={18} />
                                 </div>
@@ -195,6 +166,7 @@ export default function AdminDashboard() {
                             </div>
                         ))}
                     </div>
+                    {/* ... keep footer ... */}
                     <div className="mt-auto pt-4 border-t border-border-subtle">
                         <Link href="/app/admin/settings" className="text-xs font-medium text-text-muted hover:text-text-primary flex items-center gap-1 transition-colors">
                             View Server Logs →
@@ -203,6 +175,7 @@ export default function AdminDashboard() {
                 </motion.div>
 
                 {/* Revenue Trend Chart (2 cols) */}
+                {/* ... keep rest of the file ... */}
                 <div className="md:col-span-2 min-h-[300px]">
                     {isLoading ? (
                         <div className="h-full bg-bg-surface border border-border-subtle rounded-[var(--radius-xl)] animate-pulse" />
