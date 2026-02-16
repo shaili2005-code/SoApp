@@ -1,10 +1,10 @@
 // ============================================================
 // animated_background.dart - Dynamic Gradient Background
 // ============================================================
-// Creates a stunning animated background with:
-// - Smoothly transitioning gradient colors
-// - Floating geometric shapes (circles, blobs)
-// - Subtle glow effects
+// Redesigned for Light Retail Theme
+// - Uses subtle light gradients (Slate 50 to White)
+// - Gentle floating shapes with low opacity
+// - Maintains clean, professional look
 // ============================================================
 
 import 'dart:math';
@@ -36,7 +36,7 @@ class _AnimatedBackgroundState extends State<AnimatedBackground>
     
     // Gradient color animation (slow, continuous)
     _gradientController = AnimationController(
-      duration: const Duration(seconds: 8),
+      duration: const Duration(seconds: 10),
       vsync: this,
     )..repeat(reverse: true);
     
@@ -47,7 +47,7 @@ class _AnimatedBackgroundState extends State<AnimatedBackground>
     
     // Floating shapes animation
     _shapesController = AnimationController(
-      duration: const Duration(seconds: 20),
+      duration: const Duration(seconds: 25), // Slower for calmness
       vsync: this,
     )..repeat();
   }
@@ -63,7 +63,7 @@ class _AnimatedBackgroundState extends State<AnimatedBackground>
   Widget build(BuildContext context) {
     return Stack(
       children: [
-        // Animated gradient background
+        // Animated gradient background (Light Theme)
         AnimatedBuilder(
           animation: _gradientAnimation,
           builder: (context, child) {
@@ -74,22 +74,16 @@ class _AnimatedBackgroundState extends State<AnimatedBackground>
                   end: Alignment.bottomRight,
                   colors: [
                     Color.lerp(
-                      const Color(0xFF1A1A2E),
-                      const Color(0xFF2D1B4E),
+                      const Color(0xFFF8FAFC), // Slate 50
+                      const Color(0xFFF1F5F9), // Slate 100
                       _gradientAnimation.value,
                     )!,
                     Color.lerp(
-                      const Color(0xFF16213E),
-                      const Color(0xFF1A3A5C),
-                      _gradientAnimation.value,
-                    )!,
-                    Color.lerp(
-                      const Color(0xFF0F0F23),
-                      const Color(0xFF0D1B2A),
+                      const Color(0xFFFFFFFF), // White
+                      const Color(0xFFF8FAFC), // Slate 50
                       _gradientAnimation.value,
                     )!,
                   ],
-                  stops: const [0.0, 0.5, 1.0],
                 ),
               ),
             );
@@ -97,30 +91,24 @@ class _AnimatedBackgroundState extends State<AnimatedBackground>
         ),
         
         // Floating shapes layer
-        ...List.generate(6, (index) => _FloatingShape(
+        ...List.generate(5, (index) => _FloatingShape(
           controller: _shapesController,
           index: index,
         )),
         
-        // Glow orbs
+        // Glow Orbs (Subtle, warm touches)
         _GlowOrb(
           controller: _gradientAnimation,
           alignment: const Alignment(-0.8, -0.6),
-          color: AppColors.gradientPurple.withValues(alpha: 0.15),
-          size: 300,
+          color: AppColors.primary.withValues(alpha: 0.05), // Very subtle indigo
+          size: 400,
         ),
         _GlowOrb(
           controller: _gradientAnimation,
           alignment: const Alignment(0.9, 0.7),
-          color: AppColors.primary.withValues(alpha: 0.12),
+          color: AppColors.primary.withValues(alpha: 0.03),
           size: 350,
           reversed: true,
-        ),
-        _GlowOrb(
-          controller: _gradientAnimation,
-          alignment: const Alignment(0.3, -0.3),
-          color: AppColors.gradientPink.withValues(alpha: 0.08),
-          size: 200,
         ),
         
         // Main content
@@ -151,9 +139,11 @@ class _FloatingShape extends StatelessWidget {
       animation: controller,
       builder: (context, child) {
         final progress = (controller.value + index * 0.15) % 1.0;
-        final x = startX + sin(progress * pi * 2) * 0.1;
-        final y = startY + cos(progress * pi * 2) * 0.08;
-        final opacity = 0.03 + sin(progress * pi) * 0.02;
+        final x = startX + sin(progress * pi * 2) * 0.05; // Reduced movement range
+        final y = startY + cos(progress * pi * 2) * 0.04;
+        
+        // Very subtle opacity for light theme
+        final opacity = 0.02 + sin(progress * pi) * 0.015; 
         
         return Positioned(
           left: MediaQuery.of(context).size.width * x - size / 2,
@@ -166,19 +156,14 @@ class _FloatingShape extends StatelessWidget {
               borderRadius: index % 2 == 0 ? null : BorderRadius.circular(size * 0.3),
               gradient: LinearGradient(
                 colors: [
-                  (index % 3 == 0 
-                    ? AppColors.primary 
-                    : index % 3 == 1 
-                      ? AppColors.gradientPurple 
-                      : AppColors.gradientPink
-                  ).withValues(alpha: opacity),
+                  AppColors.primary.withValues(alpha: opacity),
                   Colors.transparent,
                 ],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
               border: Border.all(
-                color: AppColors.glassBorder.withValues(alpha: opacity * 2),
+                color: AppColors.border.withValues(alpha: opacity * 1.5),
                 width: 1,
               ),
             ),
@@ -211,7 +196,7 @@ class _GlowOrb extends StatelessWidget {
       animation: controller,
       builder: (context, child) {
         final value = reversed ? 1 - controller.value : controller.value;
-        final scale = 0.9 + value * 0.2;
+        final scale = 0.95 + value * 0.1; // Gentle pulse
         
         return Positioned.fill(
           child: Align(

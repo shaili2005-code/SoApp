@@ -22,6 +22,9 @@ class UserCreate(BaseModel):
     store_name: Optional[str] = None
     store_address: Optional[str] = None
     store_category: Optional[str] = "retail"
+    store_city: Optional[str] = None
+    store_state: Optional[str] = None
+    store_zip: Optional[str] = None
 
 
 class UserLogin(BaseModel):
@@ -31,9 +34,16 @@ class UserLogin(BaseModel):
 
 
 class Token(BaseModel):
-    """JWT token response."""
+    """JWT token response with access + refresh tokens."""
     access_token: str
+    refresh_token: str
     token_type: str = "bearer"
+    expires_in: int = 3600  # seconds (1 hour)
+
+
+class RefreshTokenRequest(BaseModel):
+    """Request body for token refresh."""
+    refresh_token: str
 
 
 class TokenPayload(BaseModel):

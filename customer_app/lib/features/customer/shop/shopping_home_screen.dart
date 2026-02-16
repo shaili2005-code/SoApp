@@ -1,25 +1,13 @@
-// ============================================================
-// shopping_home_screen.dart - Premium Retail Shopping Dashboard
-// ============================================================
-// Features:
-// - Dynamic animated header with gradient
-// - Pulsing scan-to-shop button with glow
-// - Glassmorphic cart summary widget
-// - Animated promotional banners
-// - Premium bottom navigation
-// ============================================================
-
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import '../../../../services/api_service.dart';
-import '../../../utils/theme.dart';
-import '../shared/store_card_compact.dart';
-import 'package:soapp/features/customer/shop/scan_product_screen.dart';
+import 'package:soapp/utils/theme.dart';
+import 'package:soapp/utils/design_tokens.dart';
+import 'package:soapp/services/api_service.dart';
 import 'package:soapp/features/customer/cart/cart_screen.dart';
-import 'package:soapp/features/customer/profile/order_history_screen.dart';
-import 'package:soapp/features/customer/profile/edit_profile_screen.dart';
-import 'package:soapp/features/customer/shop/store_details_screen.dart';
+import 'package:soapp/features/customer/shop/scan_product_screen.dart';
+import 'package:soapp/features/customer/product/product_details_screen.dart';
+import 'package:soapp/features/customer/orders/orders_screen.dart';
+import 'package:soapp/features/customer/profile/profile_screen.dart';
 
 class ShoppingHomeScreen extends StatefulWidget {
   const ShoppingHomeScreen({super.key});
@@ -29,1088 +17,610 @@ class ShoppingHomeScreen extends StatefulWidget {
 }
 
 class _ShoppingHomeScreenState extends State<ShoppingHomeScreen>
-    with TickerProviderStateMixin {
-  // User data
-  Map<String, dynamic>? _user;
-  bool _isLoading = true;
-  
-  // Cart data
-  int _cartItemCount = 0;
-  double _cartTotal = 0.0;
-  
-  // Dynamic data from API
-  List<Map<String, dynamic>> _featuredStores = [];
-  List<Map<String, dynamic>> _allStores = [];
-  List<String> _categories = [];
-  int _totalOrders = 0;
-  double _totalSpent = 0.0;
-
-  // Animation controllers
-  late AnimationController _pulseController;
-  late AnimationController _floatController;
-  late AnimationController _shimmerController;
-  late Animation<double> _pulseAnimation;
-  late Animation<double> _floatAnimation;
-  
-  // Navigation
+    with SingleTickerProviderStateMixin {
+  // Navigation State
   int _currentNavIndex = 0;
+
+  // Data State
+  bool _isLoading = true;
+  String? _currentStoreName;
+  bool _isCheckedIn = false;
+  List<dynamic> _nearbyStores = [];
+
+  // Scan button pulse animation
+  late AnimationController _pulseController;
+  late Animation<double> _pulseAnimation;
+
+  // Dummy Categories
+  final List<Map<String, dynamic>> _categories = [
+    {'name': 'Snacks', 'icon': Icons.fastfood_rounded, 'color': const Color(0xFFE8F5E9)},
+    {'name': 'Drinks', 'icon': Icons.local_drink_rounded, 'color': const Color(0xFFE3F2FD)},
+    {'name': 'Dairy', 'icon': Icons.egg_alt_rounded, 'color': const Color(0xFFFFF3E0)},
+    {'name': 'Fruits', 'icon': Icons.apple_rounded, 'color': const Color(0xFFFCE4EC)},
+    {'name': 'Bakery', 'icon': Icons.bakery_dining_rounded, 'color': const Color(0xFFF3E5F5)},
+  ];
+
+  // Products from API
+  List<Map<String, dynamic>> _featuredProducts = [];
+  bool _productsLoading = false;
+
+  // Stores from API (for store selector)
+  List<dynamic> _availableStores = [];
 
   @override
   void initState() {
     super.initState();
-    _setupAnimations();
-    _loadData();
-  }
+    _loadInitialData();
 
-  void _setupAnimations() {
-    // Pulse animation for scan button
+    // Pulse animation — ONLY on scan button
     _pulseController = AnimationController(
-      duration: const Duration(milliseconds: 1500),
+      duration: AppAnimations.scanPulse,
       vsync: this,
     )..repeat(reverse: true);
-
-    _pulseAnimation = Tween<double>(begin: 1.0, end: 1.08).animate(
+    _pulseAnimation = Tween<double>(begin: 1.0, end: 0.85).animate(
       CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
     );
-
-    // Float animation for elements
-    _floatController = AnimationController(
-      duration: const Duration(milliseconds: 3000),
-      vsync: this,
-    )..repeat(reverse: true);
-
-    _floatAnimation = Tween<double>(begin: -8.0, end: 8.0).animate(
-      CurvedAnimation(parent: _floatController, curve: Curves.easeInOut),
-    );
-
-    // Shimmer animation
-    _shimmerController = AnimationController(
-      duration: const Duration(milliseconds: 2000),
-      vsync: this,
-    )..repeat();
-  }
-
-  Future<void> _loadData() async {
-    // Fetch all data in parallel
-    final results = await Future.wait([
-      ApiService.getCurrentUser(),
-      ApiService.getCart(),
-      ApiService.getFeaturedStores(),
-      ApiService.getCategories(),
-      ApiService.getCustomerDashboard(),
-      ApiService.getStores(),
-    ]);
-
-    final userResult = results[0];
-    final cartResult = results[1];
-    final storesResult = results[2];
-    final catResult = results[3];
-    final statsResult = results[4];
-    final allStoresResult = results[5];
-
-    if (!mounted) return;
-    setState(() {
-      if (userResult['success']) {
-        _user = userResult['user'];
-      }
-      if (cartResult['success']) {
-        final cart = cartResult['cart'];
-        _cartItemCount = cart['item_count'] ?? 0;
-        _cartTotal = (cart['total'] ?? 0.0).toDouble();
-      }
-      if (storesResult['success']) {
-        _featuredStores = List<Map<String, dynamic>>.from(storesResult['stores'] ?? []);
-      }
-      if (catResult['success']) {
-        _categories = List<String>.from(catResult['categories'] ?? []);
-      }
-      if (statsResult['success']) {
-        final data = statsResult['data'];
-        _totalOrders = data['total_orders'] ?? 0;
-        _totalSpent = (data['total_spent'] ?? 0.0).toDouble();
-      }
-      if (allStoresResult['success']) {
-        _allStores = List<Map<String, dynamic>>.from(allStoresResult['stores'] ?? []);
-      }
-      _isLoading = false;
-    });
   }
 
   @override
   void dispose() {
     _pulseController.dispose();
-    _floatController.dispose();
-    _shimmerController.dispose();
     super.dispose();
   }
+
+  Future<void> _loadInitialData() async {
+    setState(() => _productsLoading = true);
+    try {
+      // Load featured products and stores in parallel
+      final results = await Future.wait([
+        ApiService.getProducts(limit: 8),
+        ApiService.getStores(),
+      ]);
+
+      final productsResult = results[0];
+      final storesResult = results[1];
+
+      if (mounted) {
+        setState(() {
+          if (productsResult['success']) {
+            _featuredProducts = List<Map<String, dynamic>>.from(
+              (productsResult['products'] as List?)?.map((p) => Map<String, dynamic>.from(p)) ?? [],
+            );
+          }
+          if (storesResult['success']) {
+            _availableStores = storesResult['stores'] ?? [];
+          }
+          _isLoading = false;
+          _productsLoading = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _productsLoading = false;
+        });
+      }
+    }
+  }
+
+  void _handleScanTap() {
+    if (_isCheckedIn) {
+      Navigator.push(context, MaterialPageRoute(builder: (_) => const ScanProductScreen()));
+    } else {
+      _showStoreSelector();
+    }
+  }
+
+  void _showStoreSelector() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.sheet)),
+      ),
+      builder: (context) => Container(
+        padding: Spacing.cardPadding,
+        height: 400,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Available Stores', style: AppTextStyles.heading),
+            const SizedBox(height: Spacing.md),
+            Expanded(
+              child: _availableStores.isEmpty
+                  ? Center(
+                      child: Text('No stores available', style: AppTextStyles.body),
+                    )
+                  : ListView.separated(
+                      itemCount: _availableStores.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: Spacing.sm),
+                      itemBuilder: (context, index) {
+                        final store = _availableStores[index];
+                        final storeName = store['store_name'] ?? store['name'] ?? 'Store';
+                        final storeAddress = store['address'] ?? store['city'] ?? '';
+                        return ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: Container(
+                            width: ComponentSize.avatarMedium,
+                            height: ComponentSize.avatarMedium,
+                            decoration: BoxDecoration(
+                              color: AppColors.surfaceAlt,
+                              borderRadius: Radii.buttonRadius,
+                            ),
+                            child: Icon(Icons.store_rounded, color: AppColors.textSecondary),
+                          ),
+                          title: Text(storeName, style: AppTextStyles.subheading),
+                          subtitle: Text(storeAddress, style: AppTextStyles.caption),
+                          trailing: ElevatedButton(
+                            onPressed: () {
+                              setState(() {
+                                _isCheckedIn = true;
+                                _currentStoreName = storeName;
+                              });
+                              Navigator.pop(context);
+                            },
+                            style: ElevatedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(horizontal: Spacing.md, vertical: Spacing.sm),
+                              minimumSize: Size.zero,
+                            ),
+                            child: const Text('Check In'),
+                          ),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ============================================================
+  // BUILD
+  // ============================================================
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: Stack(
-        children: [
-          // Animated gradient background
-          _buildAnimatedBackground(),
 
-          // Main content
-          SafeArea(
-            child: _isLoading 
-                ? const Center(child: CircularProgressIndicator())
-                : _buildCurrentPage(),
-          ),
-        ],
-      ),
-      bottomNavigationBar: _buildPremiumBottomNav(),
-    );
-  }
-
-  Widget _buildAnimatedBackground() {
-    return Positioned.fill(
-      child: AnimatedBuilder(
-        animation: _floatController,
-        builder: (context, child) {
-          return CustomPaint(
-            painter: _ShoppingBackgroundPainter(
-              animationValue: _floatController.value,
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _buildCurrentPage() {
-    switch (_currentNavIndex) {
-      case 0:
-        return _buildHomePage();
-      case 1:
-        return ScanProductScreen(
-          onProductScanned: (product) {
-            _loadData(); // Refresh cart
-          },
-        );
-      case 2:
-        return CartScreen(
-          onCartUpdated: () => _loadData(),
-        );
-      case 3:
-        return const OrderHistoryScreen();
-      case 4:
-        return _buildProfilePage();
-      default:
-        return _buildHomePage();
-    }
-  }
-
-  // ============================================================
-  // HOME PAGE - Main dashboard
-  // ============================================================
-  Widget _buildHomePage() {
-    return RefreshIndicator(
-      onRefresh: _loadData,
-      color: AppColors.primary,
-      child: SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      // ============================================================
+      // TOP APP BAR
+      // ============================================================
+      appBar: AppBar(
+        titleSpacing: Spacing.md,
+        automaticallyImplyLeading: false,
+        title: Row(
           children: [
-            // Header with greeting
-            _buildAnimatedHeader(),
-
-            const SizedBox(height: 28),
-
-            // Giant Scan Button (Hero)
-            _buildHeroScanButton(),
-
-            const SizedBox(height: 28),
-
-            // Cart Summary (if items in cart)
-            if (_cartItemCount > 0) ...[
-              _buildCartSummaryCard(),
-              const SizedBox(height: 28),
-            ],
-
-            // Customer Stats Cards
-            _buildCustomerStats(),
-
-            const SizedBox(height: 28),
-
-            // Featured Stores
-            if (_featuredStores.isNotEmpty) ...[
-              _buildFeaturedStores(),
-              const SizedBox(height: 28),
-            ],
-
-            // Browse by Category
-            if (_categories.isNotEmpty) ...[
-              _buildBrowseCategories(),
-              const SizedBox(height: 28),
-            ],
-
-            // Quick Actions Grid
-            _buildQuickActionsGrid(),
-
-            const SizedBox(height: 28),
-            
-            // All Stores
-            if (_allStores.isNotEmpty) ...[
-              _buildAllStoresHeader(),
-              const SizedBox(height: 16),
-              _buildAllStoresList(),
-               const SizedBox(height: 28),
-            ],
-
-            // How It Works
-            _buildHowItWorks(),
-
-            const SizedBox(height: 100),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildAnimatedHeader() {
-    final name = _user?['full_name'] ??
-        _user?['email']?.split('@')[0] ??
-        'Shopper';
-    final hour = DateTime.now().hour;
-    String greeting =
-        hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
-
-    return AnimatedBuilder(
-      animation: _floatAnimation,
-      builder: (context, child) {
-        return Transform.translate(
-          offset: Offset(0, _floatAnimation.value * 0.3),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Greeting with shimmer
-                    ShaderMask(
-                      shaderCallback: (bounds) => LinearGradient(
-                        colors: [
-                          AppColors.textSecondary,
-                          AppColors.primary,
-                          AppColors.textSecondary,
-                        ],
-                        stops: [
-                          0.0,
-                          _shimmerController.value,
-                          1.0,
-                        ],
-                      ).createShader(bounds),
-                      child: Text(
-                        '$greeting 👋',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      name,
-                      style: TextStyle(
-                        color: AppColors.textPrimary,
-                        fontSize: 26,
-                        fontWeight: FontWeight.bold,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 2),
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.storefront_rounded,
-                          size: 14,
-                          color: AppColors.primary,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          'Ready to shop',
-                          style: TextStyle(
-                            color: AppColors.primary,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              // Animated cart badge
-              _buildCartBadge(),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildCartBadge() {
-    return GestureDetector(
-      onTap: () {
-        HapticFeedback.lightImpact();
-        setState(() => _currentNavIndex = 2);
-      },
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: AppColors.glassBorder.withValues(alpha: 0.3),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.primary.withValues(alpha: 0.1),
-                  blurRadius: 20,
-                ),
-              ],
-            ),
-            child: Icon(
-              Icons.shopping_cart_rounded,
-              color: AppColors.textPrimary,
-              size: 24,
-            ),
-          ),
-          if (_cartItemCount > 0)
-            Positioned(
-              top: -6,
-              right: -6,
-              child: Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  gradient: AppColors.buttonGradient,
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.primary.withValues(alpha: 0.5),
-                      blurRadius: 8,
-                    ),
-                  ],
-                ),
-                child: Text(
-                  _cartItemCount > 9 ? '9+' : '$_cartItemCount',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildHeroScanButton() {
-    return AnimatedBuilder(
-      animation: _pulseAnimation,
-      builder: (context, child) {
-        return GestureDetector(
-          onTap: () {
-            HapticFeedback.mediumImpact();
-            setState(() => _currentNavIndex = 1);
-          },
-          child: Transform.scale(
-            scale: _pulseAnimation.value,
-            child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 32),
-              decoration: BoxDecoration(
-                gradient: AppColors.buttonGradient,
-                borderRadius: BorderRadius.circular(28),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.primary.withValues(alpha: 0.4),
-                    blurRadius: 30,
-                    offset: const Offset(0, 15),
-                    spreadRadius: 0,
-                  ),
-                  BoxShadow(
-                    color: AppColors.gradientPurple.withValues(alpha: 0.3),
-                    blurRadius: 40,
-                    offset: const Offset(-10, 10),
-                  ),
-                ],
-              ),
-              child: Column(
-                children: [
-                  // Animated icon with glow
-                  Container(
-                    width: 80,
-                    height: 80,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.2),
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.white.withValues(alpha: 0.3),
-                          blurRadius: 20,
-                        ),
-                      ],
-                    ),
-                    child: const Icon(
-                      Icons.qr_code_scanner_rounded,
-                      size: 40,
-                      color: Colors.white,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  const Text(
-                    'TAP TO SCAN',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 2,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Scan product • Add to cart • Walk out',
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.85),
-                      fontSize: 14,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildCartSummaryCard() {
-    return GestureDetector(
-      onTap: () {
-        HapticFeedback.lightImpact();
-        setState(() => _currentNavIndex = 2);
-      },
-      child: Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: AppColors.surface.withValues(alpha: 0.7),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: AppColors.success.withValues(alpha: 0.3),
-            width: 1.5,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.success.withValues(alpha: 0.1),
-              blurRadius: 20,
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
+            // Brand Logo — subtle, 36px circle
             Container(
-              width: 52,
-              height: 52,
+              width: ComponentSize.avatarSmall,
+              height: ComponentSize.avatarSmall,
               decoration: BoxDecoration(
-                color: AppColors.success.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(14),
+                color: Colors.white,
+                shape: BoxShape.circle,
+                border: Border.all(color: AppColors.border),
+                boxShadow: [
+                  BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 4),
+                ],
               ),
-              child: Icon(
-                Icons.shopping_bag_rounded,
-                color: AppColors.success,
-                size: 26,
-              ),
+              padding: const EdgeInsets.all(6),
+              child: Image.asset('assets/logo.png', fit: BoxFit.contain),
             ),
-            const SizedBox(width: 16),
+            const SizedBox(width: Spacing.sm + Spacing.xs), // 12px
+
+            // Location Selector
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Your Cart',
-                    style: TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: 16,
+                    'Delivering to',
+                    style: AppTextStyles.caption.copyWith(
+                      fontSize: 10,
+                      color: AppColors.primary,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
-                  const SizedBox(height: 3),
-                  Text(
-                    '$_cartItemCount items • ₹${_cartTotal.toStringAsFixed(0)}',
-                    style: TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 13,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Icon(
-              Icons.chevron_right_rounded,
-              color: AppColors.textSecondary,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildBrowseCategories() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Shop by Category',
-          style: TextStyle(
-             fontWeight: FontWeight.bold,
-             fontSize: 18,
-             letterSpacing: -0.5,
-          ),
-        ),
-        const SizedBox(height: 14),
-        GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 4,
-            childAspectRatio: 0.8,
-            crossAxisSpacing: 12,
-            mainAxisSpacing: 12,
-          ),
-          itemCount: _categories.length,
-          itemBuilder: (context, index) {
-            final cat = _categories[index];
-            return Column(
-              children: [
-                Expanded(
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceLight,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppColors.glassBorder.withValues(alpha: 0.3)),
-                    ),
-                    child: Center(
-                      child: Icon(Icons.category, color: AppColors.primary),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  cat,
-                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500),
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            );
-          },
-        ),
-      ],
-    );
-  }
-  Widget _buildFeaturedStores() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Padding(
-          padding: EdgeInsets.fromLTRB(20, 0, 20, 10),
-          child: Text(
-            'Featured Stores',
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              fontSize: 18,
-              letterSpacing: -0.5,
-            ),
-          ),
-        ),
-        SizedBox(
-          // Height for vertical card in horizontal list
-          height: 260, 
-          child: ListView.builder(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            scrollDirection: Axis.horizontal,
-            itemCount: _featuredStores.length,
-            itemBuilder: (context, index) {
-              return Padding(
-                padding: const EdgeInsets.only(right: 16),
-                child: SizedBox(
-                  width: 200, // Fixed width for horizontal scrolling
-                  child: StoreCardCompact(
-                    store: _featuredStores[index],
-                    onTap: () => _navigateToStore(_featuredStores[index]),
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-        const SizedBox(height: 24),
-      ],
-    );
-  }
-
-  Widget _buildAllStoresHeader() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-      child: Row(
-        children: [
-           const Text(
-            'All Stores Nearby',
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              fontSize: 18,
-              letterSpacing: -0.5,
-            ),
-          ),
-          const Spacer(),
-          // Optional filter button could go here
-        ],
-      ),
-    );
-  }
-
-  Widget _buildAllStoresList() {
-    if (_allStores.isEmpty) {
-       return Padding(
-           padding: const EdgeInsets.all(40),
-           child: Column(
-             children: [
-               Icon(Icons.store_mall_directory_outlined, size: 60, color: Colors.grey[300]),
-               const SizedBox(height: 16),
-               const Text('No stores found nearby', style: TextStyle(color: Colors.grey)),
-             ],
-           ),
-       );
-    }
-    
-    return GridView.builder(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        childAspectRatio: 0.75, // Adjust based on card height/width ratio
-        crossAxisSpacing: 16,
-        mainAxisSpacing: 16,
-      ),
-      itemCount: _allStores.length,
-      itemBuilder: (context, index) {
-        return StoreCardCompact(
-          store: _allStores[index],
-          onTap: () => _navigateToStore(_allStores[index]),
-        );
-      },
-    );
-  }
-
-  void _navigateToStore(Map<String, dynamic> store) async {
-    final cartUpdated = await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => StoreDetailsScreen(store: store)),
-    );
-    if (cartUpdated == true) _loadData();
-  }
-
-  Widget _buildProfilePage() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          CircleAvatar(
-            radius: 50,
-            backgroundColor: AppColors.surfaceLight,
-            child: Icon(Icons.person, size: 50, color: AppColors.textSecondary),
-          ),
-          const SizedBox(height: 20),
-          Text(
-            _user?['full_name'] ?? 'User',
-            style: TextStyle(
-              color: AppColors.textPrimary,
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          Text(
-            _user?['email'] ?? '',
-            style: TextStyle(color: AppColors.textSecondary),
-          ),
-          const SizedBox(height: 40),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 40),
-            child: ElevatedButton(
-              onPressed: () {
-                 if (_user != null) {
-                   Navigator.push(
-                    context, 
-                    MaterialPageRoute(builder: (_) => EditProfileScreen(user: _user))
-                   ).then((_) => _loadData());
-                 }
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.surface,
-                foregroundColor: AppColors.textPrimary,
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              ),
-              child: const Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.edit),
-                  SizedBox(width: 8),
-                  Text('Edit Profile'),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 40),
-            child: ElevatedButton(
-              onPressed: () async {
-                 await ApiService.logout();
-                 if (mounted) {
-                   Navigator.of(context).pushNamedAndRemoveUntil('/login', (route) => false);
-                 }
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.error.withValues(alpha: 0.1),
-                foregroundColor: AppColors.error,
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                 elevation: 0,
-              ),
-              child: const Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.logout),
-                  SizedBox(width: 8),
-                  Text('Logout'),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ============================================================
-  // PREMIUM BOTTOM NAVIGATION
-  // ============================================================
-  Widget _buildPremiumBottomNav() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        border: Border(
-          top: BorderSide(
-            color: AppColors.glassBorder.withValues(alpha: 0.2),
-          ),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.2),
-            blurRadius: 20,
-            offset: const Offset(0, -5),
-          ),
-        ],
-      ),
-      child: SafeArea(
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: [
-            _buildNavItem(0, Icons.home_rounded, 'Home'),
-            _buildNavItem(1, Icons.qr_code_scanner_rounded, 'Scan'),
-            _buildNavItem(2, Icons.shopping_cart_rounded, 'Cart',
-                badge: _cartItemCount),
-            _buildNavItem(3, Icons.receipt_long_rounded, 'Orders'),
-            _buildNavItem(4, Icons.person_rounded, 'Profile'),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildNavItem(int index, IconData icon, String label, {int badge = 0}) {
-    final isActive = _currentNavIndex == index;
-
-    return GestureDetector(
-      onTap: () {
-        HapticFeedback.lightImpact();
-        setState(() => _currentNavIndex = index);
-      },
-      behavior: HitTestBehavior.opaque,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: isActive ? AppColors.primary.withValues(alpha: 0.15) : Colors.transparent,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Icon(
-                  icon,
-                  color: isActive ? AppColors.primary : AppColors.textSecondary,
-                  size: 24,
-                ),
-                if (badge > 0)
-                  Positioned(
-                    top: -4,
-                    right: -8,
-                    child: Container(
-                      padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(
-                        color: AppColors.error,
-                        shape: BoxShape.circle,
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          _isCheckedIn ? _currentStoreName! : 'Select Location',
+                          style: AppTextStyles.subheading.copyWith(fontSize: 14),
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
-                      child: Text(
-                        badge > 9 ? '9+' : '$badge',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 9,
-                          fontWeight: FontWeight.bold,
+                      Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.textSecondary, size: 18),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          IconButton(
+            onPressed: () {
+              Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen()));
+            },
+            icon: CircleAvatar(
+              backgroundColor: AppColors.surfaceAlt,
+              child: Icon(Icons.person_outline_rounded, color: AppColors.textPrimary, size: ComponentSize.iconMedium),
+            ),
+          ),
+          const SizedBox(width: Spacing.sm),
+        ],
+      ),
+
+      // ============================================================
+      // BODY CONTENT
+      // ============================================================
+      body: _isLoading
+          ? Center(child: CircularProgressIndicator(color: AppColors.primary))
+          : SingleChildScrollView(
+              padding: const EdgeInsets.only(bottom: 100),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // 1. CHECK-IN PROMPT
+                  if (!_isCheckedIn) _buildCheckInCard(),
+
+                  // 2. SEARCH BAR — full width with consistent padding
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: Spacing.md, vertical: Spacing.sm),
+                    child: SizedBox(
+                      height: ComponentSize.searchBarHeight,
+                      child: TextField(
+                        decoration: InputDecoration(
+                          hintText: 'Search for milk, bread, etc.',
+                          prefixIcon: Icon(Icons.search_rounded, color: AppColors.textMuted),
+                          fillColor: AppColors.surfaceAlt,
+                          border: OutlineInputBorder(
+                            borderRadius: Radii.inputRadius,
+                            borderSide: BorderSide.none,
+                          ),
                         ),
                       ),
                     ),
                   ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              style: TextStyle(
-                color: isActive ? AppColors.primary : AppColors.textSecondary,
-                fontSize: 10,
-                fontWeight: isActive ? FontWeight.w600 : FontWeight.normal,
+
+                  // 3. PROMO BANNER
+                  _buildPromoBanner(),
+
+                  // 4. CATEGORIES
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(Spacing.md, Spacing.lg, Spacing.md, Spacing.sm),
+                    child: Text('Shop by Category', style: AppTextStyles.heading),
+                  ),
+                  SizedBox(
+                    height: 100,
+                    child: ListView.separated(
+                      padding: Spacing.pagePadding,
+                      scrollDirection: Axis.horizontal,
+                      itemCount: _categories.length,
+                      separatorBuilder: (_, __) => const SizedBox(width: Spacing.md),
+                      itemBuilder: (context, index) => _buildCategoryItem(_categories[index]),
+                    ),
+                  ),
+
+                  // 5. FEATURED PRODUCTS
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(Spacing.md, Spacing.lg, Spacing.md, Spacing.sm),
+                    child: Text('Featured Items', style: AppTextStyles.heading),
+                  ),
+                  GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    padding: Spacing.pagePadding,
+                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      childAspectRatio: ComponentSize.productCardAspectRatio,
+                      crossAxisSpacing: Spacing.md,
+                      mainAxisSpacing: Spacing.md,
+                    ),
+                    itemCount: _featuredProducts.length,
+                    itemBuilder: (context, index) => _buildProductCard(_featuredProducts[index]),
+                  ),
+                ],
               ),
             ),
-          ],
+
+      // ============================================================
+      // FLOATING SCAN BUTTON — with pulse animation
+      // ============================================================
+      floatingActionButton: AnimatedBuilder(
+        animation: _pulseAnimation,
+        builder: (context, child) {
+          return Transform.scale(
+            scale: _pulseAnimation.value,
+            child: child,
+          );
+        },
+        child: SizedBox(
+          width: ComponentSize.fabSize,
+          height: ComponentSize.fabSize,
+          child: FloatingActionButton(
+            onPressed: _handleScanTap,
+            backgroundColor: AppColors.primary,
+            elevation: 4,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(Radii.fab),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: const [
+                Icon(Icons.qr_code_scanner_rounded, size: ComponentSize.iconLarge, color: Colors.white),
+                SizedBox(height: 2),
+                Text('SCAN', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
+              ],
+            ),
+          ),
+        ),
+      ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
+
+      // ============================================================
+      // BOTTOM NAVIGATION
+      // ============================================================
+      bottomNavigationBar: BottomAppBar(
+        shape: const CircularNotchedRectangle(),
+        notchMargin: Spacing.sm,
+        color: Colors.white,
+        child: SizedBox(
+          height: ComponentSize.navBarHeight,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            children: [
+              _buildNavItem(Icons.home_filled, 'Home', 0),
+              _buildNavItem(Icons.receipt_long_rounded, 'Orders', 1),
+              const SizedBox(width: ComponentSize.avatarMedium), // Gap for FAB
+              _buildNavItem(Icons.shopping_cart_rounded, 'Cart', 2),
+              _buildNavItem(Icons.person_rounded, 'Profile', 3),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildCustomerStats() {
+  // ============================================================
+  // WIDGET HELPERS
+  // ============================================================
+
+  Widget _buildCheckInCard() {
     return Container(
-      padding: const EdgeInsets.all(20),
+      margin: Spacing.cardPadding,
+      padding: Spacing.cardPadding,
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.glassBorder.withValues(alpha: 0.2)),
+        color: AppColors.secondary.withOpacity(0.1),
+        borderRadius: Radii.cardRadius,
+        border: Border.all(color: AppColors.secondary.withOpacity(0.3)),
       ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
-          _buildMiniStat('Orders', '$_totalOrders', Icons.receipt_long),
-          Container(width: 1, height: 40, color: AppColors.glassBorder.withValues(alpha: 0.2)),
-          _buildMiniStat('Spent', '₹${_totalSpent.toInt()}', Icons.account_balance_wallet),
-          Container(width: 1, height: 40, color: AppColors.glassBorder.withValues(alpha: 0.2)),
-          _buildMiniStat('Saved', '₹${(_totalSpent * 0.1).toInt()}', Icons.savings),
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(Icons.storefront_rounded, color: AppColors.secondary, size: ComponentSize.iconMedium),
+          ),
+          const SizedBox(width: Spacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Start Shopping', style: AppTextStyles.subheading),
+                Text('Check in to see products & prices', style: AppTextStyles.caption),
+              ],
+            ),
+          ),
+          ElevatedButton(
+            onPressed: _showStoreSelector,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.secondary,
+              padding: const EdgeInsets.symmetric(horizontal: Spacing.md, vertical: Spacing.sm),
+              minimumSize: Size.zero,
+            ),
+            child: const Text('Check In'),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildMiniStat(String label, String value, IconData icon) {
+  Widget _buildPromoBanner() {
+    return Container(
+      margin: Spacing.pagePadding,
+      width: double.infinity,
+      height: 140,
+      decoration: BoxDecoration(
+        color: AppColors.primary, // Solid — no gradient
+        borderRadius: Radii.cardRadius,
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            right: -20,
+            bottom: -20,
+            child: Icon(Icons.shopping_cart_outlined, color: Colors.white.withOpacity(0.15), size: 120),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(Spacing.lg - Spacing.xs), // 20px
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: Spacing.sm, vertical: Spacing.xs),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.2),
+                    borderRadius: BorderRadius.circular(Radii.badge),
+                  ),
+                  child: const Text('New Feature', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
+                ),
+                const SizedBox(height: Spacing.sm),
+                const Text(
+                  'Scan & Go\nExperience',
+                  style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: Spacing.xs),
+                const Text(
+                  'Skip the queue entirely',
+                  style: TextStyle(color: Colors.white70, fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCategoryItem(Map<String, dynamic> category) {
     return Column(
       children: [
-        Icon(icon, size: 20, color: AppColors.primary),
-        const SizedBox(height: 8),
-        Text(value, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-        Text(label, style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+        Container(
+          width: 64,
+          height: 64,
+          decoration: BoxDecoration(
+            color: category['color'],
+            shape: BoxShape.circle,
+          ),
+          child: Icon(category['icon'], color: AppColors.textPrimary, size: ComponentSize.iconLarge),
+        ),
+        const SizedBox(height: Spacing.sm),
+        Text(category['name'], style: AppTextStyles.caption.copyWith(fontWeight: FontWeight.w600)),
       ],
     );
   }
 
-  Widget _buildQuickActionsGrid() {
-    final actions = [
-      {'icon': Icons.favorite, 'label': 'Favorites', 'color': Colors.red},
-      {'icon': Icons.history, 'label': 'Reorder', 'color': Colors.blue},
-      {'icon': Icons.support_agent, 'label': 'Support', 'color': Colors.green},
-      {'icon': Icons.card_giftcard, 'label': 'Offers', 'color': Colors.orange},
-    ];
+  Widget _buildProductCard(Map<String, dynamic> product) {
+    final hasImage = product['image_url'] != null && product['image_url'].toString().isNotEmpty;
+    final price = product['price'] is num ? '\$${product['price']}' : product['price'].toString();
 
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 4,
-        childAspectRatio: 1,
-        crossAxisSpacing: 12,
-        mainAxisSpacing: 12,
-      ),
-      itemCount: actions.length,
-      itemBuilder: (context, index) {
-        final action = actions[index];
-        return Column(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: (action['color'] as Color).withValues(alpha: 0.1),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(action['icon'] as IconData, color: action['color'] as Color, size: 20),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              action['label'] as String,
-              style: const TextStyle(fontSize: 11),
-            ),
-          ],
+    return GestureDetector(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => ProductDetailsScreen(product: product)),
         );
       },
-    );
-  }
-
-  Widget _buildHowItWorks() {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceLight,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('How it Works', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-          const SizedBox(height: 16),
-          _buildStep(1, 'Scan QR Code on product'),
-          _buildStep(2, 'Add to cart & pay in app'),
-          _buildStep(3, 'Show exit code & leave'),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildStep(int number, String text) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Row(
-        children: [
-          Container(
-            width: 24,
-            height: 24,
-            decoration: BoxDecoration(
-              color: AppColors.primary,
-              shape: BoxShape.circle,
-            ),
-            child: Center(
-              child: Text(
-                '$number',
-                style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 12),
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: Radii.cardRadius,
+          border: Border.all(color: AppColors.border),
+          boxShadow: AppColors.cardShadow,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Image / Placeholder
+            Expanded(
+              child: Container(
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceAlt,
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(Radii.card)),
+                  image: hasImage
+                      ? DecorationImage(
+                          image: NetworkImage(product['image_url']),
+                          fit: BoxFit.cover,
+                        )
+                      : null,
+                ),
+                child: !hasImage
+                    ? Center(
+                        child: Hero(
+                          tag: 'product_img_${product['id'] ?? product['name']}',
+                          child: Icon(Icons.image_not_supported_rounded, color: AppColors.textMuted, size: 40),
+                        ),
+                      )
+                    : null,
               ),
             ),
-          ),
-          const SizedBox(width: 12),
-          Text(text, style: TextStyle(color: AppColors.textSecondary)),
-        ],
+
+            // Info
+            Padding(
+              padding: const EdgeInsets.all(Spacing.sm + Spacing.xs), // 12px
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    product['name'],
+                    style: AppTextStyles.subheading.copyWith(fontSize: 14),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: Spacing.xs),
+                  Text('${product['stock_quantity'] ?? 0} in stock', style: AppTextStyles.caption),
+                  const SizedBox(height: Spacing.sm),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(price, style: AppTextStyles.price),
+                      // Mini Add Button
+                      Container(
+                        padding: const EdgeInsets.all(Spacing.xs),
+                        decoration: BoxDecoration(
+                          color: AppColors.surfaceAlt,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        child: Icon(Icons.add, size: Spacing.md, color: AppColors.primary),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
-}
 
-// ============================================================
-// ANIMATED BACKGROUND PAINTER
-// ============================================================
-class _ShoppingBackgroundPainter extends CustomPainter {
-  final double animationValue;
-
-  _ShoppingBackgroundPainter({required this.animationValue});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    // Dark gradient background
-    final bgPaint = Paint()
-      ..shader = const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [
-          Color(0xFF0F0F23),
-          Color(0xFF1A1A2E),
-          Color(0xFF16213E),
-        ],
-      ).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
-
-    canvas.drawRect(
-      Rect.fromLTWH(0, 0, size.width, size.height),
-      bgPaint,
-    );
-
-    // Animated floating orbs
-    final orbPaint1 = Paint()
-      ..shader = RadialGradient(
-        colors: [
-          AppColors.primary.withValues(alpha: 0.15),
-          AppColors.primary.withValues(alpha: 0.0),
-        ],
-      ).createShader(
-        Rect.fromCircle(
-          center: Offset(
-            size.width * 0.8 + (animationValue * 30),
-            size.height * 0.2 + (animationValue * 20),
+  Widget _buildNavItem(IconData icon, String label, int index) {
+    final isSelected = _currentNavIndex == index;
+    return InkWell(
+      onTap: () {
+        setState(() => _currentNavIndex = index);
+        switch (index) {
+          case 1: // Orders
+            Navigator.push(context, MaterialPageRoute(builder: (_) => const OrdersScreen()));
+            break;
+          case 2: // Cart
+            Navigator.push(context, MaterialPageRoute(builder: (_) => const CartScreen()));
+            break;
+          case 3: // Profile
+            Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen()));
+            break;
+        }
+      },
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            icon,
+            color: isSelected ? AppColors.primary : AppColors.textMuted,
+            size: ComponentSize.iconMedium,
           ),
-          radius: 150,
-        ),
-      );
-
-    canvas.drawCircle(
-      Offset(
-        size.width * 0.8 + (animationValue * 30),
-        size.height * 0.2 + (animationValue * 20),
-      ),
-      150,
-      orbPaint1,
-    );
-
-    final orbPaint2 = Paint()
-      ..shader = RadialGradient(
-        colors: [
-          AppColors.gradientPurple.withValues(alpha: 0.1),
-          AppColors.gradientPurple.withValues(alpha: 0.0),
-        ],
-      ).createShader(
-        Rect.fromCircle(
-          center: Offset(
-            size.width * 0.2 - (animationValue * 20),
-            size.height * 0.7 - (animationValue * 15),
+          const SizedBox(height: Spacing.xs),
+          Text(
+            label,
+            style: TextStyle(
+              color: isSelected ? AppColors.primary : AppColors.textMuted,
+              fontSize: 10,
+              fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+            ),
           ),
-          radius: 120,
-        ),
-      );
-
-    canvas.drawCircle(
-      Offset(
-        size.width * 0.2 - (animationValue * 20),
-        size.height * 0.7 - (animationValue * 15),
+        ],
       ),
-      120,
-      orbPaint2,
     );
-  }
-
-  @override
-  bool shouldRepaint(covariant _ShoppingBackgroundPainter oldDelegate) {
-    return oldDelegate.animationValue != animationValue;
   }
 }

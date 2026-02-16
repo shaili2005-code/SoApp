@@ -1,35 +1,37 @@
 // ============================================================
-// animated_button.dart - Premium Gradient Button
+// animated_button.dart - Standardized Primary Button
 // ============================================================
-// Dynamic button with:
-// - Gradient background
-// - Glow effect
+// Clean, solid-color button with:
+// - Solid AppColors.primary background (no gradient)
 // - Scale animation on tap
-// - Loading state with shimmer
+// - Loading state with dots
+// - Standardized 48px height
 // ============================================================
 
 import 'package:flutter/material.dart';
 import 'package:soapp/utils/theme.dart';
+import 'package:soapp/utils/design_tokens.dart';
 
-/// AnimatedButton - Premium button with gradient and animations
+/// AnimatedButton - Primary CTA button with tap scale animation
 class AnimatedButton extends StatefulWidget {
   final String text;
   final VoidCallback? onPressed;
   final bool isLoading;
   final double? width;
   final double height;
-  final Gradient? gradient;
   final IconData? icon;
-  
+  // Kept for backward compat but ignored — always solid primary
+  final Gradient? gradient;
+
   const AnimatedButton({
     super.key,
     required this.text,
     this.onPressed,
     this.isLoading = false,
     this.width,
-    this.height = 56,
-    this.gradient,
+    this.height = ComponentSize.buttonHeight,
     this.icon,
+    this.gradient,
   });
 
   @override
@@ -84,7 +86,7 @@ class _AnimatedButtonState extends State<AnimatedButton>
   @override
   Widget build(BuildContext context) {
     final enabled = widget.onPressed != null && !widget.isLoading;
-    
+
     return GestureDetector(
       onTapDown: _onTapDown,
       onTapUp: _onTapUp,
@@ -103,27 +105,12 @@ class _AnimatedButtonState extends State<AnimatedButton>
           width: widget.width ?? double.infinity,
           height: widget.height,
           decoration: BoxDecoration(
-            gradient: enabled
-                ? (widget.gradient ?? AppColors.buttonGradient)
-                : LinearGradient(
-                    colors: [
-                      Colors.grey.shade700,
-                      Colors.grey.shade600,
-                    ],
-                  ),
-            borderRadius: BorderRadius.circular(16),
+            color: enabled ? AppColors.primary : Colors.grey.shade400,
+            borderRadius: Radii.buttonRadius,
             boxShadow: enabled && !widget.isLoading
                 ? [
-                    // Glow effect
                     BoxShadow(
-                      color: AppColors.primary.withValues(alpha: _isPressed ? 0.5 : 0.35),
-                      blurRadius: _isPressed ? 24 : 18,
-                      spreadRadius: 0,
-                      offset: const Offset(0, 6),
-                    ),
-                    // Base shadow
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.3),
+                      color: AppColors.primary.withValues(alpha: 0.25),
                       blurRadius: 12,
                       offset: const Offset(0, 4),
                     ),
@@ -140,9 +127,9 @@ class _AnimatedButtonState extends State<AnimatedButton>
                         Icon(
                           widget.icon,
                           color: Colors.white,
-                          size: 20,
+                          size: ComponentSize.iconSmall,
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: Spacing.sm),
                       ],
                       Text(
                         widget.text,
@@ -157,7 +144,7 @@ class _AnimatedButtonState extends State<AnimatedButton>
   }
 }
 
-/// Loading indicator with pulse animation
+/// Loading indicator with dot animation
 class _LoadingIndicator extends StatefulWidget {
   @override
   State<_LoadingIndicator> createState() => _LoadingIndicatorState();
@@ -193,9 +180,9 @@ class _LoadingIndicatorState extends State<_LoadingIndicator>
             final delay = index * 0.2;
             final value = ((_controller.value - delay) % 1.0).clamp(0.0, 1.0);
             final scale = 0.5 + (0.5 * (1 - (2 * value - 1).abs()));
-            
+
             return Container(
-              margin: const EdgeInsets.symmetric(horizontal: 4),
+              margin: const EdgeInsets.symmetric(horizontal: Spacing.xs),
               child: Transform.scale(
                 scale: scale,
                 child: Container(
@@ -220,7 +207,7 @@ class SecondaryButton extends StatefulWidget {
   final String text;
   final VoidCallback? onPressed;
   final IconData? icon;
-  
+
   const SecondaryButton({
     super.key,
     required this.text,
@@ -244,12 +231,12 @@ class _SecondaryButtonState extends State<SecondaryButton> {
         onTap: widget.onPressed,
         child: AnimatedContainer(
           duration: AppAnimations.fast,
-          height: 56,
+          height: ComponentSize.buttonHeight,
           decoration: BoxDecoration(
-            color: _isHovered 
-                ? AppColors.primary.withValues(alpha: 0.1) 
+            color: _isHovered
+                ? AppColors.primary.withValues(alpha: 0.1)
                 : Colors.transparent,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: Radii.buttonRadius,
             border: Border.all(
               color: AppColors.primary.withValues(alpha: _isHovered ? 1 : 0.5),
               width: 2,
@@ -263,9 +250,9 @@ class _SecondaryButtonState extends State<SecondaryButton> {
                   Icon(
                     widget.icon,
                     color: AppColors.primary,
-                    size: 20,
+                    size: ComponentSize.iconSmall,
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: Spacing.sm),
                 ],
                 Text(
                   widget.text,

@@ -1,11 +1,9 @@
 // ============================================================
 // glassmorphic_card.dart - Frosted Glass Container
 // ============================================================
-// Beautiful glassmorphism effect with:
-// - Backdrop blur (frosted glass)
-// - Semi-transparent background
-// - Subtle border glow
-// - Soft shadows
+// Updated for Light Retail Theme
+// - Uses high alpha white for "frosted" look on light bg
+// - Subtle grey borders for definition
 // ============================================================
 
 import 'dart:ui';
@@ -31,7 +29,7 @@ class GlassmorphicCard extends StatelessWidget {
     this.height,
     this.padding = const EdgeInsets.all(28),
     this.borderRadius = 28,
-    this.blur = 20,
+    this.blur = 15, // Slightly reduced blur for cleaner look
     this.backgroundColor,
     this.borderColor,
     this.showGlow = true,
@@ -45,19 +43,19 @@ class GlassmorphicCard extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(borderRadius),
         boxShadow: showGlow ? [
-          // Outer glow
+          // Main soft shadow
           BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.08),
-            blurRadius: 40,
-            spreadRadius: 0,
-            offset: const Offset(0, 8),
-          ),
-          // Main shadow
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.3),
+            color: Colors.black.withOpacity(0.08), // Light shadow for depth
             blurRadius: 30,
-            spreadRadius: -5,
-            offset: const Offset(0, 15),
+            spreadRadius: 0,
+            offset: const Offset(0, 10),
+          ),
+          // Subtle rim shadow
+          BoxShadow(
+            color: AppColors.primary.withOpacity(0.05),
+            blurRadius: 10,
+            spreadRadius: -2,
+            offset: const Offset(0, 4),
           ),
         ] : null,
       ),
@@ -68,18 +66,19 @@ class GlassmorphicCard extends StatelessWidget {
           child: Container(
             padding: padding,
             decoration: BoxDecoration(
-              color: backgroundColor ?? AppColors.glassBackground,
+              // White with high alpha for legibility on light bg
+              color: backgroundColor ?? Colors.white.withOpacity(0.7),
               borderRadius: BorderRadius.circular(borderRadius),
               border: Border.all(
-                color: borderColor ?? AppColors.glassBorder,
+                color: borderColor ?? Colors.white.withOpacity(0.5),
                 width: 1.5,
               ),
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [
-                  Colors.white.withValues(alpha: 0.08),
-                  Colors.white.withValues(alpha: 0.02),
+                  Colors.white.withOpacity(0.8),
+                  Colors.white.withOpacity(0.5),
                 ],
               ),
             ),
@@ -119,19 +118,25 @@ class GlassmorphicContainer extends StatelessWidget {
       curve: AppAnimations.defaultCurve,
       padding: padding,
       decoration: BoxDecoration(
-        color: backgroundColor ?? AppColors.surfaceLight.withValues(alpha: 0.6),
+        color: backgroundColor ?? Colors.white.withOpacity(0.9), // Almost solid white
         borderRadius: BorderRadius.circular(borderRadius),
         border: Border.all(
-          color: hasFocus ? focus : AppColors.inputBorder,
+          color: hasFocus ? focus : AppColors.border,
           width: hasFocus ? 2 : 1,
         ),
         boxShadow: hasFocus ? [
           BoxShadow(
-            color: focus.withValues(alpha: 0.25),
-            blurRadius: 16,
+            color: focus.withOpacity(0.15),
+            blurRadius: 12,
             spreadRadius: 0,
           ),
-        ] : null,
+        ] : [
+          BoxShadow(
+             color: Colors.black.withOpacity(0.03),
+             blurRadius: 4,
+             offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: child,
     );

@@ -975,6 +975,50 @@ class ApiService {
       return {'success': false, 'message': 'Connection error'};
     }
   }
+  
+  // Wrapper for AddEditProductSheet compatibility
+  static Future<Map<String, dynamic>> createProduct({
+    required String name,
+    required double price,
+    required int stockQuantity,
+    required String sku,
+    String? category,
+    String? description,
+    String? barcode,
+    String? nfcTagId,
+  }) async {
+    return createStoreProduct({
+      'name': name,
+      'price': price,
+      'stock_quantity': stockQuantity,
+      'sku': sku,
+      'category': category,
+      'description': description,
+      'barcode': barcode,
+      'nfc_tag_id': nfcTagId,
+    });
+  }
+
+  // Wrapper for AddEditProductSheet compatibility
+  static Future<Map<String, dynamic>> updateProduct({
+    required dynamic productId,
+    String? name,
+    double? price,
+    int? stockQuantity,
+    String? sku,
+    String? category,
+    String? description,
+  }) async {
+    final data = <String, dynamic>{};
+    if (name != null) data['name'] = name;
+    if (price != null) data['price'] = price;
+    if (stockQuantity != null) data['stock_quantity'] = stockQuantity;
+    if (sku != null) data['sku'] = sku;
+    if (category != null) data['category'] = category;
+    if (description != null) data['description'] = description;
+    
+    return updateStoreProduct(productId.toString(), data);
+  }
 
 
 
@@ -1403,3 +1447,4 @@ class ApiService {
     }
   }
 }
+

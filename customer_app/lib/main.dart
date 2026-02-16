@@ -12,8 +12,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:soapp/features/customer/auth/landing_page.dart';
+import 'package:soapp/features/customer/auth/login_screen.dart';
 import 'package:soapp/features/customer/shop/shopping_home_screen.dart';
 import 'package:soapp/features/customer/auth/onboarding_screen.dart';
+import 'package:soapp/features/store/dashboard/store_dashboard_screen.dart';
 import 'package:soapp/services/auth_storage.dart';
 import 'package:soapp/services/api_service.dart';
 import 'package:soapp/utils/theme.dart';
@@ -27,9 +29,9 @@ void main() async {
   // Set system UI for premium look
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
-    statusBarIconBrightness: Brightness.light,
+    statusBarIconBrightness: Brightness.dark,
     systemNavigationBarColor: AppColors.background,
-    systemNavigationBarIconBrightness: Brightness.light,
+    systemNavigationBarIconBrightness: Brightness.dark,
   ));
   
   // Lock to portrait for mobile-first experience
@@ -42,7 +44,7 @@ void main() async {
 }
 
 // ============================================================
-// SOAPP - Root widget with premium theme
+// ROOT WIDGET
 // ============================================================
 class SoApp extends StatelessWidget {
   const SoApp({super.key});
@@ -51,20 +53,15 @@ class SoApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'SoApp',
-      
-      // Premium dark theme
-      theme: AppTheme.darkTheme,
-      
       debugShowCheckedModeBanner: false,
-      
-      // Smart auth wrapper - routes based on user role
+      theme: AppTheme.lightTheme,
       home: const AuthWrapper(),
     );
   }
 }
 
 // ============================================================
-// AUTH WRAPPER - Smart navigation based on user state
+// AUTH WRAPPER - Decides which screen to show
 // ============================================================
 class AuthWrapper extends StatefulWidget {
   const AuthWrapper({super.key});
@@ -77,69 +74,22 @@ class _AuthWrapperState extends State<AuthWrapper> with SingleTickerProviderStat
   bool _isLoading = true;
   bool _isLoggedIn = false;
   bool _hasCompletedOnboarding = false;
-  
   String _userRole = 'customer';
-  
-  // Animation
+
   late AnimationController _pulseController;
   late Animation<double> _pulseAnimation;
 
   @override
   void initState() {
     super.initState();
-    _setupAnimation();
-    _checkAppState();
-  }
-
-  void _setupAnimation() {
     _pulseController = AnimationController(
-      duration: const Duration(milliseconds: 1500),
+      duration: const Duration(milliseconds: 1200),
       vsync: this,
     )..repeat(reverse: true);
-
-    _pulseAnimation = Tween<double>(begin: 0.9, end: 1.1).animate(
+    _pulseAnimation = Tween<double>(begin: 0.6, end: 1.0).animate(
       CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
     );
-  }
-
-  Future<void> _checkAppState() async {
-    final prefs = await SharedPreferences.getInstance();
-    
-    // Check onboarding status
-    _hasCompletedOnboarding = prefs.getBool('onboarding_completed') ?? false;
-    
-    // Check auth token
-    final token = await AuthStorage.getToken();
-    
-    if (token != null) {
-      // Verify token is still valid
-      final result = await ApiService.getCurrentUser();
-      
-      if (result['success']) {
-        final userData = result['user'] as Map<String, dynamic>?;
-        final role = userData?['role'] ?? 'customer';
-        
-        // STRICT ROLE CHECK: Only customers allowed in mobile app
-        if (role == 'customer') {
-           setState(() {
-            _isLoggedIn = true;
-            _userRole = role;
-            _isLoading = false;
-          });
-          return;
-        } else {
-           // Invalid role for mobile app
-           await AuthStorage.clearSession();
-           debugPrint("Access Denied: Role $role is not allowed in Customer App");
-        }
-      }
-    }
-    
-    // No valid token or invalid role
-    setState(() {
-      _isLoggedIn = false;
-      _isLoading = false;
-    });
+    _checkAppState();
   }
 
   @override
@@ -148,50 +98,81 @@ class _AuthWrapperState extends State<AuthWrapper> with SingleTickerProviderStat
     super.dispose();
   }
 
+  Future<void> _checkAppState() async {
+    await Future.delayed(const Duration(seconds: 2));
+    
+    final prefs = await SharedPreferences.getInstance();
+    _hasCompletedOnboarding = prefs.getBool('onboarding_completed') ?? false;
+    
+    final token = await AuthStorage.getToken();
+    
+    if (token != null) {
+      final result = await ApiService.getCurrentUser();
+      
+      if (result['success']) {
+        final userData = result['user'] as Map<String, dynamic>?;
+        final role = userData?['role'] ?? 'customer';
+        
+        // Allow both customer and store roles
+        if (role == 'customer' || role == 'store') {
+           setState(() {
+            _isLoggedIn = true;
+            _userRole = role;
+            _isLoading = false;
+          });
+          return;
+        } else {
+           await AuthStorage.clearSession();
+           debugPrint("Access Denied: Role $role is not allowed in Mobile App");
+        }
+      }
+    }
+    
+    if (mounted) {
+      setState(() {
+        _isLoggedIn = false;
+        _isLoading = false;
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    // Premium loading screen
     if (_isLoading) {
       return Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: Colors.white,
         body: Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              // Animated logo with gold glow
               AnimatedBuilder(
-                animation: _pulseAnimation,
+                animation: _pulseController,
                 builder: (context, child) {
-                  return Transform.scale(
-                    scale: _pulseAnimation.value,
-                    child: Container(
-                      width: 100,
-                      height: 100,
-                      decoration: BoxDecoration(
-                        gradient: AppColors.primaryGradient,
-                        borderRadius: BorderRadius.circular(26),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColors.gold.withValues(alpha: 0.4),
-                            blurRadius: 40,
-                            spreadRadius: 5,
+                  return FadeTransition(
+                    opacity: _pulseAnimation, 
+                    child: Transform.scale(
+                      scale: _pulseAnimation.value,
+                      child: Hero(
+                        tag: 'app_logo',
+                        child: Container(
+                          width: 140,
+                          height: 140,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Colors.white,
+                            boxShadow: [
+                              BoxShadow(
+                                color: AppColors.primary.withValues(alpha: 0.1),
+                                blurRadius: 30,
+                                spreadRadius: 0,
+                                offset: const Offset(0, 10),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(26),
-                        child: Image.asset(
-                          'assets/logo.png',
-                          fit: BoxFit.contain,
-                          errorBuilder: (_, __, ___) => Center(
-                            child: Text(
-                              'S',
-                              style: TextStyle(
-                                color: Colors.black,
-                                fontSize: 44,
-                                fontWeight: FontWeight.bold,
-                                ),
-                            ),
+                          padding: const EdgeInsets.all(24),
+                          child: Image.asset(
+                            'assets/logo.png',
+                            fit: BoxFit.contain,
                           ),
                         ),
                       ),
@@ -199,37 +180,14 @@ class _AuthWrapperState extends State<AuthWrapper> with SingleTickerProviderStat
                   );
                 },
               ),
-              
               const SizedBox(height: 32),
-              
-              // Premium text
               Text(
                 'SoApp',
-                style: AppTextStyles.heading.copyWith(
-                  fontSize: 28,
-                  letterSpacing: 2,
-                ),
-              ),
-              
-              const SizedBox(height: 8),
-              
-              Text(
-                'Premium Shopping Experience',
-                style: AppTextStyles.caption.copyWith(
-                  color: AppColors.gold,
-                  letterSpacing: 1,
-                ),
-              ),
-              
-              const SizedBox(height: 40),
-              
-              // Gold loading indicator
-              SizedBox(
-                width: 28,
-                height: 28,
-                child: CircularProgressIndicator(
-                  color: AppColors.gold,
-                  strokeWidth: 3,
+                style: AppTextStyles.display.copyWith(
+                  fontSize: 32,
+                  color: AppColors.primary,
+                  letterSpacing: -0.5,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
             ],
@@ -238,25 +196,17 @@ class _AuthWrapperState extends State<AuthWrapper> with SingleTickerProviderStat
       );
     }
 
-    // Navigation logic
-    // On web/desktop: Always show landing page first
-    // Users can navigate to login/signup or see app features
-    if (kIsWeb) {
-      // Web: Always show landing page as entry point
-      return const LandingPage();
-    }
+    if (kIsWeb) return const LandingPage();
     
-    // Mobile: Use the smart auth flow
     if (_isLoggedIn) {
-       // Logged in (checked as customer above)
+       if (_userRole == 'store') {
+         return const StoreDashboardScreen();
+       }
        return const ShoppingHomeScreen();
     } else if (!_hasCompletedOnboarding) {
-      // First time user - show onboarding
       return const OnboardingScreen();
     } else {
-      // Returning user - show landing/login
-      return const LandingPage();
+      return const LoginScreen();
     }
   }
 }
-

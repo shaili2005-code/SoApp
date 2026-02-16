@@ -24,6 +24,7 @@ class CustomTextField extends StatefulWidget {
   final Widget? prefixIcon;
   final VoidCallback? onTap;
   final bool readOnly;
+  final int maxLines;
 
   const CustomTextField({
     super.key,
@@ -38,6 +39,7 @@ class CustomTextField extends StatefulWidget {
     this.prefixIcon,
     this.onTap,
     this.readOnly = false,
+    this.maxLines = 1,
   });
 
   @override
@@ -95,7 +97,7 @@ class _CustomTextFieldState extends State<CustomTextField>
         // Animated label
         AnimatedDefaultTextStyle(
           duration: AppAnimations.fast,
-          style: AppTextStyles.label.copyWith(
+          style: AppTextStyles.caption.copyWith(
             color: _isFocused ? AppColors.primary : AppColors.textSecondary,
           ),
           child: Text(widget.label),
@@ -129,6 +131,7 @@ class _CustomTextFieldState extends State<CustomTextField>
             textInputAction: widget.textInputAction,
             onTap: widget.onTap,
             readOnly: widget.readOnly || widget.isDatePicker,
+            maxLines: widget.maxLines,
             style: TextStyle(
               color: AppColors.textPrimary,
               fontSize: 15,
@@ -139,18 +142,18 @@ class _CustomTextFieldState extends State<CustomTextField>
               hintText: widget.hint,
               prefixIcon: widget.prefixIcon,
               filled: true,
-              fillColor: AppColors.surfaceLight.withValues(alpha: 0.6),
+              fillColor: AppColors.surfaceAlt.withValues(alpha: 0.6),
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 20,
                 vertical: 18,
               ),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(color: AppColors.inputBorder, width: 1),
+                borderSide: BorderSide(color: AppColors.border, width: 1),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(color: AppColors.inputBorder, width: 1),
+                borderSide: BorderSide(color: AppColors.border, width: 1),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),

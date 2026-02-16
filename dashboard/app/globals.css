@@ -1,26 +1,272 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* ============================================================
+   SoApp Cinematic Design System
+   "Deep Slate" & "Soft Neutral" Themes
+   ============================================================ */
+
+@theme {
+  /* ---- Brand & Accents (Sky & Emerald) ---- */
+  --color-brand-cyan: #0EA5E9;
+  /* Sky 500 */
+  --color-brand-cyan-glow: rgba(14, 165, 233, 0.4);
+
+  --color-brand-indigo: #10B981;
+  /* Emerald 500 */
+  --color-brand-indigo-glow: rgba(16, 185, 129, 0.4);
+
+  /* ---- Semantic Colors ---- */
+  --color-success: #10B981;
+  --color-warning: #F59E0B;
+  --color-danger: #EF4444;
+
+  /* ---- Deep Slate Theme (Dark Mode Default) ---- */
+  --color-bg-deep: #020617;
+  /* Slate 950 - Deeper, like reference */
+  --color-bg-base: #0F172A;
+  /* Slate 900 */
+  --color-bg-surface: #1E293B;
+  /* Slate 800 */
+  --color-bg-surface-hover: #334155;
+  /* Slate 700 */
+
+  --color-text-primary: #F8FAFC;
+  --color-text-secondary: #94A3B8;
+  --color-text-muted: #64748B;
+
+  --color-border-subtle: rgba(255, 255, 255, 0.08);
+  --color-border-highlight: rgba(255, 255, 255, 0.15);
+
+  /* ---- Radii ---- */
+  --radius-xl: 24px;
+  /* Large cards */
+  --radius-lg: 16px;
+  /* Standard elements */
+  --radius-md: 12px;
+  /* Buttons */
+
+  /* ---- Animation Curves ---- */
+  --ease-cinematic: cubic-bezier(0.19, 1, 0.22, 1);
+  /* "Apple-like" ease */
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+/* ─── Light Mode Overrides ─── */
+:root[data-theme="light"] {
+  --color-bg-deep: #F8FAFC;
+  /* Slate 50 - Surface Base */
+  --color-bg-base: #FFFFFF;
+  /* Pure White - Cards/Floating */
+  --color-bg-surface: #F1F5F9;
+  /* Slate 100 - Secondary Surface */
+  --color-bg-surface-hover: #E2E8F0;
+  /* Slate 200 */
+
+  --color-text-primary: #0F172A;
+  /* Slate 900 */
+  --color-text-secondary: #475569;
+  /* Slate 600 */
+  --color-text-muted: #94A3B8;
+  /* Slate 400 */
+
+  --color-border-subtle: rgba(0, 0, 0, 0.06);
+  --color-border-highlight: rgba(0, 0, 0, 0.1);
+
+  /* Brand Glows for Light Mode */
+  --color-brand-cyan-glow: rgba(14, 165, 233, 0.15);
+  --color-brand-indigo-glow: rgba(99, 102, 241, 0.1);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* ─── Cinematic Utilities ─── */
+.shadow-float {
+  box-shadow:
+    0 20px 40px -10px rgba(0, 0, 0, 0.1),
+    0 0 15px rgba(0, 0, 0, 0.05);
+}
+
+.bg-grid-subtle {
+  background-size: 40px 40px;
+  background-image:
+    linear-gradient(to right, var(--color-border-subtle) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--color-border-subtle) 1px, transparent 1px);
+}
+
+.radial-glow {
+  background: radial-gradient(circle at center, var(--color-brand-cyan-glow) 0%, transparent 70%);
+  filter: blur(60px);
+}
+
+/* ── Global Reset & Base ── */
+html {
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Hero Grid Animations */
+@keyframes scroll-up {
+  0% {
+    transform: translateY(0);
+  }
+
+  100% {
+    transform: translateY(-50%);
   }
 }
 
+@keyframes scroll-down {
+  0% {
+    transform: translateY(-50%);
+  }
+
+  100% {
+    transform: translateY(0);
+  }
+}
+
+.animate-scroll-up {
+  animation: scroll-up 20s linear infinite;
+}
+
+.animate-scroll-up-slow {
+  animation: scroll-up 30s linear infinite;
+}
+
+.animate-scroll-down {
+  animation: scroll-down 25s linear infinite;
+}
+
+.mask-gradient-b {
+  mask-image: linear-gradient(to bottom, transparent, black 10%, black 90%, transparent);
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--color-bg-deep);
+  color: var(--color-text-primary);
+  font-family: var(--font-inter, 'Inter', system-ui, -apple-system, sans-serif);
+  line-height: 1.5;
+  transition: background-color 0.5s var(--ease-cinematic), color 0.5s var(--ease-cinematic);
+  overflow-x: hidden;
+}
+
+/* ── Typography Utilities ── */
+.text-hero {
+  font-size: clamp(3.5rem, 8vw, 6rem);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  font-weight: 800;
+}
+
+.text-display {
+  font-size: clamp(2.5rem, 5vw, 4rem);
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  font-weight: 700;
+}
+
+.text-body-lg {
+  font-size: 1.125rem;
+  line-height: 1.75;
+  color: var(--color-text-secondary);
+}
+
+/* ── Cinematic Graduates ── */
+.text-gradient-cinematic {
+  background: linear-gradient(135deg, #F8FAFC 0%, #94A3B8 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+:root[data-theme="light"] .text-gradient-cinematic {
+  background: linear-gradient(135deg, #0F172A 0%, #475569 100%);
+}
+
+.text-gradient-accent {
+  background: linear-gradient(135deg, var(--color-brand-cyan) 0%, var(--color-brand-indigo) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ── Premium Motion Card ── */
+.motion-card {
+  position: relative;
+  background: var(--color-bg-surface);
+  border-radius: var(--radius-xl);
+  padding: 32px;
+  /* Increased padding */
+  overflow: hidden;
+  /* Cinematic shadow */
+  box-shadow:
+    0 0 0 1px var(--color-border-subtle),
+    0 4px 20px rgba(0, 0, 0, 0.2);
+  transition: transform 0.4s var(--ease-cinematic), box-shadow 0.4s var(--ease-cinematic);
+}
+
+:root[data-theme="light"] .motion-card {
+  box-shadow:
+    0 0 0 1px var(--color-border-subtle),
+    0 8px 30px rgba(0, 0, 0, 0.04);
+}
+
+.motion-card:hover {
+  transform: translateY(-8px) scale(1.005);
+  box-shadow:
+    0 0 0 1px var(--color-border-highlight),
+    0 30px 60px rgba(0, 0, 0, 0.3);
+  /* Deep shadow */
+}
+
+:root[data-theme="light"] .motion-card:hover {
+  box-shadow:
+    0 0 0 1px var(--color-border-highlight),
+    0 20px 40px rgba(0, 0, 0, 0.08);
+}
+
+/* ── Ambient Glow (Lighting) ── */
+.glow-effect {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% -20%, var(--color-brand-indigo-glow), transparent 70%);
+  opacity: 0.15;
+  transition: opacity 0.5s ease;
+}
+
+.motion-card:hover .glow-effect {
+  opacity: 0.3;
+}
+
+/* ── Hero Radial Glow ── */
+.bg-hero-radial {
+  background: radial-gradient(circle at 50% 0%, rgba(14, 165, 233, 0.15), transparent 70%);
+}
+
+:root[data-theme="light"] .bg-hero-radial {
+  background: radial-gradient(circle at 50% 0%, rgba(14, 165, 233, 0.08), transparent 70%);
+}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-bg-deep);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-bg-surface-hover);
+  border-radius: 4px;
+  border: 2px solid var(--color-bg-deep);
+}
+
+/* ── Selection ── */
+::selection {
+  background: rgba(56, 189, 248, 0.2);
+  /* Brand Cyan */
+  color: inherit;
 }

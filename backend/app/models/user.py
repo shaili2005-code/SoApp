@@ -52,6 +52,7 @@ class User(Base):
     # Relationships
     nfc_tags = relationship("NFCTag", back_populates="owner", cascade="all, delete-orphan")
     profile = relationship("Profile", back_populates="user", uselist=False, cascade="all, delete-orphan")
+    tickets = relationship("SupportTicket", back_populates="user", cascade="all, delete-orphan")
     
     def __repr__(self):
         return f"<User {self.email}>"

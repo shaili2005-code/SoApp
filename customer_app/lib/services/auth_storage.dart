@@ -63,6 +63,9 @@ class AuthStorage {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_tokenKey);
   }
+
+  /// Alias for clearToken to fix compilation error
+  static Future<void> clearSession() => clearToken();
   
   // ============================================================
   // CHECK IF LOGGED IN

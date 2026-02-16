@@ -1,12 +1,5 @@
 // ============================================================
-// scan_product_screen.dart - Premium Product Scanner
-// ============================================================
-// Features:
-// - Animated pulsing scan area with glow effects
-// - Product info overlay with slide-up animation
-// - Quick add-to-cart functionality
-// - Recent scans history
-// - Mock scan mode for development
+// scan_product_screen.dart - Retail Scan & Go
 // ============================================================
 
 import 'dart:math';
@@ -30,57 +23,27 @@ class _ScanProductScreenState extends State<ScanProductScreen>
     with TickerProviderStateMixin {
   // Animation controllers
   late AnimationController _pulseController;
-  late AnimationController _scanLineController;
   late AnimationController _slideController;
   late Animation<double> _pulseAnimation;
-  late Animation<double> _scanLineAnimation;
   late Animation<Offset> _slideAnimation;
 
   // State
   bool _isScanning = false;
   bool _nfcAvailable = false;
-  bool _useSimulation = false; // True for web or devices without NFC
+  bool _useSimulation = false;
   Map<String, dynamic>? _scannedProduct;
   bool _showProductDetails = false;
   bool _addingToCart = false;
+  
+  // Cart Preview Data
+  int _cartItemCount = 0;
+  double _cartTotal = 0.0;
 
-  // Demo products for mock scanning
+  // Demo products
   final List<Map<String, dynamic>> _demoProducts = [
-    {
-      'id': 'prod_1',
-      'name': 'Organic Fresh Milk',
-      'price': 4.99,
-      'category': 'Dairy',
-      'image_url': null,
-    },
-    {
-      'id': 'prod_2',
-      'name': 'Artisan Sourdough Bread',
-      'price': 6.49,
-      'category': 'Bakery',
-      'image_url': null,
-    },
-    {
-      'id': 'prod_3',
-      'name': 'Premium Coffee Beans',
-      'price': 14.99,
-      'category': 'Beverages',
-      'image_url': null,
-    },
-    {
-      'id': 'prod_4',
-      'name': 'Free Range Eggs (12)',
-      'price': 5.99,
-      'category': 'Dairy',
-      'image_url': null,
-    },
-    {
-      'id': 'prod_5',
-      'name': 'Organic Avocados (3)',
-      'price': 7.49,
-      'category': 'Produce',
-      'image_url': null,
-    },
+    {'id': 'prod_1', 'name': 'Organic Fresh Milk', 'price': 4.99, 'category': 'Dairy', 'image': 'assets/product_placeholder.png'},
+    {'id': 'prod_2', 'name': 'Sourdough Bread', 'price': 6.49, 'category': 'Bakery', 'image': 'assets/product_placeholder.png'},
+    {'id': 'prod_3', 'name': 'Premium Coffee', 'price': 14.99, 'category': 'Beverages', 'image': 'assets/product_placeholder.png'},
   ];
 
   @override
@@ -88,6 +51,21 @@ class _ScanProductScreenState extends State<ScanProductScreen>
     super.initState();
     _setupAnimations();
     _checkNfcAvailability();
+    _loadCartPreview();
+    
+    // Auto-start scanning on entry
+    WidgetsBinding.instance.addPostFrameCallback((_) => _startNfcScan());
+  }
+  
+  Future<void> _loadCartPreview() async {
+    final result = await ApiService.getCart();
+    if (result['success'] && mounted) {
+      setState(() {
+        final cart = result['cart'];
+        _cartItemCount = cart['item_count'] ?? 0;
+        _cartTotal = (cart['total'] ?? 0.0).toDouble();
+      });
+    }
   }
 
   Future<void> _checkNfcAvailability() async {
@@ -104,29 +82,17 @@ class _ScanProductScreenState extends State<ScanProductScreen>
   }
 
   void _setupAnimations() {
-    // Pulse animation for scan button
     _pulseController = AnimationController(
-      duration: const Duration(milliseconds: 1500),
+      duration: const Duration(milliseconds: 1000),
       vsync: this,
     )..repeat(reverse: true);
 
-    _pulseAnimation = Tween<double>(begin: 1.0, end: 1.15).animate(
+    _pulseAnimation = Tween<double>(begin: 1.0, end: 1.05).animate(
       CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
     );
 
-    // Scan line animation
-    _scanLineController = AnimationController(
-      duration: const Duration(milliseconds: 2000),
-      vsync: this,
-    );
-
-    _scanLineAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: _scanLineController, curve: Curves.easeInOut),
-    );
-
-    // Slide up animation for product details
     _slideController = AnimationController(
-      duration: const Duration(milliseconds: 400),
+      duration: const Duration(milliseconds: 300),
       vsync: this,
     );
 
@@ -134,14 +100,13 @@ class _ScanProductScreenState extends State<ScanProductScreen>
       begin: const Offset(0, 1),
       end: Offset.zero,
     ).animate(
-      CurvedAnimation(parent: _slideController, curve: Curves.easeOutCubic),
+      CurvedAnimation(parent: _slideController, curve: Curves.easeOutQuad),
     );
   }
 
   @override
   void dispose() {
     _pulseController.dispose();
-    _scanLineController.dispose();
     _slideController.dispose();
     super.dispose();
   }
@@ -149,44 +114,30 @@ class _ScanProductScreenState extends State<ScanProductScreen>
   Future<void> _startNfcScan() async {
     if (_isScanning) return;
 
-    HapticFeedback.mediumImpact();
     setState(() {
       _isScanning = true;
       _showProductDetails = false;
     });
 
-    _scanLineController.repeat();
-
-    // If using simulation (web or no NFC), use mock scan
     if (_useSimulation) {
       await _simulateScan();
       return;
     }
 
-    // Start real NFC session
     await NfcService.startSession(
       onTagRead: (tagId) async {
-        _scanLineController.stop();
-        _scanLineController.reset();
-        HapticFeedback.heavyImpact();
-        
-        // Look up product by NFC tag ID from backend
+        HapticFeedback.mediumImpact();
         await _lookupProductByTag(tagId);
       },
       onError: (error) {
-        _scanLineController.stop();
-        _scanLineController.reset();
         setState(() => _isScanning = false);
-        
         _showError(error);
       },
     );
   }
 
   Future<void> _lookupProductByTag(String tagId) async {
-    // Call backend to find product linked to this NFC tag
     final result = await ApiService.scanProduct(tagId: tagId);
-    
     await NfcService.stopSession();
     
     if (result['success'] && result['product'] != null) {
@@ -198,7 +149,9 @@ class _ScanProductScreenState extends State<ScanProductScreen>
       _slideController.forward();
     } else {
       setState(() => _isScanning = false);
-      _showError(result['message'] ?? 'Product not found for this tag');
+      _showError(result['message'] ?? 'Product not found');
+      // Restart scan after delay
+      Future.delayed(const Duration(seconds: 2), _startNfcScan);
     }
   }
 
@@ -206,33 +159,20 @@ class _ScanProductScreenState extends State<ScanProductScreen>
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Row(
-          children: [
-            const Icon(Icons.error_outline, color: Colors.white),
-            const SizedBox(width: 12),
-            Expanded(child: Text(message)),
-          ],
-        ),
-        backgroundColor: Colors.red.shade700,
+        content: Text(message),
+        backgroundColor: AppColors.error,
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        margin: const EdgeInsets.all(16),
       ),
     );
   }
 
   Future<void> _simulateScan() async {
-    // Simulate scan delay
-    await Future.delayed(const Duration(milliseconds: 1500));
-
-    // Pick a random demo product
+    // Simulate finding a tag after 2 seconds
+    await Future.delayed(const Duration(seconds: 2));
     final random = Random();
     final product = _demoProducts[random.nextInt(_demoProducts.length)];
 
-    _scanLineController.stop();
-    _scanLineController.reset();
-
-    HapticFeedback.heavyImpact();
+    HapticFeedback.mediumImpact();
 
     setState(() {
       _isScanning = false;
@@ -246,231 +186,133 @@ class _ScanProductScreenState extends State<ScanProductScreen>
   Future<void> _addToCart() async {
     if (_scannedProduct == null || _addingToCart) return;
 
-    HapticFeedback.mediumImpact();
+    HapticFeedback.selectionClick();
     setState(() => _addingToCart = true);
 
-    // Simulate API call
-    await Future.delayed(const Duration(milliseconds: 800));
-
-    await ApiService.addToCart(
-      productId: _scannedProduct!['id'],
-    );
-
-    setState(() => _addingToCart = false);
+    await Future.delayed(const Duration(milliseconds: 600)); // Mock delay
+    await ApiService.addToCart(productId: _scannedProduct!['id']);
 
     if (mounted) {
-      // Show success feedback
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Row(
-            children: [
-              Icon(Icons.check_circle, color: Colors.white),
-              const SizedBox(width: 12),
-              Text('${_scannedProduct!['name']} added to cart!'),
-            ],
-          ),
-          backgroundColor: AppColors.success,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          margin: const EdgeInsets.all(16),
-        ),
-      );
+      setState(() {
+        _addingToCart = false;
+        _cartItemCount++; // Optimistic update
+        _cartTotal += (_scannedProduct!['price'] as num).toDouble();
+      });
 
       widget.onProductScanned?.call(_scannedProduct!);
 
-      // Reset for next scan
-      await Future.delayed(const Duration(milliseconds: 500));
       _slideController.reverse();
       setState(() {
         _showProductDetails = false;
         _scannedProduct = null;
       });
+      
+      // Auto-restart scan
+      Future.delayed(const Duration(milliseconds: 500), _startNfcScan);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      children: [
-        // Main scan interface
-        Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            children: [
-              // Header
-              _buildHeader(),
-
-              const Spacer(),
-
-              // Scan area
-              _buildScanArea(),
-
-              const Spacer(),
-
-              // Instructions
-              _buildInstructions(),
-
-              const SizedBox(height: 20),
-            ],
+    return Scaffold(
+      backgroundColor: Colors.black, // Camera background
+      body: Stack(
+        children: [
+          // 1. Camera View Information (Simulated)
+          Center(
+             child: Column(
+               mainAxisAlignment: MainAxisAlignment.center,
+               children: [
+                 Icon(Icons.nfc_rounded, size: 80, color: Colors.white.withOpacity(0.3)),
+                 const SizedBox(height: 16),
+                 Text(
+                   _isScanning ? 'Hold near product tag' : 'Processing...',
+                   style: const TextStyle(color: Colors.white70, fontSize: 16),
+                 ),
+               ],
+             ),
           ),
-        ),
+          
+          // 2. Scan Frame
+          Center(child: _buildScanFrame()),
 
-        // Product details overlay
-        if (_showProductDetails && _scannedProduct != null)
-          _buildProductOverlay(),
-      ],
+          // 3. Top Bar
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                   CircleAvatar(
+                     backgroundColor: Colors.black45,
+                     child: IconButton(
+                       icon: const Icon(Icons.close, color: Colors.white),
+                       onPressed: () => Navigator.pop(context),
+                     ),
+                   ),
+                   Container(
+                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                     decoration: BoxDecoration(
+                       color: Colors.black45,
+                       borderRadius: BorderRadius.circular(20),
+                     ),
+                     child: const Row(
+                       children: [
+                         Icon(Icons.flash_off_rounded, color: Colors.white, size: 16),
+                         SizedBox(width: 4),
+                         Text('Flash Off', style: TextStyle(color: Colors.white, fontSize: 12)),
+                       ],
+                     ),
+                   ),
+                ],
+              ),
+            ),
+          ),
+
+          // 4. Live Cart Widget (Bottom)
+          Positioned(
+            bottom: 40,
+            left: 20,
+            right: 20,
+            child: _buildLiveCart(),
+          ),
+
+          // 5. Product Detail Sheet
+          if (_showProductDetails)
+            _buildProductOverlay(),
+        ],
+      ),
     );
   }
 
-  Widget _buildHeader() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Scan Product',
-              style: TextStyle(
-                color: AppColors.textPrimary,
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Hold near NFC tag or barcode',
-              style: TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: 14,
-              ),
-            ),
-          ],
-        ),
-        // Manual entry option
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: AppColors.glassBorder.withValues(alpha: 0.3),
-            ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.keyboard_rounded,
-                color: AppColors.textSecondary,
-                size: 16,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                'Manual',
-                style: TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 13,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildScanArea() {
+  Widget _buildScanFrame() {
     return AnimatedBuilder(
       animation: _pulseAnimation,
       builder: (context, child) {
-        return GestureDetector(
-          onTap: _startNfcScan,
-          child: Transform.scale(
-            scale: _isScanning ? 1.0 : _pulseAnimation.value,
-            child: Container(
-              width: 260,
-              height: 260,
-              decoration: BoxDecoration(
-                color: AppColors.surface.withValues(alpha: 0.5),
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: _isScanning
-                      ? AppColors.primary
-                      : AppColors.glassBorder.withValues(alpha: 0.5),
-                  width: 3,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.primary.withValues(alpha: _isScanning ? 0.4 : 0.2),
-                    blurRadius: _isScanning ? 50 : 30,
-                    spreadRadius: _isScanning ? 10 : 0,
-                  ),
-                ],
-              ),
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  // Scanning line animation
-                  if (_isScanning)
-                    AnimatedBuilder(
-                      animation: _scanLineAnimation,
-                      builder: (context, child) {
-                        return Positioned(
-                          top: 30 + (_scanLineAnimation.value * 200),
-                          left: 30,
-                          right: 30,
-                          child: Container(
-                            height: 3,
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                colors: [
-                                  Colors.transparent,
-                                  AppColors.primary,
-                                  Colors.transparent,
-                                ],
-                              ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: AppColors.primary.withValues(alpha: 0.8),
-                                  blurRadius: 10,
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-
-                  // Center icon
-                  Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        _isScanning
-                            ? Icons.wifi_tethering_rounded
-                            : Icons.qr_code_scanner_rounded,
-                        size: 70,
-                        color:
-                            _isScanning ? AppColors.primary : AppColors.textPrimary,
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        _isScanning ? 'Scanning...' : 'Tap to Scan',
-                        style: TextStyle(
-                          color: _isScanning
-                              ? AppColors.primary
-                              : AppColors.textSecondary,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+        return Transform.scale(
+          scale: _isScanning ? _pulseAnimation.value : 1.0,
+          child: Container(
+            width: 280,
+            height: 280,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: Colors.white, width: 2),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.3),
+                  blurRadius: 20,
+                  spreadRadius: 2,
+                )
+              ],
+            ),
+            child: Stack(
+               children: [
+                 // Corner accents
+                 Positioned(top: -2, left: -2, child: _corner()),
+                 Positioned(top: -2, right: -2, child: RotatedBox(quarterTurns: 1, child: _corner())),
+                 Positioned(bottom: -2, left: -2, child: RotatedBox(quarterTurns: 3, child: _corner())),
+                 Positioned(bottom: -2, right: -2, child: RotatedBox(quarterTurns: 2, child: _corner())),
+               ],
             ),
           ),
         );
@@ -478,55 +320,53 @@ class _ScanProductScreenState extends State<ScanProductScreen>
     );
   }
 
-  Widget _buildInstructions() {
+  Widget _corner() {
+    return Container(
+      width: 30,
+      height: 30,
+      decoration: BoxDecoration(
+        border: Border(
+          top: BorderSide(color: AppColors.primary, width: 4),
+          left: BorderSide(color: AppColors.primary, width: 4),
+        ),
+        borderRadius: const BorderRadius.only(topLeft: Radius.circular(4)), // Sharp inner, rounded outer
+      ),
+    );
+  }
+  
+  Widget _buildLiveCart() {
+    if (_cartItemCount == 0) return const SizedBox.shrink();
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: AppColors.glassBorder.withValues(alpha: 0.2),
-        ),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: AppColors.cardShadow,
       ),
       child: Row(
         children: [
           Container(
-            width: 40,
-            height: 40,
+            padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(10),
+              color: AppColors.primary.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(8),
             ),
-            child: Icon(
-              Icons.nfc_rounded,
-              color: AppColors.primary,
-              size: 20,
-            ),
+            child: const Icon(Icons.shopping_bag_rounded, color: AppColors.primary),
           ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  _useSimulation ? 'Simulation Mode' : 'NFC & Barcode Ready',
-                  style: TextStyle(
-                    color: AppColors.textPrimary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                Text(
-                  _useSimulation 
-                    ? 'Tap to simulate a product scan' 
-                    : 'Hold phone near product tag',
-                  style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 12,
-                  ),
-                ),
-              ],
-            ),
+          const SizedBox(width: 12),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Cart Total', style: AppTextStyles.caption),
+              Text(
+                '₹${_cartTotal.toStringAsFixed(2)}', 
+                style: AppTextStyles.heading.copyWith(color: AppColors.primary),
+              ),
+            ],
           ),
+          const Spacer(),
+          Text('$_cartItemCount Items', style: AppTextStyles.subheading),
         ],
       ),
     );
@@ -542,175 +382,118 @@ class _ScanProductScreenState extends State<ScanProductScreen>
         child: Container(
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+            color: Colors.white,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.3),
-                blurRadius: 30,
-                offset: const Offset(0, -10),
+                color: Colors.black.withOpacity(0.2),
+                blurRadius: 20,
+                offset: const Offset(0, -5),
               ),
             ],
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Handle bar
-              Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppColors.glassBorder,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-
-              const SizedBox(height: 20),
-
-              // Product info
-              Row(
-                children: [
-                  // Product image placeholder
-                  Container(
-                    width: 80,
-                    height: 80,
+          child: SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Drag Handle
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          AppColors.primary.withValues(alpha: 0.2),
-                          AppColors.gradientPurple.withValues(alpha: 0.2),
-                        ],
-                      ),
-                      borderRadius: BorderRadius.circular(16),
+                      color: Colors.grey[300],
+                      borderRadius: BorderRadius.circular(2),
                     ),
-                    child: Icon(
-                      Icons.shopping_bag_rounded,
-                      color: AppColors.primary,
-                      size: 36,
-                    ),
-                  ),
-
-                  const SizedBox(width: 16),
-
-                  // Product details
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          _scannedProduct!['name'],
-                          style: TextStyle(
-                            color: AppColors.textPrimary,
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.primary.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            _scannedProduct!['category'] ?? 'General',
-                            style: TextStyle(
-                              color: AppColors.primary,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          '\$${_scannedProduct!['price'].toStringAsFixed(2)}',
-                          style: TextStyle(
-                            color: AppColors.success,
-                            fontSize: 22,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 24),
-
-              // Add to cart button
-              GestureDetector(
-                onTap: _addToCart,
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(vertical: 18),
-                  decoration: BoxDecoration(
-                    gradient: AppColors.buttonGradient,
-                    borderRadius: BorderRadius.circular(16),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.primary.withValues(alpha: 0.4),
-                        blurRadius: 20,
-                        offset: const Offset(0, 8),
-                      ),
-                    ],
-                  ),
-                  child: Center(
-                    child: _addingToCart
-                        ? const SizedBox(
-                            width: 24,
-                            height: 24,
-                            child: CircularProgressIndicator(
-                              color: Colors.white,
-                              strokeWidth: 2.5,
-                            ),
-                          )
-                        : Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: const [
-                              Icon(
-                                Icons.add_shopping_cart_rounded,
-                                color: Colors.white,
-                                size: 22,
-                              ),
-                              SizedBox(width: 10),
-                              Text(
-                                'Add to Cart',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ],
-                          ),
                   ),
                 ),
-              ),
-
-              const SizedBox(height: 12),
-
-              // Cancel button
-              TextButton(
-                onPressed: () {
-                  _slideController.reverse();
-                  setState(() {
-                    _showProductDetails = false;
-                    _scannedProduct = null;
-                  });
-                },
-                child: Text(
-                  'Scan Another',
-                  style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 15,
-                  ),
+                const SizedBox(height: 20),
+                
+                // Product Info
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                     Container(
+                       width: 80, 
+                       height: 80,
+                       decoration: BoxDecoration(
+                         color: AppColors.surfaceAlt,
+                         borderRadius: BorderRadius.circular(12),
+                       ),
+                       child: Icon(Icons.image_rounded, size: 32, color: AppColors.textMuted),
+                     ),
+                     const SizedBox(width: 16),
+                     Expanded(
+                       child: Column(
+                         crossAxisAlignment: CrossAxisAlignment.start,
+                         children: [
+                           Text(
+                             _scannedProduct?['name'] ?? '',
+                             style: AppTextStyles.heading,
+                             maxLines: 2,
+                           ),
+                           const SizedBox(height: 4),
+                           Text(
+                             _scannedProduct?['category'] ?? 'General',
+                             style: AppTextStyles.caption,
+                           ),
+                           const SizedBox(height: 8),
+                           Text(
+                             '₹${_scannedProduct?['price'] ?? 0.0}',
+                             style: AppTextStyles.display.copyWith(fontSize: 24, color: AppColors.primary),
+                           ),
+                         ],
+                       ),
+                     ),
+                  ],
                 ),
-              ),
-            ],
+                
+                const SizedBox(height: 24),
+                
+                // Actions
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () {
+                          _slideController.reverse();
+                          setState(() {
+                             _showProductDetails = false;
+                             _scannedProduct = null;
+                             // Restart scan
+                             _startNfcScan();
+                          });
+                        },
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          side: const BorderSide(color: AppColors.border),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                        child: Text('Cancel', style: TextStyle(color: AppColors.textPrimary)),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      flex: 2,
+                      child: ElevatedButton(
+                        onPressed: _addToCart,
+                        style: ElevatedButton.styleFrom(
+                           backgroundColor: AppColors.primary,
+                           padding: const EdgeInsets.symmetric(vertical: 16),
+                           elevation: 0,
+                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                        child: _addingToCart
+                          ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                          : const Text('Add to Cart'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),

@@ -23,102 +23,76 @@ class LoginScreen extends StatefulWidget {
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen>
-    with TickerProviderStateMixin {
-  // Form key for validation
+class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin {
   final _formKey = GlobalKey<FormState>();
-
-  // Text controllers
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-  
-  // Animation controllers
-  late AnimationController _entranceController;
-  late AnimationController _logoController;
-  late List<Animation<double>> _fieldAnimations;
-  late Animation<double> _logoAnimation;
   bool _isLoading = false;
   bool _rememberMe = false;
+
+  late AnimationController _logoController;
+  late Animation<double> _logoAnimation;
+  late List<AnimationController> _fieldControllers;
+  late List<Animation<double>> _fieldAnimations;
 
   @override
   void initState() {
     super.initState();
-    _setupAnimations();
-  }
-  
-  void _setupAnimations() {
-    // Entrance animation for form fields (staggered)
-    _entranceController = AnimationController(
-      duration: const Duration(milliseconds: 1200),
+
+    // Logo animation
+    _logoController = AnimationController(
+      duration: const Duration(milliseconds: 800),
       vsync: this,
     );
-    
-    // Create staggered animations
-    _fieldAnimations = List.generate(8, (index) {
-      final start = (index * 0.08).clamp(0.0, 0.7);
-      final end = (start + 0.3).clamp(0.0, 1.0);
-      return Tween<double>(begin: 0, end: 1).animate(
-        CurvedAnimation(
-          parent: _entranceController,
-          curve: Interval(start, end, curve: Curves.easeOutCubic),
-        ),
+    _logoAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(parent: _logoController, curve: Curves.elasticOut),
+    );
+    _logoController.forward();
+
+    // Field stagger animations (8 fields)
+    _fieldControllers = List.generate(8, (index) {
+      return AnimationController(
+        duration: const Duration(milliseconds: 500),
+        vsync: this,
       );
     });
-    
-    // Logo pulse animation
-    _logoController = AnimationController(
-      duration: const Duration(milliseconds: 2000),
-      vsync: this,
-    )..repeat(reverse: true);
-    
-    _logoAnimation = Tween<double>(begin: 0.95, end: 1.05).animate(
-      CurvedAnimation(parent: _logoController, curve: Curves.easeInOut),
-    );
-    
-    // Start entrance animation
-    Future.delayed(const Duration(milliseconds: 200), () {
-      _entranceController.forward();
-    });
+    _fieldAnimations = _fieldControllers.map((c) {
+      return Tween<double>(begin: 0.0, end: 1.0).animate(
+        CurvedAnimation(parent: c, curve: Curves.easeOut),
+      );
+    }).toList();
+
+    // Stagger field animations
+    for (int i = 0; i < _fieldControllers.length; i++) {
+      Future.delayed(Duration(milliseconds: 100 + (i * 80)), () {
+        if (mounted) _fieldControllers[i].forward();
+      });
+    }
   }
 
   @override
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
-    _entranceController.dispose();
     _logoController.dispose();
+    for (final c in _fieldControllers) {
+      c.dispose();
+    }
     super.dispose();
   }
 
-  // ============================================================
-  // VALIDATION METHODS
-  // ============================================================
-  
   String? _validateEmail(String? value) {
-    if (value == null || value.isEmpty) {
-      return 'Please enter your email';
-    }
-    final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
-    if (!emailRegex.hasMatch(value)) {
-      return 'Please enter a valid email';
-    }
+    if (value == null || value.isEmpty) return 'Email is required';
+    if (!value.contains('@')) return 'Enter a valid email';
     return null;
   }
 
   String? _validatePassword(String? value) {
-    if (value == null || value.isEmpty) {
-      return 'Please enter your password';
-    }
-    if (value.length < 6) {
-      return 'Password must be at least 6 characters';
-    }
+    if (value == null || value.isEmpty) return 'Password is required';
+    if (value.length < 6) return 'Password must be at least 6 characters';
     return null;
   }
 
-  // ============================================================
-  // FORM SUBMISSION - Calls real API
-  // ============================================================
-  
   void _handleLogin() async {
     // Validate form
     if (!_formKey.currentState!.validate()) {
@@ -148,9 +122,9 @@ class _LoginScreenState extends State<LoginScreen>
         role = user?['role'] ?? 'customer';
       }
       
-      // STRICT ROLE CHECK
-      if (role != 'customer') {
-          // Invalid role for mobile app
+      // STRICT ROLE CHECK (Modified for Store App)
+      if (role != 'customer' && role != 'store') {
+          // Invalid role for mobile app (e.g. admin)
           await AuthStorage.clearSession();
           if (!mounted) return;
           
@@ -160,7 +134,7 @@ class _LoginScreenState extends State<LoginScreen>
                 children: [
                   const Icon(Icons.lock_outline, color: Colors.white),
                   const SizedBox(width: 12),
-                  const Expanded(child: Text("Access Denied. Store/Admin access is available on the Web Dashboard only.")),
+                  const Expanded(child: Text("Access Denied. Admin access is available on the Web Dashboard only.")),
                 ],
               ),
               backgroundColor: Colors.red,
@@ -179,7 +153,7 @@ class _LoginScreenState extends State<LoginScreen>
             children: [
               const Icon(Icons.check_circle, color: Colors.white),
               const SizedBox(width: 12),
-              const Text('Welcome back! 🎉'),
+              Text('Welcome back${role == 'store' ? ', Owner' : ''}! 🎉'),
             ],
           ),
           backgroundColor: AppColors.success,
@@ -191,10 +165,16 @@ class _LoginScreenState extends State<LoginScreen>
         ),
       );
       
-      // Navigate to Shopping Home
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const ShoppingHomeScreen()),
-      );
+      // Navigate based on Role
+      if (role == 'store') {
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => const ShoppingHomeScreen()),   // Store role also goes to shopping for now
+        );
+      } else {
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => const ShoppingHomeScreen()),
+        );
+      }
     } else {
       // ============ ERROR ============
       ScaffoldMessenger.of(context).showSnackBar(
@@ -288,38 +268,19 @@ class _LoginScreenState extends State<LoginScreen>
                               width: 90,
                               height: 90,
                               decoration: BoxDecoration(
+                                color: Colors.white,
                                 borderRadius: BorderRadius.circular(22),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: AppColors.primary.withValues(alpha: 0.5),
-                                    blurRadius: 40,
+                                    color: AppColors.primary.withOpacity(0.15),
+                                    blurRadius: 30,
                                     spreadRadius: 0,
+                                    offset: const Offset(0, 8),
                                   ),
                                 ],
                               ),
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(22),
-                                child: Image.asset(
-                                  'assets/logo.png',
-                                  fit: BoxFit.contain,
-                                  errorBuilder: (context, error, stackTrace) {
-                                    return Container(
-                                      decoration: BoxDecoration(
-                                        gradient: AppColors.buttonGradient,
-                                        borderRadius: BorderRadius.circular(22),
-                                      ),
-                                      child: Center(
-                                        child: Text(
-                                          'S',
-                                          style: AppTextStyles.logo.copyWith(
-                                            fontSize: 40,
-                                          ),
-                                        ),
-                                      ),
-                                    );
-                                  },
-                                ),
-                              ),
+                              padding: const EdgeInsets.all(16),
+                              child: Image.asset('assets/logo.png', fit: BoxFit.contain),
                             ),
                           );
                         },

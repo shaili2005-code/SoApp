@@ -28,6 +28,7 @@ api.interceptors.response.use(
         if (error.response && (error.response.status === 401 || error.response.status === 403)) {
             // If unauthorized, redirect to login unless already there
             if (typeof window !== 'undefined' && !window.location.pathname.includes('/login')) {
+                Cookies.remove('token');
                 window.location.href = '/login';
             }
         }

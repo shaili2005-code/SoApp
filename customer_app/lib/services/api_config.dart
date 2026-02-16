@@ -18,11 +18,10 @@ class ApiConfig {
   /// For real device: use your computer's IP like 'http://192.168.1.x:8000'
   /// For web: use 'http://localhost:8000'
   static String get baseUrl {
-    // Web and iOS simulator work with localhost
-    // Android emulator needs 10.0.2.2
-    // True physical device usage needs the computer's LAN IP
-    // Detected IP: 192.168.1.13
-    return 'http://192.168.1.13:8000';
+    // For iOS Simulator / macOS: use 'http://localhost:8000'
+    // For Android Emulator: use 'http://10.0.2.2:8000'
+    // For Physical Device: use your computer's LAN IP (e.g., http://192.168.1.x:8000)
+    return 'http://localhost:8000';
   }
   
   // ============================================================

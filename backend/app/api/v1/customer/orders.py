@@ -1,20 +1,24 @@
 """
 Orders endpoint - checkout and order history.
+Supports Idempotency-Key header for safe retries.
 """
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Header, status
+from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, delete, func, update
 from datetime import datetime
-from typing import List
+from typing import List, Optional
 import random
 import string
+import json
 
 from app.db.database import get_db
 from app.models.cart import CartItem
 from app.models.order import Order, OrderItem, OrderStatus
 from app.models.product import Product
 from app.models.rfid_tag import RfidTag
+from app.models.idempotency_key import IdempotencyKey
 from app.schemas.order import (
     OrderResponse, OrderSummary, CheckoutRequest, CheckoutResponse
 )
@@ -37,37 +41,58 @@ def generate_order_number() -> str:
 async def checkout(
     checkout_data: CheckoutRequest,
     user_id: str = Depends(get_current_user_id),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    idempotency_key: Optional[str] = Header(None, alias="Idempotency-Key"),
 ):
     """
-    Process checkout: Create order from cart and clear cart.
+    Process checkout: Atomic Transaction (Lock -> Reserve -> Pay -> Order -> Commit).
+    Supports Idempotency-Key header to prevent duplicate payments on retry.
     """
-    # Get cart items
-    result = await db.execute(
-        select(CartItem).where(CartItem.user_id == user_id)
-    )
-    cart_items = result.scalars().all()
-    
-    if not cart_items:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Cart is empty"
-        )
-    
-    # Separate RFID and Generic items
-    rfid_cart_items = [item for item in cart_items if item.nfc_tag_uid]
-    generic_cart_items = [item for item in cart_items if not item.nfc_tag_uid]
-    
-    # ------------------------------------------------------------
-    # PHASE 1: RESERVATION (LOCK & RESERVE)
-    # ------------------------------------------------------------
     try:
-        # A. Handle RFID Items (Specific Physical Units)
-        rfid_uids = [item.nfc_tag_uid for item in rfid_cart_items]
-        reserved_tags = []
+        # ------------------------------------------------------------
+        # 0. IDEMPOTENCY CHECK
+        # ------------------------------------------------------------
+        if idempotency_key:
+            existing = await db.execute(
+                select(IdempotencyKey).where(
+                    IdempotencyKey.key == idempotency_key,
+                    IdempotencyKey.user_id == user_id,
+                )
+            )
+            existing_key = existing.scalar_one_or_none()
+            if existing_key and existing_key.response_body:
+                # Return cached response — prevents duplicate payment
+                return JSONResponse(
+                    content=json.loads(existing_key.response_body),
+                    status_code=int(existing_key.response_status),
+                )
+
+        # ------------------------------------------------------------
+        # 1. SETUP & VALIDATION
+        # ------------------------------------------------------------
+        # Get cart items
+        result = await db.execute(
+            select(CartItem).where(CartItem.user_id == user_id)
+        )
+        cart_items = result.scalars().all()
         
+        if not cart_items:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Cart is empty"
+            )
+        
+        rfid_cart_items = [item for item in cart_items if item.nfc_tag_uid]
+        generic_cart_items = [item for item in cart_items if not item.nfc_tag_uid]
+        
+        # ------------------------------------------------------------
+        # 2. LOCK & RESERVE INVENTORY (DB Transaction Active)
+        # ------------------------------------------------------------
+        
+        # A. RFID Items
+        rfid_uids = [item.nfc_tag_uid for item in rfid_cart_items]
         if rfid_uids:
-            # Lock the tags
+            # Lock rows
             result = await db.execute(
                 select(RfidTag)
                 .where(RfidTag.tag_uid.in_(rfid_uids))
@@ -76,7 +101,6 @@ async def checkout(
             tags = result.scalars().all()
             tags_map = {t.tag_uid: t for t in tags}
             
-            # Validate and Reserve
             for item in rfid_cart_items:
                 tag = tags_map.get(item.nfc_tag_uid)
                 if not tag:
@@ -89,16 +113,13 @@ async def checkout(
                         status_code=status.HTTP_409_CONFLICT,
                         detail=f"Item {item.nfc_tag_uid} is {tag.status}. Cannot purchase."
                     )
-                
-                # Reserve it
+                # Reserve inside transaction
                 tag.status = "reserved"
-                reserved_tags.append(tag)
         
-        # B. Handle Generic Items (Stock Quantity)
+        # B. Generic Items
         product_ids = sorted(list(set(item.product_id for item in generic_cart_items)))
-        reserved_products = []
-        
         if product_ids:
+            # Lock rows
             result = await db.execute(
                 select(Product)
                 .where(Product.id.in_(product_ids))
@@ -117,174 +138,162 @@ async def checkout(
                         status_code=status.HTTP_400_BAD_REQUEST,
                         detail=f"Insufficient stock for {product.name}"
                     )
-                
-                # Deduct stock (Reservation)
+                # Deduct inside transaction
                 product.stock_quantity -= item.quantity
-                reserved_products.append((product, item.quantity)) # Track for rollback
-                
-        # Commit Reservation
-        await db.commit()
-        
-    except HTTPException:
-        await db.rollback()
-        raise
-    except Exception as e:
-        await db.rollback()
-        raise HTTPException(status_code=500, detail=str(e))
 
-    # ------------------------------------------------------------
-    # PHASE 2: PAYMENT PROCESSING
-    # ------------------------------------------------------------
-    payment_success = False
-    try:
-        # Simulate Payment Gateway Call
-        # In real world: await payment_gateway.charge(...)
-        if checkout_data.payment_method == "fail_test": # For testing rollback
+        # ------------------------------------------------------------
+        # 3. PROCESS PAYMENT (External Call)
+        # ------------------------------------------------------------
+        # Ideally, we should set a timeout for this to avoid holding locks too long.
+        if checkout_data.payment_method == "fail_test":
             raise Exception("Payment Failed by User Request")
             
-        payment_success = True
-        
-    except Exception as e:
-        # ------------------------------------------------------------
-        # PHASE 3B: ROLLBACK (IF PAYMENT FAILS)
-        # ------------------------------------------------------------
-        print(f"Payment Failed: {e}")
-        
-        # We need a new transaction since previous one was committed
-        # Revert RFID tags
-        if rfid_uids:
-            result = await db.execute(
-                select(RfidTag).where(RfidTag.tag_uid.in_(rfid_uids))
-            )
-            tags_to_revert = result.scalars().all()
-            for tag in tags_to_revert:
-                if tag.status == "reserved": # Only revert if we reserved it
-                    tag.status = "available"
-        
-        # Revert Generic Stock
-        if generic_cart_items:
-             # Need to re-fetch to modify
-            product_ids = sorted(list(set(item.product_id for item in generic_cart_items)))
-            result = await db.execute(select(Product).where(Product.id.in_(product_ids)))
-            products_map = {p.id: p for p in result.scalars().all()}
-            
-            for item in generic_cart_items:
-                if item.product_id in products_map:
-                    products_map[item.product_id].stock_quantity += item.quantity
+        # Simulated Success
+        payment_status = "completed"
 
-        await db.commit()
-        raise HTTPException(
-            status_code=status.HTTP_402_PAYMENT_REQUIRED,
-            detail="Payment failed. Items have been released."
+        # ------------------------------------------------------------
+        # 4. FINALIZE ORDER (DB Updates)
+        # ------------------------------------------------------------
+        
+        # Calculate totals
+        subtotal = sum(item.quantity * item.unit_price for item in cart_items)
+        tax_amount = subtotal * TAX_RATE
+        total_amount = subtotal + tax_amount
+        
+        # Create Order
+        order = Order(
+            order_number=generate_order_number(),
+            user_id=user_id,
+            store_id=checkout_data.store_id,
+            store_name=checkout_data.store_name or "SoApp Store",
+            subtotal=round(subtotal, 2),
+            tax_amount=round(tax_amount, 2),
+            discount_amount=0.0,
+            total_amount=round(total_amount, 2),
+            payment_method=checkout_data.payment_method,
+            payment_status=payment_status,
+            status=OrderStatus.PENDING,
+            notes=checkout_data.notes,
         )
-
-    # ------------------------------------------------------------
-    # PHASE 3A: FINALIZATION (SUCCESS)
-    # ------------------------------------------------------------
-    # Need new transaction for Order creation
-    
-    # Calculate totals
-    subtotal = sum(item.quantity * item.unit_price for item in cart_items)
-    tax_amount = subtotal * TAX_RATE
-    total_amount = subtotal + tax_amount
-    
-    # Create Order
-    order = Order(
-        order_number=generate_order_number(),
-        user_id=user_id,
-        store_id=checkout_data.store_id,
-        store_name=checkout_data.store_name or "SoApp Store",
-        subtotal=round(subtotal, 2),
-        tax_amount=round(tax_amount, 2),
-        discount_amount=0.0,
-        total_amount=round(total_amount, 2),
-        payment_method=checkout_data.payment_method,
-        payment_status="completed",
-        status=OrderStatus.PENDING,
-        notes=checkout_data.notes,
-    )
-    db.add(order)
-    await db.flush()
-    
-    # Create Order Items
-    order_items = []
-    
-    # Helper to get product details (generic or rfid)
-    # Re-fetch products to be safe or use what we have? 
-    # We committed, so objects might be detached. Use IDs to verify.
-    # Simpler: Just create OrderItems from CartItems details.
-    
-    for cart_item in cart_items:
-        # We need product details (name, sku, image)
-        # Fetch fresh or assume valid?
-        # Let's fetch strictly to ensure data integrity
-        result = await db.execute(select(Product).where(Product.id == cart_item.product_id))
-        product = result.scalar_one_or_none()
+        db.add(order)
+        # Flush to get ID for items
+        await db.flush()
         
-        if product:
-            order_item = OrderItem(
+        # Create Order Items
+        order_items = []
+        for cart_item in cart_items:
+            # We already have product details in cart_item snapshot, or we could fetch again.
+            # Efficiency: Use what we have or fetched.
+            # We'll use a simple query if needed, but we essentially verified existence above.
+            # To be safe, we can just use the cart item info if it's rich enough, 
+            # but OrderItem needs proper snapshot. CartItem usually has it.
+            # Let's fetch strictly for data integrity as we are in transaction.
+             result = await db.execute(select(Product).where(Product.id == cart_item.product_id))
+             product_snapshot = result.scalar_one_or_none() or cart_item # Fallback if somehow missing
+             
+             # Note: product_snapshot might be the Product ORM object or CartItem.
+             # Let's assume Product exists (checked above).
+             
+             p_name = getattr(product_snapshot, 'name', 'Unknown Product')
+             p_sku = getattr(product_snapshot, 'sku', 'UNKNOWN')
+             p_image = getattr(product_snapshot, 'image_url', None)
+             
+             order_item = OrderItem(
                 order_id=order.id,
-                product_id=product.id,
-                product_name=product.name,
-                product_sku=product.sku,
-                product_image_url=product.image_url,
+                product_id=cart_item.product_id,
+                product_name=p_name,
+                product_sku=p_sku,
+                product_image_url=p_image,
                 quantity=cart_item.quantity,
                 unit_price=cart_item.unit_price,
                 subtotal=cart_item.quantity * cart_item.unit_price
             )
-            db.add(order_item)
-            order_items.append(order_item)
+             db.add(order_item)
+             order_items.append(order_item)
 
-    # Finalize RFID Tags -> "sold"
-    if rfid_uids:
-        result = await db.execute(
-             select(RfidTag).where(RfidTag.tag_uid.in_(rfid_uids))
+        # Update RFID Tags to 'sold'
+        if rfid_uids:
+            # No need to re-fetch, we have them in identity map from step 2A
+            # But let's be explicit
+            result = await db.execute(
+                select(RfidTag).where(RfidTag.tag_uid.in_(rfid_uids))
+            )
+            tags_to_sold = result.scalars().all()
+            for tag in tags_to_sold:
+                tag.status = "sold"
+
+        # Clear Cart
+        await db.execute(
+            delete(CartItem).where(CartItem.user_id == user_id)
         )
-        tags_to_sold = result.scalars().all()
-        for tag in tags_to_sold:
-            tag.status = "sold"
-
-
-    # Clear cart
-    await db.execute(
-        delete(CartItem).where(CartItem.user_id == user_id)
-    )
-    
-    await db.commit()
-    await db.refresh(order)
-    
-    # Build response
-    return {
-        "success": True,
-        "message": "Order placed successfully! Walk out and enjoy.",
-        "order": {
-            "id": order.id,
-            "order_number": order.order_number,
-            "store_name": order.store_name,
-            "subtotal": order.subtotal,
-            "tax_amount": order.tax_amount,
-            "discount_amount": order.discount_amount,
-            "total_amount": order.total_amount,
-            "payment_method": order.payment_method,
-            "payment_status": order.payment_status,
-            "status": order.status,
-            "created_at": order.created_at,
-            "completed_at": order.completed_at,
-            "items": [
-                {
-                    "id": item.id,
-                    "product_id": item.product_id,
-                    "product_name": item.product_name,
-                    "product_sku": item.product_sku,
-                    "product_image_url": item.product_image_url,
-                    "quantity": item.quantity,
-                    "unit_price": item.unit_price,
-                    "subtotal": item.subtotal
-                }
-                for item in order_items
-            ]
+        
+        # ------------------------------------------------------------
+        # 5. COMMIT TRANSACTION
+        # ------------------------------------------------------------
+        await db.commit()
+        await db.refresh(order)
+        
+        # Build response
+        response_data = {
+            "success": True,
+            "message": "Order placed successfully! Walk out and enjoy.",
+            "order": {
+                "id": order.id,
+                "order_number": order.order_number,
+                "store_name": order.store_name,
+                "subtotal": order.subtotal,
+                "tax_amount": order.tax_amount,
+                "discount_amount": order.discount_amount,
+                "total_amount": order.total_amount,
+                "payment_method": order.payment_method,
+                "payment_status": order.payment_status,
+                "status": order.status,
+                "created_at": str(order.created_at),
+                "completed_at": str(order.completed_at) if order.completed_at else None,
+                "items": [
+                    {
+                        "id": item.id,
+                        "product_id": item.product_id,
+                        "product_name": item.product_name,
+                        "product_sku": item.product_sku,
+                        "product_image_url": item.product_image_url,
+                        "quantity": item.quantity,
+                        "unit_price": item.unit_price,
+                        "subtotal": item.subtotal
+                    }
+                    for item in order_items
+                ]
+            }
         }
-    }
+        
+        # ------------------------------------------------------------
+        # 6. STORE IDEMPOTENCY KEY (after commit — payment is final)
+        # ------------------------------------------------------------
+        if idempotency_key:
+            idem_record = IdempotencyKey(
+                key=idempotency_key,
+                user_id=user_id,
+                order_id=order.id,
+                response_body=json.dumps(response_data, default=str),
+                response_status="200",
+            )
+            db.add(idem_record)
+            await db.commit()
+        
+        return response_data
+
+    except Exception as e:
+        # Atomic Rollback on ANY failure (Inventory, Payment, DB)
+        await db.rollback()
+        # If it was our HTTPException, re-raise
+        if isinstance(e, HTTPException):
+            raise e
+        # Otherwise 500
+        print(f"Checkout Transaction Failed: {e}") 
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, 
+            detail="Transaction failed. Please try again."
+        )
 
 
 @router.get("/", response_model=List[OrderSummary])

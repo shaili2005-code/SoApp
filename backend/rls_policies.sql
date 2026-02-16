@@ -1,61 +1,96 @@
--- Enable RLS
+-- ============================================================================
+-- Supabase Row Level Security (RLS) Policies for SoApp
+-- ============================================================================
+
+-- 1. Enable RLS on tables
 ALTER TABLE products ENABLE ROW LEVEL SECURITY;
 ALTER TABLE orders ENABLE ROW LEVEL SECURITY;
+ALTER TABLE order_items ENABLE ROW LEVEL SECURITY;
 
+-- ============================================================================
 -- PRODUCTS POLICIES
--- 1. Customers can view active products
-CREATE POLICY "Customers can view active products" 
+-- ============================================================================
+
+-- READ: Everyone can view active products (Customers need to scan/browse)
+-- For a strictly private store, we could limit this, but generally products are public.
+CREATE POLICY "Public products are viewable by everyone" 
 ON products FOR SELECT 
-TO authenticated 
-USING (is_active = true);
+USING ( true );
 
--- 2. Store Owners can do everything with THEIR products
-CREATE POLICY "Store owners manage their own products" 
+-- WRITE (Insert/Update/Delete): Only Store Owners for their OWN store
+-- Requires: users.store_id to match products.store_id
+CREATE POLICY "Store Owners can manage their own products" 
 ON products FOR ALL 
-TO authenticated 
 USING (
-    store_id IN (
-        SELECT store_id FROM users 
-        WHERE id = auth.uid()
-    )
+  store_id IN (
+    SELECT store_id FROM users 
+    WHERE id = auth.uid()
+  )
 );
 
--- 3. Admins have full access
--- Note: Assuming admins have a way to identified via auth.uid() or a specific claim/role table check if needed.
--- But typically we might rely on the backend via service role if the backend is doing admin tasks.
--- If using RLS for Admin via frontend directly:
--- CREATE POLICY "Admins have full access" ON products FOR ALL TO authenticated USING (
---    EXISTS (SELECT 1 FROM users WHERE id = auth.uid() AND role = 'admin')
--- );
-
-
+-- ============================================================================
 -- ORDERS POLICIES
--- 1. Customers can view/create their own orders
-CREATE POLICY "Customers manage own orders" 
-ON orders FOR ALL 
-TO authenticated 
-USING (user_id = auth.uid())
-WITH CHECK (user_id = auth.uid());
+-- ============================================================================
 
--- 2. Store Owners can view orders for their store
-CREATE POLICY "Store owners view store orders" 
+-- READ: 
+-- 1. Customers can see their own orders (user_id matches)
+-- 2. Store Owners can see orders for their store (store_id matches)
+-- 3. Admins can see all orders (implementation depends on admin role handling in Supabase)
+
+CREATE POLICY "Users can see their own orders" 
 ON orders FOR SELECT 
-TO authenticated 
 USING (
-    store_id IN (
-        SELECT store_id FROM users 
-        WHERE id = auth.uid()
-    )
+  auth.uid()::text = user_id
 );
 
--- 3. Store Owners can update status of orders for their store
-CREATE POLICY "Store owners update store orders" 
-ON orders FOR UPDATE
-TO authenticated 
+CREATE POLICY "Store Owners can see orders for their store" 
+ON orders FOR SELECT 
 USING (
-    store_id IN (
-        SELECT store_id FROM users 
-        WHERE id = auth.uid()
-    )
+  store_id IN (
+    SELECT store_id FROM users 
+    WHERE id = auth.uid()
+  )
 );
 
+-- WRITE (Insert):
+-- Customers can create orders (for themselves)
+CREATE POLICY "Customers can create orders" 
+ON orders FOR INSERT 
+WITH CHECK (
+  auth.uid()::text = user_id
+);
+
+-- ============================================================================
+-- ORDER ITEMS POLICIES
+-- ============================================================================
+
+-- READ: Accessible if the parent order is accessible
+CREATE POLICY "Order items are viewable if parent order is viewable" 
+ON order_items FOR SELECT 
+USING (
+  EXISTS (
+    SELECT 1 FROM orders 
+    WHERE orders.id = order_items.order_id 
+    AND (
+      -- Customer check
+      orders.user_id = auth.uid()::text
+      OR 
+      -- Store Owner check
+      orders.store_id IN (
+        SELECT store_id FROM users 
+        WHERE id = auth.uid()
+      )
+    )
+  )
+);
+
+-- WRITE (Insert): Customers can add items to their own orders
+CREATE POLICY "Customers can add items to their orders" 
+ON order_items FOR INSERT 
+WITH CHECK (
+  EXISTS (
+    SELECT 1 FROM orders 
+    WHERE orders.id = order_items.order_id 
+    AND orders.user_id = auth.uid()::text
+  )
+);

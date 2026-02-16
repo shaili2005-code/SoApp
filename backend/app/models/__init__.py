@@ -9,3 +9,4 @@ from app.models.order import Order, OrderItem
 from app.models.store import Store
 from app.models.rfid_request import RfidRequest
 from app.models.rfid_tag import RfidTag
+from app.models.support import SupportTicket, TicketMessage
