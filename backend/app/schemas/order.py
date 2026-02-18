@@ -56,6 +56,21 @@ class OrderSummary(BaseModel):
         from_attributes = True
 
 
+class OrderUser(BaseModel):
+    """Simplified user info for order list."""
+    id: str
+    full_name: Optional[str] = None
+    email: str
+    
+    class Config:
+        from_attributes = True
+
+
+class OrderAdminResponse(OrderResponse):
+    """Extended order response for admin view."""
+    user: Optional[OrderUser] = None
+
+
 class CheckoutRequest(BaseModel):
     """Request to checkout cart."""
     payment_method: str = Field(..., pattern="^(card|apple_pay|google_pay|wallet)$")

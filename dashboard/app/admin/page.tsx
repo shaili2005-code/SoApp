@@ -168,7 +168,7 @@ export default function AdminDashboard() {
                     </div>
                     {/* ... keep footer ... */}
                     <div className="mt-auto pt-4 border-t border-border-subtle">
-                        <Link href="/app/admin/settings" className="text-xs font-medium text-text-muted hover:text-text-primary flex items-center gap-1 transition-colors">
+                        <Link href="/admin/settings" className="text-xs font-medium text-text-muted hover:text-text-primary flex items-center gap-1 transition-colors">
                             View Server Logs →
                         </Link>
                     </div>
@@ -223,7 +223,7 @@ export default function AdminDashboard() {
                                 </span>
                             )}
                         </div>
-                        <Link href="/app/admin/stores" className="text-xs font-semibold text-text-muted hover:text-text-primary transition-colors">
+                        <Link href="/admin/stores" className="text-xs font-semibold text-text-muted hover:text-text-primary transition-colors">
                             Manage Stores
                         </Link>
                     </div>

@@ -27,6 +27,7 @@ from .admin import (
     dashboard as admin_dashboard,
     support as admin_support,
     products as admin_products,
+    orders as admin_orders,
 )
 
 # --- Store module imports ---
@@ -75,12 +76,18 @@ api_router.include_router(
 # ============================================================
 admin_router = APIRouter()
 
-admin_router.include_router(nfc_tags.router, prefix="/tags", tags=["Admin: NFC Tags"])
+from .admin import rfid
+
+admin_router.include_router(rfid.router, prefix="/rfid", tags=["Admin: RFID Tags"])
 admin_router.include_router(admin_stores.router, prefix="/stores", tags=["Admin: Stores"])
 admin_router.include_router(admin_users.router, prefix="/users", tags=["Admin: Users"])
 admin_router.include_router(admin_dashboard.router, prefix="/dashboard", tags=["Admin: Dashboard"])
 admin_router.include_router(admin_products.router, prefix="/products", tags=["Admin: Products"])
 admin_router.include_router(admin_support.router, prefix="/support", tags=["Admin: Support"])
+from .admin import settings as admin_settings
+
+admin_router.include_router(admin_settings.router, prefix="/settings", tags=["Admin: Settings"])
+admin_router.include_router(admin_orders.router, prefix="/orders", tags=["Admin: Orders"])
 
 api_router.include_router(
     admin_router,

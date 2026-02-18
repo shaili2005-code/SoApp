@@ -45,7 +45,7 @@ export default function RegisterPage() {
 
             if (response.data.access_token) {
                 Cookies.set('token', response.data.access_token, { expires: 7 });
-                router.push('/app/store');
+                router.push('/store');
             } else {
                 router.push('/login?registered=true');
             }
