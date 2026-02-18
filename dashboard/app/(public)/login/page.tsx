@@ -37,9 +37,9 @@ export default function LoginPage() {
             const role = decoded.role;
 
             if (role === 'admin') {
-                router.push('/app/admin');
+                router.push('/admin');
             } else if (role === 'store') {
-                router.push('/app/store');
+                router.push('/store');
             } else {
                 setError('Access denied: Mobile app users cannot login here.');
                 Cookies.remove('token');

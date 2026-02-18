@@ -1,24 +1,79 @@
 'use client';
 
-import { useState } from 'react';
-import { Save, AlertTriangle, Shield, Globe, Database, Server } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Save, AlertTriangle, Shield, Globe, Database, Server, Loader2 } from 'lucide-react';
 import { motion } from 'framer-motion';
+import api from '@/lib/axios';
+import { toast } from 'react-hot-toast';
 
 export default function AdminSettingsPage() {
     const [settings, setSettings] = useState({
-        maintenanceMode: false,
-        globalTaxRate: 18,
-        allowNewStoreSignups: true,
-        debugMode: false,
+        maintenance_mode: false,
+        global_tax_rate: 18,
+        allow_new_store_signups: true,
+        debug_mode: false,
     });
 
+    const [isLoading, setIsLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
 
-    const handleSave = () => {
-        setIsSaving(true);
-        // Simulate API call
-        setTimeout(() => setIsSaving(false), 1500);
+    useEffect(() => {
+        fetchSettings();
+    }, []);
+
+    const fetchSettings = async () => {
+        try {
+            // First try to fetch
+            let res = await api.get('/admin/settings/');
+
+            // If empty (first run), try initializing defaults
+            if (Object.keys(res.data).length === 0) {
+                await api.post('/admin/settings/init-defaults');
+                res = await api.get('/admin/settings/');
+            }
+
+            const data = res.data;
+            setSettings({
+                maintenance_mode: data.maintenance_mode === 'true',
+                global_tax_rate: Number(data.global_tax_rate || 18),
+                allow_new_store_signups: data.allow_new_store_signups === 'true',
+                debug_mode: data.debug_mode === 'true',
+            });
+        } catch (error) {
+            console.error('Failed to load settings', error);
+            toast.error('Failed to load system settings');
+        } finally {
+            setIsLoading(false);
+        }
     };
+
+    const handleSave = async () => {
+        setIsSaving(true);
+        try {
+            await api.put('/admin/settings/', {
+                settings: {
+                    maintenance_mode: String(settings.maintenance_mode),
+                    global_tax_rate: String(settings.global_tax_rate),
+                    allow_new_store_signups: String(settings.allow_new_store_signups),
+                    debug_mode: String(settings.debug_mode),
+                }
+            });
+            toast.success('System configuration saved');
+        } catch (error) {
+            console.error('Save error', error);
+            toast.error('Failed to save settings');
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
+    if (isLoading) {
+        return (
+            <div className="flex items-center justify-center min-h-[60vh]">
+                <Loader2 className="w-8 h-8 animate-spin text-brand-indigo" />
+            </div>
+        );
+    }
 
     return (
         <div className="space-y-6 max-w-4xl mx-auto pb-12">
@@ -49,9 +104,9 @@ export default function AdminSettingsPage() {
                         </div>
                         <input
                             type="number"
-                            value={settings.globalTaxRate}
-                            onChange={(e) => setSettings({ ...settings, globalTaxRate: Number(e.target.value) })}
-                            className="w-24 px-3 py-2 bg-bg-deep border border-border-subtle rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-indigo/20 text-right"
+                            value={settings.global_tax_rate}
+                            onChange={(e) => setSettings({ ...settings, global_tax_rate: Number(e.target.value) })}
+                            className="w-24 px-3 py-2 bg-bg-deep border border-border-subtle rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-indigo/20 text-right text-text-primary"
                         />
                     </div>
 
@@ -62,7 +117,7 @@ export default function AdminSettingsPage() {
                             <p className="text-xs text-text-secondary mt-1">If disabled, new store registration will be blocked.</p>
                         </div>
                         <label className="relative inline-flex items-center cursor-pointer">
-                            <input type="checkbox" checked={settings.allowNewStoreSignups} onChange={(e) => setSettings({ ...settings, allowNewStoreSignups: e.target.checked })} className="sr-only peer" />
+                            <input type="checkbox" checked={settings.allow_new_store_signups} onChange={(e) => setSettings({ ...settings, allow_new_store_signups: e.target.checked })} className="sr-only peer" />
                             <div className="w-11 h-6 bg-border-subtle peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-brand-indigo/20 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-success"></div>
                         </label>
                     </div>
@@ -90,7 +145,7 @@ export default function AdminSettingsPage() {
                             <p className="text-xs text-text-secondary mt-1">Shuts down all public access. Only admins can login.</p>
                         </div>
                         <label className="relative inline-flex items-center cursor-pointer">
-                            <input type="checkbox" checked={settings.maintenanceMode} onChange={(e) => setSettings({ ...settings, maintenanceMode: e.target.checked })} className="sr-only peer" />
+                            <input type="checkbox" checked={settings.maintenance_mode} onChange={(e) => setSettings({ ...settings, maintenance_mode: e.target.checked })} className="sr-only peer" />
                             <div className="w-11 h-6 bg-border-subtle peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-danger/20 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-danger"></div>
                         </label>
                     </div>
@@ -102,7 +157,7 @@ export default function AdminSettingsPage() {
                             <p className="text-xs text-text-secondary mt-1">Enables verbose logging. Performance usage warning.</p>
                         </div>
                         <label className="relative inline-flex items-center cursor-pointer">
-                            <input type="checkbox" checked={settings.debugMode} onChange={(e) => setSettings({ ...settings, debugMode: e.target.checked })} className="sr-only peer" />
+                            <input type="checkbox" checked={settings.debug_mode} onChange={(e) => setSettings({ ...settings, debug_mode: e.target.checked })} className="sr-only peer" />
                             <div className="w-11 h-6 bg-border-subtle peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-warning/20 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-warning"></div>
                         </label>
                     </div>
@@ -116,7 +171,7 @@ export default function AdminSettingsPage() {
                     disabled={isSaving}
                     className="flex items-center gap-2 px-8 py-3 bg-brand-indigo text-white rounded-xl font-bold shadow-lg shadow-brand-indigo/25 hover:bg-brand-indigo-light active:scale-95 transition-all disabled:opacity-70 disabled:active:scale-100"
                 >
-                    {isSaving ? <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <Save size={18} />}
+                    {isSaving ? <Loader2 size={18} className="animate-spin" /> : <Save size={18} />}
                     {isSaving ? 'Saving...' : 'Save Configuration'}
                 </button>
             </div>

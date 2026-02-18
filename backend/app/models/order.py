@@ -66,7 +66,9 @@ class Order(Base):
     completed_at = Column(DateTime, nullable=True)
     
     # Relationships
+    # Relationships
     items = relationship("OrderItem", back_populates="order", cascade="all, delete-orphan")
+    user = relationship("User", back_populates="orders")
     
     def __repr__(self):
         return f"<Order {self.order_number} - ${self.total_amount}>"

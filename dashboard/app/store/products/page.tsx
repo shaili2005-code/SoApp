@@ -1,29 +1,22 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
-import {
-    Plus,
-    Search,
-    Tag,
-    Edit,
-    Trash2,
-    Loader2,
-    Package,
-    AlertTriangle,
-} from 'lucide-react';
+import { useState, useCallback, useEffect } from 'react';
+import { Search, Plus, Filter, Tag, Edit, Trash2, Package, Loader2, AlertTriangle } from 'lucide-react';
 import api from '@/lib/axios';
 import StatusBadge from '@/app/components/StatusBadge';
+import ProductModal from '@/app/components/ProductModal';
+import { Toaster } from 'react-hot-toast';
 
 interface ProductData {
     id: string;
     name: string;
+    sku: string;
     category: string;
     price: number;
     stock_quantity: number;
-    sku: string;
+    nfc_tag_id?: string;
+    description?: string;
     is_active: boolean;
-    nfc_tag_id: string | null;
-    created_at: string;
 }
 
 export default function ProductsPage() {
@@ -32,6 +25,10 @@ export default function ProductsPage() {
     const [isLoading, setIsLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
     const [error, setError] = useState('');
+
+    // Modal State
+    const [isModalOpen, setIsModalOpen] = useState(false);
+    const [editingProduct, setEditingProduct] = useState<ProductData | null>(null);
 
     const fetchProducts = useCallback(async () => {
         setIsLoading(true);
@@ -56,6 +53,20 @@ export default function ProductsPage() {
         return () => clearTimeout(debounce);
     }, [fetchProducts]);
 
+    const handleAdd = () => {
+        setEditingProduct(null);
+        setIsModalOpen(true);
+    };
+
+    const handleEdit = (product: ProductData) => {
+        setEditingProduct(product);
+        setIsModalOpen(true);
+    };
+
+    const handleSuccess = () => {
+        fetchProducts();
+    };
+
     if (error && !products.length) {
         return (
             <div className="flex items-center justify-center min-h-[50vh]">
@@ -76,6 +87,17 @@ export default function ProductsPage() {
 
     return (
         <div className="space-y-6">
+            <Toaster position="bottom-right" toastOptions={{
+                style: { background: '#1e293b', color: '#fff', border: '1px solid #334155' }
+            }} />
+
+            <ProductModal
+                isOpen={isModalOpen}
+                onClose={() => setIsModalOpen(false)}
+                onSuccess={handleSuccess}
+                product={editingProduct}
+            />
+
             {/* Header Actions */}
             <div className="flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center">
                 <div>
@@ -95,7 +117,10 @@ export default function ProductsPage() {
                             onChange={(e) => setSearchTerm(e.target.value)}
                         />
                     </div>
-                    <button className="flex items-center gap-2 px-5 py-2.5 bg-brand-indigo text-white rounded-xl hover:bg-brand-indigo-light text-sm font-semibold shadow-lg shadow-brand-indigo/20 transition-all">
+                    <button
+                        onClick={handleAdd}
+                        className="flex items-center gap-2 px-5 py-2.5 bg-brand-indigo text-white rounded-xl hover:bg-brand-indigo-light text-sm font-semibold shadow-lg shadow-brand-indigo/20 transition-all"
+                    >
                         <Plus className="w-4 h-4" /> Add Product
                     </button>
                 </div>
@@ -106,7 +131,7 @@ export default function ProductsPage() {
                 <div className="overflow-x-auto">
                     <table className="w-full text-sm">
                         <thead>
-                            <tr className="border-b border-border-default">
+                            <tr className="border-b border-border-default bg-bg-surface-hover/30">
                                 <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-text-muted">Product</th>
                                 <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-text-muted">Category</th>
                                 <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-text-muted">Price</th>
@@ -119,56 +144,76 @@ export default function ProductsPage() {
                             {isLoading ? (
                                 <tr>
                                     <td colSpan={6} className="px-6 py-16 text-center">
-                                        <Loader2 className="w-6 h-6 animate-spin text-brand-cyan mx-auto mb-2" />
-                                        <span className="text-text-muted text-sm">Loading products…</span>
+                                        <div className="flex flex-col items-center justify-center">
+                                            <Loader2 className="w-8 h-8 animate-spin text-brand-cyan mb-3" />
+                                            <span className="text-text-muted text-sm">Loading inventory...</span>
+                                        </div>
                                     </td>
                                 </tr>
                             ) : products.length === 0 ? (
                                 <tr>
                                     <td colSpan={6} className="px-6 py-16 text-center">
-                                        <Package className="w-10 h-10 text-text-muted/30 mx-auto mb-3" />
-                                        <p className="text-text-muted text-sm">
-                                            {searchTerm ? 'No products match your search.' : 'No products yet. Add your first product to get started.'}
-                                        </p>
+                                        <div className="flex flex-col items-center justify-center max-w-sm mx-auto">
+                                            <div className="w-16 h-16 bg-bg-deep rounded-full flex items-center justify-center mb-4 border border-border-subtle">
+                                                <Package className="w-8 h-8 text-text-muted/50" />
+                                            </div>
+                                            <h3 className="text-text-primary font-bold mb-1">No products found</h3>
+                                            <p className="text-text-muted text-sm mb-4">
+                                                {searchTerm ? `No results for "${searchTerm}"` : 'Get started by adding your first product to the inventory.'}
+                                            </p>
+                                            {!searchTerm && (
+                                                <button
+                                                    onClick={handleAdd}
+                                                    className="text-brand-cyan hover:underline text-sm font-semibold"
+                                                >
+                                                    Add New Product
+                                                </button>
+                                            )}
+                                        </div>
                                     </td>
                                 </tr>
                             ) : (
                                 products.map((product) => (
-                                    <tr key={product.id} className="border-b border-border-default/50 table-row-hover transition-colors">
+                                    <tr key={product.id} className="border-b border-border-default/50 table-row-hover transition-colors group">
                                         <td className="px-6 py-4">
                                             <div>
-                                                <div className="font-semibold text-text-primary">{product.name}</div>
+                                                <div className="font-semibold text-text-primary group-hover:text-brand-indigo transition-colors">{product.name}</div>
                                                 <div className="text-xs text-text-muted font-mono">{product.sku}</div>
                                             </div>
                                         </td>
                                         <td className="px-6 py-4">
-                                            <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-brand-cyan/10 text-brand-cyan border border-brand-cyan/20">
+                                            <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-bg-deep border border-border-subtle text-text-secondary">
                                                 {product.category}
                                             </span>
                                         </td>
-                                        <td className="px-6 py-4 text-text-primary font-semibold">₹{product.price.toFixed(2)}</td>
+                                        <td className="px-6 py-4 text-text-primary font-bold font-mono">₹{product.price.toFixed(2)}</td>
                                         <td className="px-6 py-4">
-                                            <span className={`font-semibold ${product.stock_quantity < 10 ? 'text-danger' : product.stock_quantity < 25 ? 'text-warning' : 'text-text-primary'}`}>
-                                                {product.stock_quantity}
-                                            </span>
-                                            {product.stock_quantity < 10 && (
-                                                <span className="ml-2 text-xs text-danger font-medium">Low</span>
-                                            )}
+                                            <div className="flex items-center gap-2">
+                                                <span className={`font-semibold ${product.stock_quantity < 10 ? 'text-danger' : product.stock_quantity < 25 ? 'text-warning' : 'text-text-primary'}`}>
+                                                    {product.stock_quantity}
+                                                </span>
+                                                {product.stock_quantity < 10 && (
+                                                    <span className="text-[10px] uppercase font-bold text-danger bg-danger/10 px-1.5 py-0.5 rounded">Low</span>
+                                                )}
+                                            </div>
                                         </td>
                                         <td className="px-6 py-4">
                                             <div className="flex items-center gap-2">
-                                                <Tag className="w-3.5 h-3.5 text-text-muted" />
                                                 <StatusBadge variant={product.nfc_tag_id ? 'active' : 'inactive'}>
                                                     {product.nfc_tag_id ? 'Tagged' : 'Untagged'}
                                                 </StatusBadge>
                                             </div>
                                         </td>
                                         <td className="px-6 py-4 text-right">
-                                            <div className="flex items-center justify-end gap-1">
-                                                <button className="p-2 rounded-lg text-brand-cyan hover:bg-brand-cyan/10 transition-colors" title="Map RFID">
+                                            <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                                <button className="p-2 rounded-lg text-text-muted hover:text-brand-cyan hover:bg-brand-cyan/10 transition-colors" title="Map RFID">
                                                     <Tag className="w-4 h-4" />
                                                 </button>
-                                                <button className="p-2 rounded-lg text-text-muted hover:text-text-primary hover:bg-white/5 transition-colors" title="Edit">
+                                                <button
+                                                    onClick={() => handleEdit(product)}
+                                                    className="p-2 rounded-lg text-text-muted hover:text-text-primary hover:bg-white/5 transition-colors"
+                                                    title="Edit"
+                                                >
                                                     <Edit className="w-4 h-4" />
                                                 </button>
                                                 <button className="p-2 rounded-lg text-text-muted hover:text-danger hover:bg-danger/10 transition-colors" title="Delete">
@@ -185,8 +230,13 @@ export default function ProductsPage() {
 
                 {/* Footer with count */}
                 {!isLoading && products.length > 0 && (
-                    <div className="px-6 py-4 border-t border-border-default flex items-center justify-between text-sm text-text-muted">
+                    <div className="px-6 py-4 border-t border-border-default bg-bg-surface-hover/10 flex items-center justify-between text-xs text-text-muted font-medium">
                         <span>Showing {products.length} of {total} products</span>
+                        <div className="flex gap-2">
+                            <span className="px-2">Previous</span>
+                            <span className="px-2 text-text-primary">1</span>
+                            <span className="px-2">Next</span>
+                        </div>
                     </div>
                 )}
             </div>
