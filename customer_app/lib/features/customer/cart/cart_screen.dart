@@ -88,11 +88,19 @@ class _CartScreenState extends State<CartScreen> with TickerProviderStateMixin {
            content: Text('${item['product']['name']} removed'),
            action: SnackBarAction(
              label: 'UNDO',
-             onPressed: () {
-               setState(() {
-                 _cartItems.insert(index, item);
-                 _recalculateTotals();
-               });
+             onPressed: () async {
+               // Re-add the item via API
+               final result = await ApiService.addToCart(
+                 productId: item['product']['id'],
+                 quantity: item['quantity'] ?? 1,
+               );
+               if (result['success']) {
+                 setState(() {
+                   _cartItems.insert(index.clamp(0, _cartItems.length), item);
+                   _recalculateTotals();
+                 });
+                 widget.onCartUpdated?.call();
+               }
              },
            ),
          ),

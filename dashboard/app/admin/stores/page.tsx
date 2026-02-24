@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Search, MoreHorizontal, Store as StoreIcon, Check, X, Loader2, AlertTriangle } from 'lucide-react';
 import api from '@/lib/axios';
 import StatusBadge from '@/app/components/StatusBadge';
@@ -24,34 +24,46 @@ export default function StoresList() {
     const [actionLoading, setActionLoading] = useState<string | null>(null);
     const [error, setError] = useState('');
 
-    const fetchStores = async () => {
+    const fetchStores = useCallback(async () => {
         setIsLoading(true);
         setError('');
         try {
-            const params: any = {};
+            const params: Record<string, string> = {};
             if (statusFilter !== 'all') params.status_filter = statusFilter;
             const response = await api.get('/admin/stores', { params });
-            if (response.data.success) {
+            if (response.data?.success && Array.isArray(response.data.stores)) {
                 setStores(response.data.stores);
+            } else if (Array.isArray(response.data)) {
+                setStores(response.data);
+            } else {
+                setStores([]);
             }
-        } catch (err: any) {
-            setError(err?.response?.data?.detail || 'Failed to load stores');
+        } catch (err: unknown) {
+            const msg = err instanceof Error ? err.message : 'Failed to load stores';
+            setError(msg);
         } finally {
             setIsLoading(false);
         }
-    };
+    }, [statusFilter]);
 
     useEffect(() => {
         fetchStores();
-    }, [statusFilter]);
+    }, [fetchStores]);
 
     const handleAction = async (storeId: string, action: 'approve' | 'reject') => {
         setActionLoading(storeId);
+        setError('');
         try {
             await api.patch(`/admin/stores/${storeId}/${action}`);
-            fetchStores(); // Refresh list after action
-        } catch (err: any) {
-            setError(`Failed to ${action} store. ${err?.response?.data?.detail || ''}`);
+            // Optimistic update
+            setStores(prev => prev.map(s =>
+                s.id === storeId ? { ...s, status: action === 'approve' ? 'approved' : 'rejected' } as StoreData : s
+            ));
+        } catch (err: unknown) {
+            const msg = err instanceof Error ? err.message : `Failed to ${action} store`;
+            setError(msg);
+            // Revert on failure
+            fetchStores();
         } finally {
             setActionLoading(null);
         }

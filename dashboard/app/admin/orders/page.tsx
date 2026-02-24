@@ -1,37 +1,37 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { Search, Filter, Eye, ShoppingBag, ArrowUpRight } from 'lucide-react';
+import { useState, useEffect, useCallback } from 'react';
+import { Search, Filter, ShoppingBag, ArrowUpRight, Loader2, AlertTriangle } from 'lucide-react';
 import DataTable from '@/app/components/DataTable';
 import StatusBadge from '@/app/components/StatusBadge';
 import { motion } from 'framer-motion';
+import api from '@/lib/axios';
 
 export default function AdminOrdersPage() {
     const [orders, setOrders] = useState<any[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [searchQuery, setSearchQuery] = useState('');
+    const [error, setError] = useState('');
+
+    const fetchOrders = useCallback(async () => {
+        setIsLoading(true);
+        setError('');
+        try {
+            const params: Record<string, string> = {};
+            if (searchQuery) params.search = searchQuery;
+            const res = await api.get('/admin/orders/', { params });
+            setOrders(res.data || []);
+        } catch (err: any) {
+            setError(err?.response?.data?.detail || 'Failed to load orders');
+        } finally {
+            setIsLoading(false);
+        }
+    }, [searchQuery]);
 
     useEffect(() => {
-        const fetchOrders = async () => {
-            setIsLoading(true);
-            try {
-                const res = await fetch(`http://127.0.0.1:8000/api/v1/admin/orders/?search=${searchQuery}`, {
-                    headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
-                });
-                if (res.ok) {
-                    const data = await res.json();
-                    setOrders(data);
-                }
-            } catch (e) {
-                console.error(e);
-            } finally {
-                setIsLoading(false);
-            }
-        };
-
-        const timer = setTimeout(fetchOrders, 300); // Debounce
+        const timer = setTimeout(fetchOrders, 300);
         return () => clearTimeout(timer);
-    }, [searchQuery]);
+    }, [fetchOrders]);
 
     const columns = [
         {
@@ -40,7 +40,7 @@ export default function AdminOrdersPage() {
             render: (item: any) => (
                 <div className="flex flex-col">
                     <span className="font-mono text-xs text-text-primary font-medium">{item.order_number}</span>
-                    <span className="text-[10px] text-text-muted">#{item.id.substring(0, 6)}</span>
+                    <span className="text-[10px] text-text-muted">#{item.id?.substring(0, 6)}</span>
                 </div>
             )
         },
@@ -70,13 +70,14 @@ export default function AdminOrdersPage() {
             key: 'total',
             header: 'Total',
             render: (item: any) => (
-                <span className="text-sm font-bold text-text-primary">₹{item.total_amount.toLocaleString()}</span>
+                <span className="text-sm font-bold text-text-primary">₹{item.total_amount?.toLocaleString() ?? 0}</span>
             )
         },
         {
             key: 'date',
             header: 'Date',
             render: (item: any) => {
+                if (!item.created_at) return <span className="text-text-muted">—</span>;
                 const date = new Date(item.created_at);
                 return (
                     <div className="flex flex-col">
@@ -91,7 +92,6 @@ export default function AdminOrdersPage() {
             header: 'Status',
             render: (item: any) => {
                 let variant: 'active' | 'inactive' | 'warning' | 'info' = 'info';
-                // Map API status to Badge variant
                 switch (item.status) {
                     case 'completed': variant = 'active'; break;
                     case 'cancelled':
@@ -100,8 +100,7 @@ export default function AdminOrdersPage() {
                     case 'accepted':
                     case 'processing': variant = 'info'; break;
                 }
-
-                return <StatusBadge variant={variant}>{item.status.toUpperCase()}</StatusBadge>;
+                return <StatusBadge variant={variant}>{(item.status || 'unknown').toUpperCase()}</StatusBadge>;
             }
         },
         {
@@ -115,16 +114,26 @@ export default function AdminOrdersPage() {
         }
     ];
 
+    if (error && !orders.length) {
+        return (
+            <div className="flex items-center justify-center min-h-[50vh]">
+                <div className="text-center p-8 bg-bg-surface border border-danger/20 rounded-2xl max-w-md">
+                    <AlertTriangle className="w-12 h-12 text-danger mx-auto mb-4" />
+                    <h3 className="text-lg font-bold text-text-primary mb-2">Failed to load orders</h3>
+                    <p className="text-text-secondary text-sm mb-6">{error}</p>
+                    <button onClick={fetchOrders} className="px-6 py-2.5 rounded-xl bg-brand-indigo text-white font-semibold">Retry</button>
+                </div>
+            </div>
+        );
+    }
+
     return (
         <div className="space-y-6 max-w-7xl mx-auto">
-            {/* Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                     <h2 className="text-2xl font-bold text-text-primary tracking-tight">Global Orders</h2>
                     <p className="text-text-secondary text-sm">Track transactions across the platform.</p>
                 </div>
-
-                {/* Search & Filter */}
                 <div className="flex items-center gap-3">
                     <div className="relative">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted w-4 h-4" />
@@ -142,14 +151,21 @@ export default function AdminOrdersPage() {
                 </div>
             </div>
 
-            {/* Content */}
             <motion.div
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 className="bg-bg-surface border border-border-subtle rounded-[var(--radius-xl)] shadow-sm overflow-hidden"
             >
                 {isLoading ? (
-                    <div className="p-8 text-center text-text-muted">Loading orders...</div>
+                    <div className="p-16 flex flex-col items-center justify-center">
+                        <Loader2 className="w-8 h-8 animate-spin text-brand-indigo mb-3" />
+                        <span className="text-text-muted text-sm">Loading orders...</span>
+                    </div>
+                ) : orders.length === 0 ? (
+                    <div className="p-16 flex flex-col items-center justify-center">
+                        <ShoppingBag className="w-12 h-12 text-text-muted/30 mb-3" />
+                        <p className="text-text-muted">No orders found.</p>
+                    </div>
                 ) : (
                     <DataTable columns={columns} data={orders} />
                 )}

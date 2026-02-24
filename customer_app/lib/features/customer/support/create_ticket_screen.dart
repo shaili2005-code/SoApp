@@ -15,7 +15,7 @@ class _CreateTicketScreenState extends State<CreateTicketScreen> {
   String _selectedCategory = 'general';
   String _selectedPriority = 'medium';
   bool _isLoading = false;
-  final SupportService _supportService = SupportService();
+
 
   final List<String> _categories = ['general', 'order', 'payment', 'account', 'technical', 'other'];
 
@@ -25,7 +25,7 @@ class _CreateTicketScreenState extends State<CreateTicketScreen> {
     setState(() => _isLoading = true);
 
     try {
-      await _supportService.createTicket(
+      await SupportService.createTicket(
         _subjectController.text,
         _descriptionController.text,
         _selectedCategory,

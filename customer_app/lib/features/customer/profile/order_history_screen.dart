@@ -74,41 +74,41 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Header
-          Text(
-            'Order History',
-            style: TextStyle(
-              color: AppColors.textPrimary,
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        title: Text('Order History', style: AppTextStyles.heading),
+        centerTitle: false,
+        backgroundColor: Colors.white,
+        elevation: 0,
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '${_orders.length} orders',
+              style: TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 14,
+              ),
             ),
-          ),
-          Text(
-            '${_orders.length} orders',
-            style: TextStyle(
-              color: AppColors.textSecondary,
-              fontSize: 14,
+
+            const SizedBox(height: 20),
+
+            // Content
+            Expanded(
+              child: _isLoading
+                  ? Center(
+                      child: CircularProgressIndicator(color: AppColors.primary),
+                    )
+                  : _orders.isEmpty
+                      ? _buildEmptyState()
+                      : _buildOrdersList(),
             ),
-          ),
-
-          const SizedBox(height: 20),
-
-          // Content
-          Expanded(
-            child: _isLoading
-                ? Center(
-                    child: CircularProgressIndicator(color: AppColors.primary),
-                  )
-                : _orders.isEmpty
-                    ? _buildEmptyState()
-                    : _buildOrdersList(),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -272,7 +272,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen>
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Text(
-                      '\$${(order['total_amount'] as num).toStringAsFixed(2)}',
+                      '₹${(order['total_amount'] as num).toStringAsFixed(2)}',
                       style: TextStyle(
                         color: AppColors.success,
                         fontSize: 17,

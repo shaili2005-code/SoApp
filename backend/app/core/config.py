@@ -36,6 +36,16 @@ class Settings(BaseSettings):
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7     # 7 days (long-lived)
     
     # ===================
+    # Single System Admin (Auto-provisioned on first startup)
+    # ===================
+    # These define the ONE admin account for the entire platform.
+    # On startup, if no admin exists in DB, one is created with these credentials.
+    # Admin CANNOT be created via registration or any public API.
+    ADMIN_EMAIL: str = "admin@soapp.com"
+    ADMIN_PASSWORD: str = "adminpassword123"
+    ADMIN_NAME: str = "Platform Admin"
+    
+    # ===================
     # CORS (Production-safe defaults)
     # ===================
     CORS_ORIGINS: List[str] = [
@@ -90,7 +100,7 @@ class Settings(BaseSettings):
                 UserWarning,
                 stacklevel=2,
             )
-        return [origin for origin in v if origin != "*"]
+        return v
     
     class Config:
         env_file = ".env"

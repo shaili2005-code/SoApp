@@ -21,6 +21,9 @@ export default function AdminAnalyticsPage() {
         );
     }
 
+    const revenueGrowth = stats?.revenue.growth ?? 0;
+    const usersGrowth = stats?.users.growth ?? 0;
+
     return (
         <div className="space-y-8">
             <div className="mb-8">
@@ -32,8 +35,8 @@ export default function AdminAnalyticsPage() {
             <div className="grid gap-6 md:grid-cols-3">
                 <MetricCard
                     title="Platform Revenue Growth"
-                    value={`${(stats?.revenue.growth ?? 0) > 0 ? '+' : ''}${stats?.revenue.growth ?? 0}%`}
-                    trend={stats?.revenue.growth ?? 0}
+                    value={`${revenueGrowth > 0 ? '+' : ''}${revenueGrowth}%`}
+                    trend={revenueGrowth}
                     trendLabel="vs last month"
                     icon={TrendingUp}
                     delay={0}
@@ -41,8 +44,8 @@ export default function AdminAnalyticsPage() {
                 />
                 <MetricCard
                     title="User Acquisition"
-                    value={`${stats?.users.growth ?? 0 > 0 ? '+' : ''}${stats?.users.growth ?? 0}%`}
-                    trend={stats?.users.growth ?? 0}
+                    value={`${usersGrowth > 0 ? '+' : ''}${usersGrowth}%`}
+                    trend={usersGrowth}
                     trendLabel="new users vs last month"
                     icon={Users}
                     delay={0.1}
@@ -64,7 +67,7 @@ export default function AdminAnalyticsPage() {
                             subtitle="Total platform revenue (30 days)"
                             data={stats?.revenue_trend || []}
                             color="#22C55E"
-                            growth={stats?.revenue.growth}
+                            growth={revenueGrowth}
                             valuePrefix="₹"
                             delay={0.2}
                         />
@@ -73,7 +76,7 @@ export default function AdminAnalyticsPage() {
                             subtitle="New user registrations (30 days)"
                             data={stats?.user_growth_trend || []}
                             color="#6366F1"
-                            growth={stats?.users.growth}
+                            growth={usersGrowth}
                             delay={0.3}
                         />
                     </>

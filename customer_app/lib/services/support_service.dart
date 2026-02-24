@@ -1,7 +1,8 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:soapp/services/api_service.dart';
-import 'package:soapp/core/constants/api_constants.dart';
+import 'package:soapp/services/api_config.dart';
+import 'package:soapp/services/auth_storage.dart';
 
 class SupportTicket {
   final String id;
@@ -71,53 +72,95 @@ class TicketMessage {
 }
 
 class SupportService {
-  final ApiService _apiService = ApiService();
+  static Future<Map<String, String>> _getAuthHeaders() async {
+    final token = await AuthStorage.getToken();
+    return {
+      'Content-Type': 'application/json',
+      if (token != null) 'Authorization': 'Bearer $token',
+    };
+  }
 
-  Future<List<SupportTicket>> getMyTickets() async {
-    final response = await _apiService.get('/customer/support/');
-    
-    if (response.statusCode == 200) {
-      final List<dynamic> data = jsonDecode(response.body);
-      return data.map((json) => SupportTicket.fromJson(json)).toList();
-    } else {
-      throw Exception('Failed to load tickets');
+  static Future<List<SupportTicket>> getMyTickets() async {
+    try {
+      final response = await http.get(
+        Uri.parse('${ApiConfig.baseUrl}/api/v1/customer/support/'),
+        headers: await _getAuthHeaders(),
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        final List<dynamic> tickets = data is List ? data : (data['tickets'] ?? []);
+        return tickets.map((json) => SupportTicket.fromJson(json)).toList();
+      } else {
+        throw Exception('Failed to load tickets');
+      }
+    } catch (e) {
+      throw Exception('Failed to load tickets: $e');
     }
   }
 
-  Future<SupportTicket> createTicket(String subject, String description, String category, String priority) async {
-    final response = await _apiService.post('/customer/support/', body: {
-      'subject': subject,
-      'description': description,
-      'category': category,
-      'priority': priority,
-    });
+  static Future<SupportTicket> createTicket(
+    String subject,
+    String description,
+    String category,
+    String priority,
+  ) async {
+    try {
+      final response = await http.post(
+        Uri.parse('${ApiConfig.baseUrl}/api/v1/customer/support/'),
+        headers: await _getAuthHeaders(),
+        body: jsonEncode({
+          'subject': subject,
+          'description': description,
+          'category': category,
+          'priority': priority,
+        }),
+      );
 
-    if (response.statusCode == 201) {
-      return SupportTicket.fromJson(jsonDecode(response.body));
-    } else {
-      throw Exception('Failed to create ticket');
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        return SupportTicket.fromJson(jsonDecode(response.body));
+      } else {
+        throw Exception('Failed to create ticket');
+      }
+    } catch (e) {
+      throw Exception('Failed to create ticket: $e');
     }
   }
 
-  Future<SupportTicket> getTicketDetail(String ticketId) async {
-    final response = await _apiService.get('/customer/support/$ticketId');
+  static Future<SupportTicket> getTicketDetail(String ticketId) async {
+    try {
+      final response = await http.get(
+        Uri.parse('${ApiConfig.baseUrl}/api/v1/customer/support/$ticketId'),
+        headers: await _getAuthHeaders(),
+      );
 
-    if (response.statusCode == 200) {
-      return SupportTicket.fromJson(jsonDecode(response.body));
-    } else {
-      throw Exception('Failed to load ticket details');
+      if (response.statusCode == 200) {
+        return SupportTicket.fromJson(jsonDecode(response.body));
+      } else {
+        throw Exception('Failed to load ticket details');
+      }
+    } catch (e) {
+      throw Exception('Failed to load ticket details: $e');
     }
   }
 
-  Future<TicketMessage> replyToTicket(String ticketId, String message) async {
-    final response = await _apiService.post('/customer/support/$ticketId/reply', body: {
-      'message': message,
-    });
+  static Future<TicketMessage> replyToTicket(String ticketId, String message) async {
+    try {
+      final response = await http.post(
+        Uri.parse('${ApiConfig.baseUrl}/api/v1/customer/support/$ticketId/reply'),
+        headers: await _getAuthHeaders(),
+        body: jsonEncode({
+          'message': message,
+        }),
+      );
 
-    if (response.statusCode == 200) {
-      return TicketMessage.fromJson(jsonDecode(response.body));
-    } else {
-      throw Exception('Failed to send reply');
+      if (response.statusCode == 200) {
+        return TicketMessage.fromJson(jsonDecode(response.body));
+      } else {
+        throw Exception('Failed to send reply');
+      }
+    } catch (e) {
+      throw Exception('Failed to send reply: $e');
     }
   }
 }

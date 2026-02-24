@@ -1,18 +1,18 @@
 // ============================================================
-// animated_button.dart - Standardized Primary Button
+// animated_button.dart — Premium Gradient Button
 // ============================================================
-// Clean, solid-color button with:
-// - Solid AppColors.primary background (no gradient)
-// - Scale animation on tap
-// - Loading state with dots
-// - Standardized 48px height
+// Features:
+// - Gradient fill (Blue → Cyan, matching logo)
+// - Scale 0.96 press animation
+// - Loading dots animation
+// - Subtle elevation shadow
 // ============================================================
 
 import 'package:flutter/material.dart';
 import 'package:soapp/utils/theme.dart';
 import 'package:soapp/utils/design_tokens.dart';
 
-/// AnimatedButton - Primary CTA button with tap scale animation
+/// AnimatedButton — Primary CTA button with gradient fill and tap animation
 class AnimatedButton extends StatefulWidget {
   final String text;
   final VoidCallback? onPressed;
@@ -20,7 +20,6 @@ class AnimatedButton extends StatefulWidget {
   final double? width;
   final double height;
   final IconData? icon;
-  // Kept for backward compat but ignored — always solid primary
   final Gradient? gradient;
 
   const AnimatedButton({
@@ -105,14 +104,22 @@ class _AnimatedButtonState extends State<AnimatedButton>
           width: widget.width ?? double.infinity,
           height: widget.height,
           decoration: BoxDecoration(
-            color: enabled ? AppColors.primary : Colors.grey.shade400,
+            gradient: enabled
+                ? (widget.gradient ?? AppColors.buttonGradient)
+                : null,
+            color: enabled ? null : Colors.grey.shade400,
             borderRadius: Radii.buttonRadius,
             boxShadow: enabled && !widget.isLoading
                 ? [
                     BoxShadow(
-                      color: AppColors.primary.withValues(alpha: 0.25),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
+                      color: AppColors.primary.withValues(alpha: 0.3),
+                      blurRadius: 16,
+                      offset: const Offset(0, 6),
+                    ),
+                    BoxShadow(
+                      color: AppColors.accent.withValues(alpha: 0.15),
+                      blurRadius: 8,
+                      offset: const Offset(0, 3),
                     ),
                   ]
                 : null,
@@ -133,7 +140,11 @@ class _AnimatedButtonState extends State<AnimatedButton>
                       ],
                       Text(
                         widget.text,
-                        style: AppTextStyles.button,
+                        style: AppTextStyles.button.copyWith(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.3,
+                        ),
                       ),
                     ],
                   ),

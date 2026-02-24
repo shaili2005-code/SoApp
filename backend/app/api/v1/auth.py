@@ -50,7 +50,12 @@ async def get_current_user(
 
 def _issue_tokens(user: User) -> Token:
     """Issue access + refresh token pair for a user."""
-    token_data = {"sub": user.id, "role": user.role, "email": user.email, "full_name": user.full_name or ""}
+    token_data = {
+        "sub": str(user.id),
+        "role": user.role,
+        "email": user.email,
+        "full_name": user.full_name or "",
+    }
     
     access_token = create_access_token(
         data=token_data,
@@ -242,3 +247,79 @@ async def read_users_me(current_user: User = Depends(get_current_user)):
     Get current user details.
     """
     return current_user
+
+
+@router.patch("/me")
+async def update_my_profile(
+    updates: dict,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Update current user's profile fields.
+    Only allows updating: full_name.
+    Email and role cannot be changed via this endpoint.
+    """
+    allowed_fields = {"full_name"}
+    applied = {}
+
+    for field, value in updates.items():
+        if field in allowed_fields and value is not None:
+            setattr(current_user, field, str(value).strip())
+            applied[field] = str(value).strip()
+
+    if not applied:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No valid fields to update. Allowed: full_name",
+        )
+
+    db.add(current_user)
+    await db.commit()
+    await db.refresh(current_user)
+
+    return {
+        "success": True,
+        "message": "Profile updated",
+        "updated_fields": list(applied.keys()),
+    }
+
+
+@router.post("/change-password")
+async def change_password(
+    body: dict,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Change current user's password.
+    Requires current_password and new_password.
+    """
+    current_password = body.get("current_password", "")
+    new_password = body.get("new_password", "")
+
+    if not current_password or not new_password:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Both current_password and new_password are required",
+        )
+
+    if len(new_password) < 8:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="New password must be at least 8 characters",
+        )
+
+    # Verify current password
+    if not verify_password(current_password, current_user.hashed_password):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Current password is incorrect",
+        )
+
+    # Update password
+    current_user.hashed_password = get_password_hash(new_password)
+    db.add(current_user)
+    await db.commit()
+
+    return {"success": True, "message": "Password changed successfully"}

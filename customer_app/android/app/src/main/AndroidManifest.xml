@@ -2,11 +2,14 @@
     <!-- NFC Permission -->
     <uses-permission android:name="android.permission.NFC" />
     <uses-feature android:name="android.hardware.nfc" android:required="false" />
+    <!-- Internet Permission (required for API calls) -->
+    <uses-permission android:name="android.permission.INTERNET" />
     
     <application
-        android:label="flutter_application_1"
+        android:label="SoApp"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:usesCleartextTraffic="true">
         <activity
             android:name=".MainActivity"
             android:exported="true"

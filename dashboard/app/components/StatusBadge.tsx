@@ -2,40 +2,41 @@
 
 import { cn } from '@/lib/utils';
 
-type BadgeVariant = 'approved' | 'pending' | 'rejected' | 'active' | 'inactive' | 'info';
+type BadgeVariant = 'active' | 'inactive' | 'pending' | 'approved' | 'rejected' | 'warning' | 'info';
 
 interface StatusBadgeProps {
     variant: BadgeVariant;
     children: React.ReactNode;
     className?: string;
+    dot?: boolean;
 }
 
-const variantStyles: Record<BadgeVariant, string> = {
-    approved: 'bg-success/15 text-success border-success/20',
-    active: 'bg-success/15 text-success border-success/20',
-    pending: 'bg-warning/15 text-warning border-warning/20',
-    rejected: 'bg-danger/15 text-danger border-danger/20',
-    inactive: 'bg-text-muted/15 text-text-muted border-text-muted/20',
-    info: 'bg-brand-cyan/15 text-brand-cyan border-brand-cyan/20',
+const variantStyles: Record<BadgeVariant, { bg: string; text: string; dot: string; border: string }> = {
+    active:   { bg: 'bg-success/10', text: 'text-success', dot: 'bg-success', border: 'border-success/20' },
+    approved: { bg: 'bg-success/10', text: 'text-success', dot: 'bg-success', border: 'border-success/20' },
+    inactive: { bg: 'bg-danger/10',  text: 'text-danger',  dot: 'bg-danger',  border: 'border-danger/20' },
+    rejected: { bg: 'bg-danger/10',  text: 'text-danger',  dot: 'bg-danger',  border: 'border-danger/20' },
+    pending:  { bg: 'bg-warning/10', text: 'text-warning', dot: 'bg-warning', border: 'border-warning/20' },
+    warning:  { bg: 'bg-warning/10', text: 'text-warning', dot: 'bg-warning', border: 'border-warning/20' },
+    info:     { bg: 'bg-info/10',    text: 'text-info',    dot: 'bg-info',    border: 'border-info/20' },
 };
 
-export default function StatusBadge({ variant, children, className }: StatusBadgeProps) {
+export default function StatusBadge({ variant, children, className, dot = true }: StatusBadgeProps) {
+    const style = variantStyles[variant] || variantStyles.info;
+
     return (
         <span
             className={cn(
-                'inline-flex items-center px-2.5 py-0.5 rounded-[var(--radius-badge)] text-xs font-semibold border',
-                variantStyles[variant],
+                'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wide border',
+                style.bg,
+                style.text,
+                style.border,
                 className
             )}
         >
-            <span className={cn(
-                'w-1.5 h-1.5 rounded-full mr-1.5',
-                variant === 'approved' || variant === 'active' ? 'bg-success' :
-                    variant === 'pending' ? 'bg-warning' :
-                        variant === 'rejected' ? 'bg-danger' :
-                            variant === 'info' ? 'bg-brand-cyan' :
-                                'bg-text-muted'
-            )} />
+            {dot && (
+                <span className={cn('w-1.5 h-1.5 rounded-full shrink-0', style.dot)} />
+            )}
             {children}
         </span>
     );

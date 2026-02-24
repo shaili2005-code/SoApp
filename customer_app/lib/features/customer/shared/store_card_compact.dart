@@ -23,7 +23,7 @@ class StoreCardCompact extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.05),
+              color: Colors.black.withValues(alpha: 0.05),
               blurRadius: 10,
               offset: const Offset(0, 4),
             ),
@@ -101,7 +101,7 @@ class StoreCardCompact extends StatelessWidget {
                         icon: Icons.star_rounded,
                         text: '${store['rating'] ?? 4.5}',
                         color: AppColors.warning,
-                        bgColor: AppColors.warning.withOpacity(0.1),
+                        bgColor: AppColors.warning.withValues(alpha: 0.1),
                       ),
                       const SizedBox(width: 8),
                       Expanded(
@@ -109,7 +109,7 @@ class StoreCardCompact extends StatelessWidget {
                           icon: Icons.location_on_rounded,
                           text: '${store['distance_km'] ?? "2.5"} km',
                           color: AppColors.primary,
-                          bgColor: AppColors.primary.withOpacity(0.1),
+                          bgColor: AppColors.primary.withValues(alpha: 0.1),
                         ),
                       ),
                     ],

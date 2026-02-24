@@ -1,37 +1,37 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { Search, Filter, Ban, CheckCircle, Package } from 'lucide-react';
+import { useState, useEffect, useCallback } from 'react';
+import { Search, Filter, Ban, Package, Loader2, AlertTriangle } from 'lucide-react';
 import DataTable from '@/app/components/DataTable';
 import StatusBadge from '@/app/components/StatusBadge';
 import { motion } from 'framer-motion';
+import api from '@/lib/axios';
 
 export default function AdminProductsPage() {
     const [products, setProducts] = useState<any[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [searchQuery, setSearchQuery] = useState('');
+    const [error, setError] = useState('');
+
+    const fetchProducts = useCallback(async () => {
+        setIsLoading(true);
+        setError('');
+        try {
+            const params: Record<string, string> = {};
+            if (searchQuery) params.search = searchQuery;
+            const res = await api.get('/admin/products/', { params });
+            setProducts(res.data || []);
+        } catch (err: any) {
+            setError(err?.response?.data?.detail || 'Failed to load products');
+        } finally {
+            setIsLoading(false);
+        }
+    }, [searchQuery]);
 
     useEffect(() => {
-        const fetchProducts = async () => {
-            setIsLoading(true);
-            try {
-                const res = await fetch(`http://127.0.0.1:8000/api/v1/admin/products/?search=${searchQuery}`, {
-                    headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
-                });
-                if (res.ok) {
-                    const data = await res.json();
-                    setProducts(data);
-                }
-            } catch (e) {
-                console.error(e);
-            } finally {
-                setIsLoading(false);
-            }
-        };
-
-        const timer = setTimeout(fetchProducts, 300); // Debounce
+        const timer = setTimeout(fetchProducts, 300);
         return () => clearTimeout(timer);
-    }, [searchQuery]);
+    }, [fetchProducts]);
 
     const columns = [
         {
@@ -67,20 +67,18 @@ export default function AdminProductsPage() {
             key: 'stock',
             header: 'Stock',
             render: (item: any) => (
-                <div className="flex items-center gap-2">
-                    <span className={`text-sm font-medium ${item.stock === 0 ? 'text-danger' : item.stock < 10 ? 'text-warning' : 'text-text-secondary'}`}>
-                        {item.stock}
-                    </span>
-                </div>
+                <span className={`text-sm font-medium ${item.stock === 0 ? 'text-danger' : item.stock < 10 ? 'text-warning' : 'text-text-secondary'}`}>
+                    {item.stock ?? item.stock_quantity ?? 0}
+                </span>
             )
         },
         {
             key: 'status',
             header: 'Status',
             render: (item: any) => {
-                const variant = item.status === 'active' ? 'active' : (!item.is_active || item.stock === 0) ? 'inactive' : 'warning';
-                // Backend returns is_active bool, checking stock for status derivation or just use is_active
-                const statusLabel = item.stock === 0 ? 'Out of Stock' : item.is_active ? 'Active' : 'Inactive';
+                const stock = item.stock ?? item.stock_quantity ?? 0;
+                const variant = stock === 0 ? 'inactive' : item.is_active ? 'active' : 'warning';
+                const statusLabel = stock === 0 ? 'Out of Stock' : item.is_active ? 'Active' : 'Inactive';
                 return <StatusBadge variant={variant}>{statusLabel}</StatusBadge>;
             }
         },
@@ -88,24 +86,33 @@ export default function AdminProductsPage() {
             key: 'actions',
             header: 'Actions',
             render: (item: any) => (
-                <div className="flex gap-2">
-                    <button className="p-1.5 hover:bg-bg-surface-hover rounded-md text-text-muted hover:text-danger transition-colors" title="Suspend Product">
-                        <Ban size={16} />
-                    </button>
-                </div>
+                <button className="p-1.5 hover:bg-bg-surface-hover rounded-md text-text-muted hover:text-danger transition-colors" title="Suspend Product">
+                    <Ban size={16} />
+                </button>
             )
         }
     ];
 
+    if (error && !products.length) {
+        return (
+            <div className="flex items-center justify-center min-h-[50vh]">
+                <div className="text-center p-8 bg-bg-surface border border-danger/20 rounded-2xl max-w-md">
+                    <AlertTriangle className="w-12 h-12 text-danger mx-auto mb-4" />
+                    <h3 className="text-lg font-bold text-text-primary mb-2">Failed to load products</h3>
+                    <p className="text-text-secondary text-sm mb-6">{error}</p>
+                    <button onClick={fetchProducts} className="px-6 py-2.5 rounded-xl bg-brand-indigo text-white font-semibold">Retry</button>
+                </div>
+            </div>
+        );
+    }
+
     return (
         <div className="space-y-6 max-w-7xl mx-auto">
-            {/* Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                     <h2 className="text-2xl font-bold text-text-primary tracking-tight">Global Products</h2>
                     <p className="text-text-secondary text-sm">Monitor inventory across all stores.</p>
                 </div>
-                {/* Search & Filter */}
                 <div className="flex items-center gap-3">
                     <div className="relative">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted w-4 h-4" />
@@ -123,14 +130,21 @@ export default function AdminProductsPage() {
                 </div>
             </div>
 
-            {/* Content */}
             <motion.div
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 className="bg-bg-surface border border-border-subtle rounded-[var(--radius-xl)] shadow-sm overflow-hidden"
             >
                 {isLoading ? (
-                    <div className="p-8 text-center text-text-muted">Loading products...</div>
+                    <div className="p-16 flex flex-col items-center justify-center">
+                        <Loader2 className="w-8 h-8 animate-spin text-brand-indigo mb-3" />
+                        <span className="text-text-muted text-sm">Loading products...</span>
+                    </div>
+                ) : products.length === 0 ? (
+                    <div className="p-16 flex flex-col items-center justify-center">
+                        <Package className="w-12 h-12 text-text-muted/30 mb-3" />
+                        <p className="text-text-muted">No products found.</p>
+                    </div>
                 ) : (
                     <DataTable columns={columns} data={products} />
                 )}

@@ -2,7 +2,7 @@
 // api_config.dart - API Configuration
 // ============================================================
 // This file contains all the configuration for connecting to
-// the backend server. Change baseUrl when deploying to production.
+// the backend server. Auto-detects the right URL per platform.
 // ============================================================
 
 /// API Configuration class
@@ -16,13 +16,10 @@ class ApiConfig {
   /// For iOS simulator: use 'http://localhost:8000'
   /// For Android emulator: use 'http://10.0.2.2:8000'
   /// For real device: use your computer's IP like 'http://192.168.1.x:8000'
-  /// For web: use 'http://localhost:8000'
-  static String get baseUrl {
-    // For iOS Simulator / macOS: use 'http://localhost:8000'
-    // For Android Emulator: use 'http://10.0.2.2:8000'
-    // For Physical Device: use your computer's LAN IP (e.g., http://192.168.1.x:8000)
-    return 'http://localhost:8000';
-  }
+  /// Base URL — always localhost.
+  /// Physical Android devices use `adb reverse tcp:8000 tcp:8000`
+  /// to tunnel localhost on phone → localhost on Mac.
+  static const String baseUrl = 'http://localhost:8000';
   
   // ============================================================
   // API ENDPOINTS

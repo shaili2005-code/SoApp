@@ -2,7 +2,7 @@ import axios from 'axios';
 import Cookies from 'js-cookie';
 
 const api = axios.create({
-    baseURL: 'http://127.0.0.1:8000/api/v1', // Hardcoded for immediate fix
+    baseURL: 'http://127.0.0.1:8000/api/v1',
     withCredentials: false,
     headers: {
         'Content-Type': 'application/json',
@@ -21,17 +21,27 @@ api.interceptors.request.use(
     (error) => Promise.reject(error)
 );
 
-// Response interceptor to handle 401/403 errors globally
+// Response interceptor — only redirect on 401 for NON-auth endpoints
 api.interceptors.response.use(
     (response) => response,
     (error) => {
-        if (error.response && (error.response.status === 401 || error.response.status === 403)) {
-            // If unauthorized, redirect to login unless already there
-            if (typeof window !== 'undefined' && !window.location.pathname.includes('/login')) {
-                Cookies.remove('token');
-                window.location.href = '/login';
-            }
+        if (typeof window === 'undefined') return Promise.reject(error);
+
+        const status = error.response?.status;
+        const requestUrl = error.config?.url || '';
+        const isAuthEndpoint = requestUrl.includes('/auth/login') || 
+                                requestUrl.includes('/auth/register') || 
+                                requestUrl.includes('/auth/refresh');
+        const isOnLoginPage = window.location.pathname.includes('/login');
+
+        // Only redirect to login on 401 if:
+        // 1. It's NOT an auth endpoint (login/register shouldn't redirect)
+        // 2. We're NOT already on the login page
+        if (status === 401 && !isAuthEndpoint && !isOnLoginPage) {
+            Cookies.remove('token');
+            window.location.href = '/login';
         }
+
         return Promise.reject(error);
     }
 );

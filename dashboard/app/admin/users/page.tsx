@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { Search, MoreHorizontal, User, Shield, ShieldAlert, Loader2 } from 'lucide-react';
+import { useState, useEffect, useCallback } from 'react';
+import { Search, MoreHorizontal, Shield, Loader2, AlertTriangle } from 'lucide-react';
 import api from '@/lib/axios';
 import StatusBadge from '@/app/components/StatusBadge';
 
@@ -27,29 +27,43 @@ export default function UsersList() {
     const [searchQuery, setSearchQuery] = useState('');
     const [error, setError] = useState('');
 
-    const fetchUsers = async () => {
+    const fetchUsers = useCallback(async () => {
         setIsLoading(true);
         setError('');
         try {
             const response = await api.get('/admin/users');
-            if (response.data.success) {
+            if (response.data?.success) {
+                setUsers(response.data.users ?? []);
+            } else if (Array.isArray(response.data)) {
+                setUsers(response.data);
+            } else if (response.data?.users) {
                 setUsers(response.data.users);
+            } else {
+                setUsers([]);
             }
-        } catch (err: any) {
-            setError(err?.response?.data?.detail || 'Failed to load users');
+        } catch (err: unknown) {
+            const msg = err instanceof Error ? err.message : 'Failed to load users';
+            setError(msg);
         } finally {
             setIsLoading(false);
         }
-    };
+    }, []);
 
     useEffect(() => {
         fetchUsers();
-    }, []);
+    }, [fetchUsers]);
 
+    // Filter out admin from display list (single-admin system — admin manages others, not themselves here)
     const filteredUsers = users.filter(user => {
+        // Never show admin users in the management list.
+        // SoApp uses a single system admin — admin is not manageable via UI.
+        if (user.role === 'admin') return false;
+
         const matchesRole = roleFilter === 'all' || user.role === roleFilter;
-        const matchesSearch = user.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            (user.full_name && user.full_name.toLowerCase().includes(searchQuery.toLowerCase()));
+        const q = searchQuery.toLowerCase();
+        const matchesSearch = !searchQuery ||
+            user.email.toLowerCase().includes(q) ||
+            (user.full_name && user.full_name.toLowerCase().includes(q));
         return matchesRole && matchesSearch;
     });
 
@@ -57,11 +71,12 @@ export default function UsersList() {
         return (
             <div className="flex items-center justify-center min-h-[50vh]">
                 <div className="text-center p-8 bg-bg-surface border border-danger/20 rounded-2xl max-w-md">
+                    <AlertTriangle className="w-12 h-12 text-danger mx-auto mb-4" />
                     <h3 className="text-lg font-bold text-text-primary mb-2">Failed to load users</h3>
                     <p className="text-text-secondary text-sm mb-6">{error}</p>
                     <button
                         onClick={fetchUsers}
-                        className="px-6 py-2.5 rounded-xl bg-brand-indigo text-white font-semibold hover:bg-brand-indigo-light transition-colors"
+                        className="px-6 py-2.5 rounded-xl bg-brand-indigo text-white font-semibold hover:bg-brand-indigo/80 transition-colors"
                     >
                         Retry
                     </button>
@@ -93,7 +108,6 @@ export default function UsersList() {
                         <option value="all">All Roles</option>
                         <option value="customer">Customers</option>
                         <option value="store">Store Owners</option>
-                        <option value="admin">Admins</option>
                     </select>
                 </div>
             </div>
@@ -138,11 +152,11 @@ export default function UsersList() {
                                         </div>
                                     </td>
                                     <td className="px-6 py-4">
-                                        <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border ${user.role === 'admin' ? 'bg-brand-indigo/15 text-brand-indigo border-brand-indigo/20' :
-                                            user.role === 'store' ? 'bg-brand-cyan/15 text-brand-cyan border-brand-cyan/20' :
-                                                'bg-text-muted/10 text-text-muted border-text-muted/20'
-                                            }`}>
-                                            {user.role === 'admin' && <ShieldAlert className="w-3 h-3" />}
+                                        <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border ${
+                                            user.role === 'store'
+                                                ? 'bg-brand-cyan/15 text-brand-cyan border-brand-cyan/20'
+                                                : 'bg-text-muted/10 text-text-muted border-text-muted/20'
+                                        }`}>
                                             {user.role === 'store' && <Shield className="w-3 h-3" />}
                                             {roleLabels[user.role] || user.role}
                                         </span>
@@ -153,7 +167,9 @@ export default function UsersList() {
                                         </StatusBadge>
                                     </td>
                                     <td className="px-6 py-4 text-text-muted text-sm">
-                                        {new Date(user.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                                        {user.created_at
+                                            ? new Date(user.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+                                            : '—'}
                                     </td>
                                     <td className="px-6 py-4 text-right">
                                         <button className="p-2 rounded-lg text-text-muted hover:text-text-primary hover:bg-white/5 transition-colors">

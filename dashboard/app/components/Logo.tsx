@@ -1,44 +1,60 @@
+'use client';
+
+import Image from 'next/image';
+import Link from 'next/link';
 import { cn } from '@/lib/utils';
 
-export default function Logo({ className, iconOnly = false }: { className?: string, iconOnly?: boolean }) {
-    return (
-        <div className={cn("flex items-center gap-2 font-bold tracking-tight select-none", className)}>
-            <div className="relative w-8 h-8 flex items-center justify-center">
-                <svg
-                    viewBox="0 0 32 32"
-                    fill="none"
-                    xmlns="http://www.w3.org/2000/svg"
-                    className="w-full h-full drop-shadow-[0_0_15px_rgba(14,165,233,0.3)]"
-                >
-                    <defs>
-                        <linearGradient id="gradient-logo" x1="4" y1="2" x2="28" y2="30" gradientUnits="userSpaceOnUse">
-                            <stop stopColor="#0EA5E9" /> {/* Sky-500 */}
-                            <stop offset="1" stopColor="#10B981" /> {/* Emerald-500 */}
-                        </linearGradient>
-                    </defs>
+interface LogoProps {
+    className?: string;
+    collapsed?: boolean;
+    linkTo?: string;
+    size?: 'sm' | 'md' | 'lg' | 'xl';
+    asLink?: boolean;
+}
 
-                    {/* Main A Shape */}
-                    <path
-                        d="M16 2L6 28H12L14 22H18L20 28H26L16 2Z"
-                        fill="white"
-                        className="dark:fill-white fill-slate-900"
-                    />
+export default function Logo({ className, collapsed = false, linkTo = '/', size = 'md', asLink = true }: LogoProps) {
+    const sizes = {
+        sm: { img: 28, text: 'text-lg', gap: 'gap-2' },
+        md: { img: 36, text: 'text-xl', gap: 'gap-2.5' },
+        lg: { img: 44, text: 'text-2xl', gap: 'gap-3' },
+        xl: { img: 52, text: 'text-3xl', gap: 'gap-3' },
+    };
 
-                    {/* Lightning Bolt Cutout/Overlay */}
-                    <path
-                        d="M19 11L13 18H16L14.5 24L20.5 16H17.5L19 11Z"
-                        fill="url(#gradient-logo)"
-                        stroke="var(--color-bg-deep)"
-                        strokeWidth="1.5"
-                        strokeLinejoin="round"
-                    />
-                </svg>
-            </div>
-            {!iconOnly && (
-                <span className="text-xl text-text-primary font-extrabold tracking-tighter">
-                    So<span className="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 to-emerald-400">App</span>
+    const s = sizes[size];
+
+    const content = (
+        <>
+            <Image
+                src="/logo.png"
+                alt="SoApp"
+                width={s.img}
+                height={s.img}
+                className="shrink-0 select-none drop-shadow-md"
+                priority
+            />
+            {!collapsed && (
+                <span className={cn(
+                    s.text,
+                    'font-black tracking-tight select-none',
+                    'bg-gradient-to-r from-[#6366F1] via-[#22D3EE] to-[#6366F1] bg-clip-text text-transparent'
+                )}>
+                    SoApp
                 </span>
             )}
-        </div>
+        </>
+    );
+
+    if (!asLink) {
+        return (
+            <div className={cn('flex items-center', s.gap, 'group', className)}>
+                {content}
+            </div>
+        );
+    }
+
+    return (
+        <Link href={linkTo} className={cn('flex items-center', s.gap, 'group', className)}>
+            {content}
+        </Link>
     );
 }

@@ -1,45 +1,54 @@
+'use client';
+
 import { useQuery } from '@tanstack/react-query';
 import api from '@/lib/axios';
 import { useRouter } from 'next/navigation';
+import { useEffect } from 'react';
 import Cookies from 'js-cookie';
-
-export interface User {
-    id: string;
-    email: string;
-    full_name?: string;
-    role: 'customer' | 'store' | 'admin';
-    is_active: boolean;
-}
+import type { User } from '@/types';
 
 export function useAuth(requiredRole?: 'store' | 'admin') {
     const router = useRouter();
 
-    const { data: user, isLoading, error } = useQuery<User>({
+    const { data: user, isLoading, error, refetch } = useQuery<User>({
         queryKey: ['user'],
         queryFn: async () => {
             const response = await api.get('/auth/me');
             return response.data;
         },
         retry: false,
+        staleTime: 5 * 60 * 1000,
+        gcTime: 10 * 60 * 1000,
     });
 
-    // Handle redirection based on role or error
-    if (!isLoading) {
+    useEffect(() => {
+        if (isLoading) return;
         if (error || !user) {
-            // Only redirect if we are not already on login page
-            // But hooks run on every render.
-            // We should let the component handle redirection or do it here carefully.
-            // For a guard, we want to return loading state until we are sure.
+            Cookies.remove('token');
+            router.replace('/login');
+            return;
         }
-
-        // Check role if required
-        if (user && requiredRole && user.role !== requiredRole) {
-            // Redirect to appropriate dashboard or access denied
-            // But maybe the user is 'admin' trying to access 'store'? 
-            // Admin might have access to store views? No, strict role separation for now.
-            // Or maybe show "Access Denied" component.
+        if (requiredRole && user.role !== requiredRole) {
+            if (user.role === 'admin') router.replace('/admin');
+            else if (user.role === 'store') router.replace('/store');
+            else {
+                Cookies.remove('token');
+                router.replace('/login');
+            }
         }
-    }
+    }, [isLoading, error, user, requiredRole, router]);
 
-    return { user, isLoading, error };
+    const logout = () => {
+        Cookies.remove('token');
+        router.replace('/login');
+    };
+
+    return {
+        user: user ?? null,
+        isLoading,
+        error,
+        isAuthenticated: !!user && !error,
+        logout,
+        refetch,
+    };
 }

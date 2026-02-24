@@ -1,7 +1,8 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { ArrowUpRight, ArrowDownRight, Minus } from 'lucide-react';
+import { TrendingUp, TrendingDown } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 interface MetricCardProps {
     title: string;
@@ -13,67 +14,98 @@ interface MetricCardProps {
     loading?: boolean;
 }
 
-export default function MetricCard({ title, value, trend, trendLabel, icon: Icon, delay = 0, loading = false }: MetricCardProps) {
-    const isPositive = trend !== undefined && trend > 0;
-    const isNeutral = trend === 0 || trend === undefined;
-
+export default function MetricCard({
+    title,
+    value,
+    trend,
+    trendLabel,
+    icon: Icon,
+    delay = 0,
+    loading = false,
+}: MetricCardProps) {
     if (loading) {
         return (
-            <div className="motion-card relative animate-pulse">
-                <div className="flex justify-between items-start mb-4">
-                    <div className="p-3 rounded-xl bg-bg-base border border-border-subtle w-11 h-11" />
-                    <div className="w-16 h-6 rounded-full bg-bg-surface-hover" />
+            <div className="bg-bg-surface border border-border-subtle rounded-[var(--radius-xl)] p-6 shadow-sm">
+                <div className="flex items-center justify-between mb-4">
+                    <div className="h-3 w-24 rounded-full shimmer" />
+                    <div className="w-10 h-10 rounded-xl shimmer" />
                 </div>
-                <div className="space-y-2">
-                    <div className="w-24 h-4 rounded bg-bg-surface-hover" />
-                    <div className="w-20 h-8 rounded bg-bg-surface-hover" />
-                    <div className="w-32 h-3 rounded bg-bg-surface-hover mt-2" />
-                </div>
+                <div className="h-8 w-20 rounded-lg shimmer mb-2" />
+                <div className="h-3 w-32 rounded-full shimmer" />
             </div>
         );
     }
 
+    const isPositive = trend !== undefined && trend >= 0;
+    const isNeutral = trend === undefined || trend === 0;
+
     return (
         <motion.div
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay, ease: [0.19, 1, 0.22, 1] }}
-            className="motion-card relative group"
+            transition={{
+                duration: 0.5,
+                delay,
+                ease: [0.19, 1, 0.22, 1],
+            }}
+            whileHover={{ y: -2, transition: { duration: 0.2 } }}
+            className="group relative bg-bg-surface border border-border-subtle rounded-[var(--radius-xl)] p-6 shadow-sm hover:shadow-md hover:border-border-highlight transition-all duration-300 overflow-hidden"
         >
-            <div className="flex justify-between items-start mb-4">
-                <div className="p-3 rounded-xl bg-bg-base border border-border-subtle text-text-secondary group-hover:text-brand-cyan group-hover:border-brand-cyan/20 transition-colors duration-300">
-                    {Icon && <Icon size={20} />}
+            {/* Subtle gradient accent on hover */}
+            <div className="absolute inset-0 bg-gradient-to-br from-brand-indigo/[0.02] to-brand-cyan/[0.02] opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+
+            <div className="relative z-10">
+                {/* Header */}
+                <div className="flex items-center justify-between mb-4">
+                    <span className="text-xs font-semibold text-text-muted uppercase tracking-wider">
+                        {title}
+                    </span>
+                    {Icon && (
+                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-indigo/10 to-brand-cyan/10 border border-brand-indigo/10 flex items-center justify-center group-hover:from-brand-indigo/15 group-hover:to-brand-cyan/15 transition-all duration-300">
+                            <Icon size={18} className="text-brand-indigo" />
+                        </div>
+                    )}
                 </div>
+
+                {/* Value */}
+                <motion.p
+                    className="text-3xl font-black text-text-primary tracking-tight mb-1"
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ delay: delay + 0.15, duration: 0.4, ease: [0.19, 1, 0.22, 1] }}
+                >
+                    {value}
+                </motion.p>
+
+                {/* Trend */}
                 {trend !== undefined && (
-                    <div className={`flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full border ${isPositive
-                        ? 'bg-success/10 text-success border-success/20'
-                        : isNeutral
-                            ? 'bg-text-muted/10 text-text-muted border-text-muted/20'
-                            : 'bg-danger/10 text-danger border-danger/20'
-                        }`}>
-                        {isPositive ? <ArrowUpRight size={12} /> : isNeutral ? <Minus size={12} /> : <ArrowDownRight size={12} />}
-                        <span>{Math.abs(trend)}%</span>
+                    <div className="flex items-center gap-2 mt-2">
+                        <span
+                            className={cn(
+                                'inline-flex items-center gap-1 text-xs font-bold px-2 py-0.5 rounded-full',
+                                isNeutral
+                                    ? 'bg-text-muted/10 text-text-muted'
+                                    : isPositive
+                                        ? 'bg-success/10 text-success'
+                                        : 'bg-danger/10 text-danger'
+                            )}
+                        >
+                            {!isNeutral && (
+                                isPositive
+                                    ? <TrendingUp size={12} />
+                                    : <TrendingDown size={12} />
+                            )}
+                            {isPositive && trend > 0 ? '+' : ''}{trend}%
+                        </span>
+                        {trendLabel && (
+                            <span className="text-[11px] text-text-muted">{trendLabel}</span>
+                        )}
                     </div>
                 )}
             </div>
 
-            <div className="space-y-1">
-                <h3 className="text-sm font-medium text-text-secondary">{title}</h3>
-                <div className="text-3xl font-bold tracking-tight text-text-primary group-hover:text-gradient-cinematic transition-all duration-300">
-                    {value}
-                </div>
-                {trendLabel && (
-                    <p className="text-xs text-text-muted mt-2">
-                        <span className={isPositive ? 'text-success' : 'text-text-muted'}>
-                            {trend !== undefined && trend > 0 ? '+' : ''}{trend}%
-                        </span>{' '}
-                        {trendLabel}
-                    </p>
-                )}
-            </div>
-
-            {/* Decorative Glow */}
-            <div className="absolute top-0 right-0 w-32 h-32 bg-brand-cyan/5 blur-3xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
+            {/* Bottom accent line */}
+            <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-gradient-to-r from-brand-indigo to-brand-cyan opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
         </motion.div>
     );
 }

@@ -131,7 +131,7 @@ export default function RegisterPage() {
                     </Link>
 
                     <div className="mb-10">
-                        <Logo className="mb-6 scale-110 origin-left" />
+                        <Logo className="mb-6" />
                         <h1 className="text-3xl font-bold tracking-tight mb-2">Create Store Account</h1>
                         <p className="text-text-secondary">Get started with your first cashierless store.</p>
                     </div>

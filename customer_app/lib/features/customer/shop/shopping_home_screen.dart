@@ -3,10 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:soapp/utils/theme.dart';
 import 'package:soapp/utils/design_tokens.dart';
 import 'package:soapp/services/api_service.dart';
-import 'package:soapp/features/customer/cart/cart_screen.dart';
-import 'package:soapp/features/customer/shop/scan_product_screen.dart';
 import 'package:soapp/features/customer/product/product_details_screen.dart';
-import 'package:soapp/features/customer/orders/orders_screen.dart';
 import 'package:soapp/features/customer/profile/profile_screen.dart';
 
 class ShoppingHomeScreen extends StatefulWidget {
@@ -16,20 +13,11 @@ class ShoppingHomeScreen extends StatefulWidget {
   State<ShoppingHomeScreen> createState() => _ShoppingHomeScreenState();
 }
 
-class _ShoppingHomeScreenState extends State<ShoppingHomeScreen>
-    with SingleTickerProviderStateMixin {
-  // Navigation State
-  int _currentNavIndex = 0;
-
+class _ShoppingHomeScreenState extends State<ShoppingHomeScreen> {
   // Data State
   bool _isLoading = true;
   String? _currentStoreName;
   bool _isCheckedIn = false;
-  List<dynamic> _nearbyStores = [];
-
-  // Scan button pulse animation
-  late AnimationController _pulseController;
-  late Animation<double> _pulseAnimation;
 
   // Dummy Categories
   final List<Map<String, dynamic>> _categories = [
@@ -42,7 +30,6 @@ class _ShoppingHomeScreenState extends State<ShoppingHomeScreen>
 
   // Products from API
   List<Map<String, dynamic>> _featuredProducts = [];
-  bool _productsLoading = false;
 
   // Stores from API (for store selector)
   List<dynamic> _availableStores = [];
@@ -51,25 +38,9 @@ class _ShoppingHomeScreenState extends State<ShoppingHomeScreen>
   void initState() {
     super.initState();
     _loadInitialData();
-
-    // Pulse animation — ONLY on scan button
-    _pulseController = AnimationController(
-      duration: AppAnimations.scanPulse,
-      vsync: this,
-    )..repeat(reverse: true);
-    _pulseAnimation = Tween<double>(begin: 1.0, end: 0.85).animate(
-      CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
-    );
-  }
-
-  @override
-  void dispose() {
-    _pulseController.dispose();
-    super.dispose();
   }
 
   Future<void> _loadInitialData() async {
-    setState(() => _productsLoading = true);
     try {
       // Load featured products and stores in parallel
       final results = await Future.wait([
@@ -91,26 +62,17 @@ class _ShoppingHomeScreenState extends State<ShoppingHomeScreen>
             _availableStores = storesResult['stores'] ?? [];
           }
           _isLoading = false;
-          _productsLoading = false;
         });
       }
     } catch (e) {
       if (mounted) {
         setState(() {
           _isLoading = false;
-          _productsLoading = false;
         });
       }
     }
   }
 
-  void _handleScanTap() {
-    if (_isCheckedIn) {
-      Navigator.push(context, MaterialPageRoute(builder: (_) => const ScanProductScreen()));
-    } else {
-      _showStoreSelector();
-    }
-  }
 
   void _showStoreSelector() {
     showModalBottomSheet(
@@ -326,62 +288,6 @@ class _ShoppingHomeScreenState extends State<ShoppingHomeScreen>
                 ],
               ),
             ),
-
-      // ============================================================
-      // FLOATING SCAN BUTTON — with pulse animation
-      // ============================================================
-      floatingActionButton: AnimatedBuilder(
-        animation: _pulseAnimation,
-        builder: (context, child) {
-          return Transform.scale(
-            scale: _pulseAnimation.value,
-            child: child,
-          );
-        },
-        child: SizedBox(
-          width: ComponentSize.fabSize,
-          height: ComponentSize.fabSize,
-          child: FloatingActionButton(
-            onPressed: _handleScanTap,
-            backgroundColor: AppColors.primary,
-            elevation: 4,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(Radii.fab),
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: const [
-                Icon(Icons.qr_code_scanner_rounded, size: ComponentSize.iconLarge, color: Colors.white),
-                SizedBox(height: 2),
-                Text('SCAN', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
-              ],
-            ),
-          ),
-        ),
-      ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-
-      // ============================================================
-      // BOTTOM NAVIGATION
-      // ============================================================
-      bottomNavigationBar: BottomAppBar(
-        shape: const CircularNotchedRectangle(),
-        notchMargin: Spacing.sm,
-        color: Colors.white,
-        child: SizedBox(
-          height: ComponentSize.navBarHeight,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _buildNavItem(Icons.home_filled, 'Home', 0),
-              _buildNavItem(Icons.receipt_long_rounded, 'Orders', 1),
-              const SizedBox(width: ComponentSize.avatarMedium), // Gap for FAB
-              _buildNavItem(Icons.shopping_cart_rounded, 'Cart', 2),
-              _buildNavItem(Icons.person_rounded, 'Profile', 3),
-            ],
-          ),
-        ),
-      ),
     );
   }
 
@@ -580,46 +486,6 @@ class _ShoppingHomeScreenState extends State<ShoppingHomeScreen>
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildNavItem(IconData icon, String label, int index) {
-    final isSelected = _currentNavIndex == index;
-    return InkWell(
-      onTap: () {
-        setState(() => _currentNavIndex = index);
-        switch (index) {
-          case 1: // Orders
-            Navigator.push(context, MaterialPageRoute(builder: (_) => const OrdersScreen()));
-            break;
-          case 2: // Cart
-            Navigator.push(context, MaterialPageRoute(builder: (_) => const CartScreen()));
-            break;
-          case 3: // Profile
-            Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen()));
-            break;
-        }
-      },
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            icon,
-            color: isSelected ? AppColors.primary : AppColors.textMuted,
-            size: ComponentSize.iconMedium,
-          ),
-          const SizedBox(height: Spacing.xs),
-          Text(
-            label,
-            style: TextStyle(
-              color: isSelected ? AppColors.primary : AppColors.textMuted,
-              fontSize: 10,
-              fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-            ),
-          ),
-        ],
       ),
     );
   }

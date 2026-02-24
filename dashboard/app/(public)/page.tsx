@@ -101,13 +101,13 @@ function Navbar() {
       animate={{ y: 0 }}
       transition={{ duration: 0.8, ease: [0.19, 1, 0.22, 1] }}
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 border-b ${isScrolled
-        ? 'bg-bg-deep/85 backdrop-blur-xl border-border-subtle py-4 shadow-lg shadow-black/5'
-        : 'bg-transparent border-transparent py-6'
+        ? 'bg-bg-deep/85 backdrop-blur-xl border-border-subtle py-3 shadow-lg shadow-black/5'
+        : 'bg-transparent border-transparent py-5'
         }`}
     >
       <div className="w-full max-w-[1400px] mx-auto px-4 md:px-8 flex items-center justify-between">
         <Link href="/" className="flex items-center gap-3 group">
-          <Logo />
+          <Logo asLink={false} size="lg" />
         </Link>
 
         {/* Desktop Nav */}
@@ -191,7 +191,7 @@ export default function CinematicLandingPage() {
 
             <motion.h1 variants={fadeInUp} className="text-5xl md:text-7xl font-bold tracking-tight mb-6 leading-[1.1]">
               Cashierless Retail.<br />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-cyan via-white to-brand-indigo animate-shimmer bg-[length:200%_auto]">Reimagined.</span>
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#0EA5E9] via-[#6366F1] to-[#10B981] animate-shimmer bg-[length:200%_auto]">Reimagined.</span>
             </motion.h1>
 
             <motion.p variants={fadeInUp} className="text-lg md:text-xl text-text-secondary/90 max-w-xl mb-10 mx-auto lg:mx-0 leading-relaxed">
@@ -425,7 +425,7 @@ export default function CinematicLandingPage() {
         </div>
       </section>
       {/* ═══════════ FEATURES GRID ═══════════ */}
-      <section id="features" className="py-24 md:py-32 relative border-t border-border-subtle bg-gradient-to-b from-bg-surface via-bg-surface to-bg-deep/5">
+      <section id="features" className="py-24 md:py-32 relative border-t border-border-subtle bg-gradient-to-b from-bg-base via-bg-base to-bg-deep">
         <div className="w-full max-w-[1400px] mx-auto px-4 md:px-8">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -442,25 +442,25 @@ export default function CinematicLandingPage() {
               {
                 icon: ShieldCheck,
                 title: 'Data Encryption',
-                desc: 'AES-256 for all transactions.',
+                desc: 'AES-256 encryption across all transactions, ensuring bank-grade security for every customer.',
                 img: '/feature_security.png'
               },
               {
                 icon: QrCode,
                 title: 'Anti-Theft AI',
-                desc: 'Computer vision integration.',
+                desc: 'Computer vision powered loss prevention integrated directly into the checkout flow.',
                 img: '/feature_smart_shopping.png'
               },
               {
                 icon: ShoppingCart,
                 title: 'Smart Inventory',
-                desc: 'Real-time stock tracking.',
+                desc: 'Real-time stock tracking with automatic reorder alerts and supply chain analytics.',
                 img: '/feature_qr_nfc.png'
               },
               {
                 icon: Check,
                 title: '99.9% Uptime',
-                desc: 'Reliable cloud architecture.',
+                desc: 'Distributed cloud architecture with automatic failover and zero-downtime deployments.',
                 img: '/feature_cart_recovery.png'
               }
             ].map((feature, i) => (
@@ -470,23 +470,27 @@ export default function CinematicLandingPage() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: "-100px" }}
                 transition={{ delay: i * 0.1 }}
-                whileHover={{ y: -5 }}
-                className="motion-card group relative flex flex-col justify-end overflow-hidden h-full rounded-2xl border border-border-subtle bg-bg-deep shadow-lg hover:shadow-2xl transition-all duration-500"
+                whileHover={{ y: -6 }}
+                className="group relative flex flex-col justify-end overflow-hidden h-full rounded-2xl border border-white/[0.08] hover:border-white/[0.15] shadow-lg hover:shadow-2xl transition-all duration-500"
               >
-                <div className="absolute inset-0 bg-gradient-to-t from-bg-deep via-bg-deep/80 to-transparent z-10" />
+                {/* Image */}
                 <Image
                   src={feature.img}
                   alt={feature.title}
                   fill
-                  className="object-cover group-hover:scale-105 transition-transform duration-700 opacity-60 group-hover:opacity-70"
+                  className="object-cover group-hover:scale-105 transition-transform duration-700"
                 />
 
-                <div className="relative z-20 p-6">
-                  <div className="w-10 h-10 rounded-xl bg-brand-indigo/10 flex items-center justify-center text-brand-indigo mb-4 backdrop-blur-md border border-brand-indigo/20 group-hover:bg-brand-indigo/20 transition-colors">
-                    <feature.icon size={20} />
+                {/* Gradient overlay — always dark for readability */}
+                <div className="absolute inset-0 bg-gradient-to-t from-[#020617] via-[#020617]/80 to-transparent z-10" />
+
+                {/* Content */}
+                <div className="relative z-20 p-6 pt-16">
+                  <div className="w-11 h-11 rounded-xl bg-white/10 backdrop-blur-md flex items-center justify-center text-white/90 mb-4 border border-white/10 group-hover:bg-white/15 group-hover:border-white/20 transition-all duration-300">
+                    <feature.icon size={22} />
                   </div>
-                  <h3 className="text-xl font-bold mb-2">{feature.title}</h3>
-                  <p className="text-text-secondary text-sm leading-relaxed">{feature.desc}</p>
+                  <h3 className="text-lg font-bold mb-2 text-white">{feature.title}</h3>
+                  <p className="text-white/60 text-sm leading-relaxed group-hover:text-white/75 transition-colors duration-300">{feature.desc}</p>
                 </div>
               </motion.div>
             ))}
@@ -505,9 +509,9 @@ export default function CinematicLandingPage() {
             viewport={{ once: true, margin: "-100px" }}
             className="mb-16 relative inline-block"
           >
-            <div className="absolute -inset-4 bg-gradient-to-r from-brand-cyan/20 to-brand-indigo/20 blur-3xl opacity-50 rounded-full" />
-            <h2 className="relative text-4xl md:text-6xl font-bold tracking-tight mb-6">
-              Ready to <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-cyan to-brand-indigo">revolutionize</span> retail?
+            <div className="absolute -inset-4 bg-gradient-to-r from-[#6366F1]/20 to-[#22D3EE]/20 blur-3xl opacity-50 rounded-full" />
+            <h2 className="relative text-4xl md:text-6xl font-bold tracking-tight mb-6 text-text-primary">
+              Ready to <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#6366F1] to-[#22D3EE]">revolutionize</span> retail?
             </h2>
             <p className="relative text-lg md:text-xl text-text-secondary max-w-2xl mx-auto mb-10">
               Join the fastest growing cashierless platform. Deploy your first store in under 7 days.
@@ -515,7 +519,7 @@ export default function CinematicLandingPage() {
 
             <Link
               href="/register"
-              className="inline-flex items-center gap-2 px-8 py-4 bg-text-primary text-bg-deep rounded-full text-lg font-bold hover:scale-105 transition-transform shadow-[0_0_40px_rgba(255,255,255,0.3)]"
+              className="inline-flex items-center gap-2 px-8 py-4 bg-gradient-to-r from-[#6366F1] to-[#22D3EE] text-white rounded-full text-lg font-bold hover:scale-105 transition-transform shadow-[0_0_40px_rgba(99,102,241,0.3)] hover:shadow-[0_0_50px_rgba(99,102,241,0.5)]"
             >
               Start for Free <ArrowRight size={20} />
             </Link>
@@ -528,9 +532,9 @@ export default function CinematicLandingPage() {
       < footer className="py-20 border-t border-border-subtle bg-bg-base/50" >
         <div className="w-full max-w-[1400px] mx-auto px-4 md:px-8 grid md:grid-cols-4 gap-12">
           <div className="col-span-1 md:col-span-1">
-            <Link href="/" className="flex items-center gap-2 mb-6">
-              <Logo />
-            </Link>
+            <div className="mb-6">
+              <Logo asLink={false} size="lg" />
+            </div>
             <p className="text-text-muted text-sm leading-relaxed">
               Redefining the physical retail interface. <br />
               Chennai, India.

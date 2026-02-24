@@ -31,6 +31,12 @@ export default function LoginPage() {
             });
 
             const { access_token } = response.data;
+            
+            if (!access_token) {
+                setError('Server returned no token. Please contact support.');
+                return;
+            }
+
             Cookies.set('token', access_token, { expires: 7 });
 
             const decoded: any = jwtDecode(access_token);
@@ -41,12 +47,23 @@ export default function LoginPage() {
             } else if (role === 'store') {
                 router.push('/store');
             } else {
-                setError('Access denied: Mobile app users cannot login here.');
+                setError('Access denied: Only admin and store owners can access the dashboard.');
                 Cookies.remove('token');
             }
         } catch (err: any) {
-            console.error(err);
-            setError(err?.response?.data?.detail || 'Invalid email or password.');
+            console.error('Login error:', err);
+            const detail = err?.response?.data?.detail;
+            if (typeof detail === 'string') {
+                setError(detail);
+            } else if (err?.response?.status === 401) {
+                setError('Invalid email or password.');
+            } else if (err?.response?.status === 403) {
+                setError('Account is deactivated. Contact admin.');
+            } else if (err?.code === 'ERR_NETWORK') {
+                setError('Cannot connect to server. Is the backend running?');
+            } else {
+                setError('Login failed. Please try again.');
+            }
         } finally {
             setLoading(false);
         }

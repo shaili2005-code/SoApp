@@ -24,16 +24,16 @@ class Spacing {
   static const EdgeInsets sectionGap = EdgeInsets.only(top: lg);
 }
 
-/// Border radii
+/// Border radii — premium rounded feel
 class Radii {
   Radii._();
 
-  static const double card = 16;
-  static const double button = 12;
-  static const double fab = 24;
-  static const double sheet = 20;
-  static const double input = 12;
-  static const double badge = 8;
+  static const double card = 20;
+  static const double button = 16;
+  static const double fab = 28;
+  static const double sheet = 24;
+  static const double input = 16;
+  static const double badge = 10;
 
   // Pre-built BorderRadius constants
   static final BorderRadius cardRadius = BorderRadius.circular(card);
@@ -47,13 +47,13 @@ class Radii {
 class ComponentSize {
   ComponentSize._();
 
-  static const double buttonHeight = 48;
+  static const double buttonHeight = 52;
   static const double iconSmall = 20;
   static const double iconMedium = 24;
   static const double iconLarge = 28;
   static const double avatarSmall = 36;
   static const double avatarMedium = 48;
-  static const double navBarHeight = 60;
+  static const double navBarHeight = 64;
   static const double fabSize = 64;
   static const double searchBarHeight = 48;
   static const double productCardAspectRatio = 0.72;

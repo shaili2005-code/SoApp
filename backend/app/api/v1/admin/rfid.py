@@ -44,7 +44,7 @@ async def list_all_rfid_tags(
     if search:
         search_term = f"%{search}%"
         query = query.where(
-            (RfidTag.uid.ilike(search_term)) |
+            (RfidTag.tag_uid.ilike(search_term)) |
             (RfidTag.sku.ilike(search_term)) |
             (Product.name.ilike(search_term))
         )
@@ -62,7 +62,7 @@ async def list_all_rfid_tags(
         if search:
             search_term = f"%{search}%"
             count_q = count_q.where(
-                (RfidTag.uid.ilike(search_term)) |
+                (RfidTag.tag_uid.ilike(search_term)) |
                 (RfidTag.sku.ilike(search_term)) |
                 (Product.name.ilike(search_term))
             )
@@ -96,7 +96,7 @@ async def list_all_rfid_tags(
             type_label = "User"
 
         tags_list.append({
-            "id": tag.uid, # Display UID as the main ID
+            "id": tag.tag_uid,  # Display UID as the main ID
             "db_id": tag.id,
             "type": type_label,
             "linkedTo": linked_to,
@@ -133,7 +133,7 @@ async def admin_delete_tag(
     
     if not tag:
         # Try looking up by UID
-        result = await db.execute(select(RfidTag).where(RfidTag.uid == tag_id))
+        result = await db.execute(select(RfidTag).where(RfidTag.tag_uid == tag_id))
         tag = result.scalar_one_or_none()
         
     if not tag:
@@ -142,4 +142,4 @@ async def admin_delete_tag(
     await db.delete(tag)
     await db.commit()
 
-    return {"success": True, "message": f"Tag {tag.uid} deleted by admin"}
+    return {"success": True, "message": f"Tag {tag.tag_uid} deleted by admin"}

@@ -12,7 +12,7 @@ class TicketChatScreen extends StatefulWidget {
 }
 
 class _TicketChatScreenState extends State<TicketChatScreen> {
-  final SupportService _supportService = SupportService();
+
   final TextEditingController _messageController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   
@@ -26,7 +26,7 @@ class _TicketChatScreenState extends State<TicketChatScreen> {
   }
 
   void _loadTicket() {
-    _ticketFuture = _supportService.getTicketDetail(widget.ticketId);
+    _ticketFuture = SupportService.getTicketDetail(widget.ticketId);
   }
 
   Future<void> _sendMessage() async {
@@ -35,7 +35,7 @@ class _TicketChatScreenState extends State<TicketChatScreen> {
     setState(() => _isSending = true);
     
     try {
-      await _supportService.replyToTicket(widget.ticketId, _messageController.text);
+      await SupportService.replyToTicket(widget.ticketId, _messageController.text);
       _messageController.clear();
       setState(() {
         _loadTicket(); // Reload to see new message

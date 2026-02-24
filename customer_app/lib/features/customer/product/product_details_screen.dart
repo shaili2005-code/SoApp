@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:soapp/services/api_service.dart';
 import 'package:soapp/utils/theme.dart';
 
 class ProductDetailsScreen extends StatefulWidget {
@@ -48,15 +49,15 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
             ),
             flexibleSpace: FlexibleSpaceBar(
               background: Container(
-                color: AppColors.surfaceAlt,
                 decoration: hasImage
                     ? BoxDecoration(
+                        color: AppColors.surfaceAlt,
                         image: DecorationImage(
                           image: NetworkImage(product['image_url']),
                           fit: BoxFit.cover,
                         ),
                       )
-                    : null,
+                    : const BoxDecoration(color: AppColors.surfaceAlt),
                 child: !hasImage
                     ? Center(
                         child: Hero(
@@ -179,11 +180,23 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
         ),
         child: SafeArea(
           child: ElevatedButton(
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Added to Cart'), duration: Duration(seconds: 1)),
+            onPressed: () async {
+              final result = await ApiService.addToCart(
+                productId: product['id'],
+                quantity: _quantity,
               );
-              Navigator.pop(context);
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(result['success']
+                        ? 'Added $_quantity item${_quantity > 1 ? 's' : ''} to cart'
+                        : (result['message'] ?? 'Failed to add to cart')),
+                    duration: const Duration(seconds: 1),
+                    backgroundColor: result['success'] ? AppColors.success : AppColors.error,
+                  ),
+                );
+                if (result['success']) Navigator.pop(context, true);
+              }
             },
             style: ElevatedButton.styleFrom(
               padding: const EdgeInsets.symmetric(vertical: 16),

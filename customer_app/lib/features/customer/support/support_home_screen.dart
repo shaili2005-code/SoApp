@@ -12,18 +12,18 @@ class SupportHomeScreen extends StatefulWidget {
 }
 
 class _SupportHomeScreenState extends State<SupportHomeScreen> {
-  final SupportService _supportService = SupportService();
+
   late Future<List<SupportTicket>> _ticketsFuture;
 
   @override
   void initState() {
     super.initState();
-    _ticketsFuture = _supportService.getMyTickets();
+    _ticketsFuture = SupportService.getMyTickets();
   }
 
   void _refreshTickets() {
     setState(() {
-      _ticketsFuture = _supportService.getMyTickets();
+      _ticketsFuture = SupportService.getMyTickets();
     });
   }
 

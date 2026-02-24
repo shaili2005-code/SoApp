@@ -1,23 +1,23 @@
 // ============================================================
-// animated_background.dart - Dynamic Gradient Background
+// animated_background.dart — Dynamic Gradient Background
 // ============================================================
-// Redesigned for Light Retail Theme
-// - Uses subtle light gradients (Slate 50 to White)
-// - Gentle floating shapes with low opacity
-// - Maintains clean, professional look
+// Two modes:
+//   darkMode: true  → Deep blue auth gradient (for login/signup/onboarding)
+//   darkMode: false → Subtle off-white gradient (for main app screens)
 // ============================================================
 
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:soapp/utils/theme.dart';
 
-/// AnimatedBackground - Full-screen animated gradient with floating shapes
 class AnimatedBackground extends StatefulWidget {
   final Widget child;
-  
+  final bool darkMode;
+
   const AnimatedBackground({
     super.key,
     required this.child,
+    this.darkMode = false,
   });
 
   @override
@@ -29,29 +29,26 @@ class _AnimatedBackgroundState extends State<AnimatedBackground>
   late AnimationController _gradientController;
   late AnimationController _shapesController;
   late Animation<double> _gradientAnimation;
-  
+
   @override
   void initState() {
     super.initState();
-    
-    // Gradient color animation (slow, continuous)
     _gradientController = AnimationController(
       duration: const Duration(seconds: 10),
       vsync: this,
     )..repeat(reverse: true);
-    
+
     _gradientAnimation = CurvedAnimation(
       parent: _gradientController,
       curve: Curves.easeInOut,
     );
-    
-    // Floating shapes animation
+
     _shapesController = AnimationController(
-      duration: const Duration(seconds: 25), // Slower for calmness
+      duration: const Duration(seconds: 25),
       vsync: this,
     )..repeat();
   }
-  
+
   @override
   void dispose() {
     _gradientController.dispose();
@@ -63,88 +60,130 @@ class _AnimatedBackgroundState extends State<AnimatedBackground>
   Widget build(BuildContext context) {
     return Stack(
       children: [
-        // Animated gradient background (Light Theme)
+        // Animated gradient background
         AnimatedBuilder(
           animation: _gradientAnimation,
           builder: (context, child) {
             return Container(
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    Color.lerp(
-                      const Color(0xFFF8FAFC), // Slate 50
-                      const Color(0xFFF1F5F9), // Slate 100
-                      _gradientAnimation.value,
-                    )!,
-                    Color.lerp(
-                      const Color(0xFFFFFFFF), // White
-                      const Color(0xFFF8FAFC), // Slate 50
-                      _gradientAnimation.value,
-                    )!,
-                  ],
-                ),
+                gradient: widget.darkMode
+                    ? _buildDarkGradient()
+                    : _buildLightGradient(),
               ),
             );
           },
         ),
-        
-        // Floating shapes layer
+
+        // Floating shapes
         ...List.generate(5, (index) => _FloatingShape(
           controller: _shapesController,
           index: index,
+          darkMode: widget.darkMode,
         )),
-        
-        // Glow Orbs (Subtle, warm touches)
+
+        // Glow orbs
         _GlowOrb(
           controller: _gradientAnimation,
           alignment: const Alignment(-0.8, -0.6),
-          color: AppColors.primary.withValues(alpha: 0.05), // Very subtle indigo
+          color: widget.darkMode
+              ? AppColors.accent.withValues(alpha: 0.12)
+              : AppColors.primary.withValues(alpha: 0.05),
           size: 400,
         ),
         _GlowOrb(
           controller: _gradientAnimation,
           alignment: const Alignment(0.9, 0.7),
-          color: AppColors.primary.withValues(alpha: 0.03),
+          color: widget.darkMode
+              ? AppColors.primaryLight.withValues(alpha: 0.08)
+              : AppColors.primary.withValues(alpha: 0.03),
           size: 350,
           reversed: true,
         ),
-        
-        // Main content
+
+        // Content
         widget.child,
+      ],
+    );
+  }
+
+  // Deep blue → dark gradient for auth screens
+  LinearGradient _buildDarkGradient() {
+    final t = _gradientAnimation.value;
+    return LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [
+        Color.lerp(
+          const Color(0xFF1565C0),
+          const Color(0xFF1976D2),
+          t,
+        )!,
+        Color.lerp(
+          const Color(0xFF0D47A1),
+          const Color(0xFF0D47A1),
+          t,
+        )!,
+        Color.lerp(
+          const Color(0xFF0A1628),
+          const Color(0xFF0D1B2A),
+          t,
+        )!,
+      ],
+      stops: const [0.0, 0.45, 1.0],
+    );
+  }
+
+  // Subtle off-white for main app
+  LinearGradient _buildLightGradient() {
+    final t = _gradientAnimation.value;
+    return LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [
+        Color.lerp(
+          const Color(0xFFF8FAFC),
+          const Color(0xFFF1F5F9),
+          t,
+        )!,
+        Color.lerp(
+          const Color(0xFFFFFFFF),
+          const Color(0xFFF8FAFC),
+          t,
+        )!,
       ],
     );
   }
 }
 
-/// Floating geometric shape that moves slowly
+/// Floating shape — adapts to dark/light mode
 class _FloatingShape extends StatelessWidget {
   final AnimationController controller;
   final int index;
-  
+  final bool darkMode;
+
   const _FloatingShape({
     required this.controller,
     required this.index,
+    required this.darkMode,
   });
-  
+
   @override
   Widget build(BuildContext context) {
     final random = Random(index * 42);
     final size = 40.0 + random.nextDouble() * 80;
     final startX = random.nextDouble();
     final startY = random.nextDouble();
-    
+
     return AnimatedBuilder(
       animation: controller,
       builder: (context, child) {
         final progress = (controller.value + index * 0.15) % 1.0;
-        final x = startX + sin(progress * pi * 2) * 0.05; // Reduced movement range
+        final x = startX + sin(progress * pi * 2) * 0.05;
         final y = startY + cos(progress * pi * 2) * 0.04;
-        
-        // Very subtle opacity for light theme
-        final opacity = 0.02 + sin(progress * pi) * 0.015; 
-        
+        final opacity = darkMode
+            ? 0.04 + sin(progress * pi) * 0.03
+            : 0.02 + sin(progress * pi) * 0.015;
+
         return Positioned(
           left: MediaQuery.of(context).size.width * x - size / 2,
           top: MediaQuery.of(context).size.height * y - size / 2,
@@ -153,17 +192,21 @@ class _FloatingShape extends StatelessWidget {
             height: size,
             decoration: BoxDecoration(
               shape: index % 2 == 0 ? BoxShape.circle : BoxShape.rectangle,
-              borderRadius: index % 2 == 0 ? null : BorderRadius.circular(size * 0.3),
+              borderRadius: index % 2 == 0
+                  ? null
+                  : BorderRadius.circular(size * 0.3),
               gradient: LinearGradient(
                 colors: [
-                  AppColors.primary.withValues(alpha: opacity),
+                  (darkMode ? AppColors.accent : AppColors.primary)
+                      .withValues(alpha: opacity),
                   Colors.transparent,
                 ],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
               border: Border.all(
-                color: AppColors.border.withValues(alpha: opacity * 1.5),
+                color: (darkMode ? Colors.white : AppColors.border)
+                    .withValues(alpha: opacity * 1.5),
                 width: 1,
               ),
             ),
@@ -181,7 +224,7 @@ class _GlowOrb extends StatelessWidget {
   final Color color;
   final double size;
   final bool reversed;
-  
+
   const _GlowOrb({
     required this.controller,
     required this.alignment,
@@ -189,15 +232,15 @@ class _GlowOrb extends StatelessWidget {
     required this.size,
     this.reversed = false,
   });
-  
+
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
       animation: controller,
       builder: (context, child) {
         final value = reversed ? 1 - controller.value : controller.value;
-        final scale = 0.95 + value * 0.1; // Gentle pulse
-        
+        final scale = 0.95 + value * 0.1;
+
         return Positioned.fill(
           child: Align(
             alignment: alignment,

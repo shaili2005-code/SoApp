@@ -1,7 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
     Bell,
@@ -11,20 +10,11 @@ import {
     User,
     Settings,
 } from 'lucide-react';
-import Cookies from 'js-cookie';
-import { jwtDecode } from 'jwt-decode';
 import Sidebar from './Sidebar';
 import ThemeToggle from './ThemeToggle';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
-
-interface JwtPayload {
-    sub: string;
-    role?: string;
-    email?: string;
-    full_name?: string;
-    exp: number;
-}
+import { useAuth } from '@/hooks/useAuth';
 
 interface DashboardLayoutProps {
     children: React.ReactNode;
@@ -34,29 +24,12 @@ interface DashboardLayoutProps {
 }
 
 export default function DashboardLayout({ children, role, title, subtitle }: DashboardLayoutProps) {
-    const router = useRouter();
+    const { user, logout } = useAuth(role);
     const [profileOpen, setProfileOpen] = useState(false);
-    const [userEmail, setUserEmail] = useState('');
-    const [userName, setUserName] = useState('');
     const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
-    useEffect(() => {
-        try {
-            const token = Cookies.get('token');
-            if (token) {
-                const decoded = jwtDecode<JwtPayload>(token);
-                setUserEmail(decoded.email || decoded.sub || '');
-                setUserName(decoded.full_name || (decoded.email ? decoded.email.split('@')[0] : ''));
-            }
-        } catch {
-            // Silently fail — layout should still render
-        }
-    }, []);
-
-    const handleSignOut = () => {
-        Cookies.remove('token');
-        router.replace('/login');
-    };
+    const userName = user?.full_name || user?.email?.split('@')[0] || '';
+    const userEmail = user?.email || '';
 
     const initials = userName
         ? userName
@@ -73,13 +46,11 @@ export default function DashboardLayout({ children, role, title, subtitle }: Das
         <div className="min-h-screen bg-bg-deep text-text-primary selection:bg-brand-cyan/20">
             <Sidebar role={role} collapsed={sidebarCollapsed} setCollapsed={setSidebarCollapsed} />
 
-            {/* Main content area */}
             <div className={cn(
                 "transition-all duration-400 ease-[cubic-bezier(0.19,1,0.22,1)]",
-                sidebarCollapsed ? "md:ml-[80px]" : "md:ml-[280px]"
+                sidebarCollapsed ? "md:ml-[80px]" : "md:ml-64"
             )}>
 
-                {/* ---- Top Header Bar ---- */}
                 <header className="h-20 sticky top-0 z-20 flex items-center justify-between px-8 bg-bg-base/70 backdrop-blur-xl border-b border-border-subtle">
                     <div className="flex flex-col">
                         {title && (
@@ -91,7 +62,6 @@ export default function DashboardLayout({ children, role, title, subtitle }: Das
                     </div>
 
                     <div className="flex items-center gap-4">
-                        {/* Search Bar */}
                         <div className="hidden md:flex items-center gap-2 px-3 py-2 rounded-xl bg-bg-surface/50 border border-border-subtle hover:border-border-highlight transition-colors w-64 focus-within:border-brand-cyan/50 focus-within:ring-2 focus-within:ring-brand-cyan/10">
                             <Search size={16} className="text-text-muted" />
                             <input
@@ -101,17 +71,14 @@ export default function DashboardLayout({ children, role, title, subtitle }: Das
                             />
                         </div>
 
-                        {/* Theme Toggle */}
                         <ThemeToggle />
 
-                        {/* Notifications */}
                         <button className="relative p-2.5 rounded-xl hover:bg-white/5 text-text-muted hover:text-text-primary transition-colors border border-transparent hover:border-border-subtle">
                             <Bell size={18} />
                         </button>
 
                         <div className="w-px h-8 bg-border-subtle mx-1" />
 
-                        {/* Profile Dropdown */}
                         <div className="relative">
                             <button
                                 onClick={() => setProfileOpen(!profileOpen)}
@@ -150,15 +117,15 @@ export default function DashboardLayout({ children, role, title, subtitle }: Das
                                                 <p className="text-xs text-text-muted truncate">{userEmail || 'No email'}</p>
                                             </div>
                                             <div className="p-1.5 space-y-0.5">
-                                                <Link href={role === 'admin' ? '/app/admin/settings' : '/app/store/settings'} className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-text-secondary hover:bg-white/5 hover:text-text-primary transition-colors">
+                                                <Link href={`/${role}/profile`} className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-text-secondary hover:bg-white/5 hover:text-text-primary transition-colors">
                                                     <User size={16} /> Profile
                                                 </Link>
-                                                <Link href={role === 'admin' ? '/admin/settings' : '/store/settings'} className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-text-secondary hover:bg-white/5 hover:text-text-primary transition-colors">
+                                                <Link href={`/${role}/settings`} className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-text-secondary hover:bg-white/5 hover:text-text-primary transition-colors">
                                                     <Settings size={16} /> Settings
                                                 </Link>
                                                 <div className="h-px bg-border-subtle my-1 mx-2" />
                                                 <button
-                                                    onClick={handleSignOut}
+                                                    onClick={logout}
                                                     className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-danger hover:bg-danger/10 transition-colors"
                                                 >
                                                     <LogOut size={16} /> Sign Out
@@ -172,7 +139,6 @@ export default function DashboardLayout({ children, role, title, subtitle }: Das
                     </div>
                 </header>
 
-                {/* ---- Page Content ---- */}
                 <main className="p-8 max-w-[1600px] mx-auto fade-in">
                     <motion.div
                         initial={{ opacity: 0, y: 20 }}

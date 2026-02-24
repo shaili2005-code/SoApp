@@ -189,7 +189,6 @@ class _ScanProductScreenState extends State<ScanProductScreen>
     HapticFeedback.selectionClick();
     setState(() => _addingToCart = true);
 
-    await Future.delayed(const Duration(milliseconds: 600)); // Mock delay
     await ApiService.addToCart(productId: _scannedProduct!['id']);
 
     if (mounted) {
@@ -223,7 +222,7 @@ class _ScanProductScreenState extends State<ScanProductScreen>
              child: Column(
                mainAxisAlignment: MainAxisAlignment.center,
                children: [
-                 Icon(Icons.nfc_rounded, size: 80, color: Colors.white.withOpacity(0.3)),
+                 Icon(Icons.nfc_rounded, size: 80, color: Colors.white.withValues(alpha: 0.3)),
                  const SizedBox(height: 16),
                  Text(
                    _isScanning ? 'Hold near product tag' : 'Processing...',
@@ -299,7 +298,7 @@ class _ScanProductScreenState extends State<ScanProductScreen>
               border: Border.all(color: Colors.white, width: 2),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.3),
+                  color: Colors.black.withValues(alpha: 0.3),
                   blurRadius: 20,
                   spreadRadius: 2,
                 )
@@ -349,7 +348,7 @@ class _ScanProductScreenState extends State<ScanProductScreen>
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: AppColors.primary.withOpacity(0.1),
+              color: AppColors.primary.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(8),
             ),
             child: const Icon(Icons.shopping_bag_rounded, color: AppColors.primary),
@@ -386,7 +385,7 @@ class _ScanProductScreenState extends State<ScanProductScreen>
             borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.2),
+                color: Colors.black.withValues(alpha: 0.2),
                 blurRadius: 20,
                 offset: const Offset(0, -5),
               ),

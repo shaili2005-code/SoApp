@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Save, AlertTriangle, Shield, Globe, Database, Server, Loader2 } from 'lucide-react';
+import { Save, AlertTriangle, Globe, Loader2 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import api from '@/lib/axios';
 import { toast } from 'react-hot-toast';
@@ -16,31 +16,40 @@ export default function AdminSettingsPage() {
 
     const [isLoading, setIsLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
+    const [loadError, setLoadError] = useState('');
 
     useEffect(() => {
         fetchSettings();
     }, []);
 
     const fetchSettings = async () => {
+        setIsLoading(true);
+        setLoadError('');
         try {
-            // First try to fetch
             let res = await api.get('/admin/settings/');
 
             // If empty (first run), try initializing defaults
-            if (Object.keys(res.data).length === 0) {
-                await api.post('/admin/settings/init-defaults');
-                res = await api.get('/admin/settings/');
+            if (res.data && Object.keys(res.data).length === 0) {
+                try {
+                    await api.post('/admin/settings/init-defaults');
+                    res = await api.get('/admin/settings/');
+                } catch {
+                    // init-defaults may not exist, use client defaults
+                }
             }
 
             const data = res.data;
-            setSettings({
-                maintenance_mode: data.maintenance_mode === 'true',
-                global_tax_rate: Number(data.global_tax_rate || 18),
-                allow_new_store_signups: data.allow_new_store_signups === 'true',
-                debug_mode: data.debug_mode === 'true',
-            });
-        } catch (error) {
-            console.error('Failed to load settings', error);
+            if (data && Object.keys(data).length > 0) {
+                setSettings({
+                    maintenance_mode: data.maintenance_mode === 'true' || data.maintenance_mode === true,
+                    global_tax_rate: Number(data.global_tax_rate || 18),
+                    allow_new_store_signups: data.allow_new_store_signups === 'true' || data.allow_new_store_signups === true,
+                    debug_mode: data.debug_mode === 'true' || data.debug_mode === true,
+                });
+            }
+        } catch (err: unknown) {
+            const msg = err instanceof Error ? err.message : 'Failed to load settings';
+            setLoadError(msg);
             toast.error('Failed to load system settings');
         } finally {
             setIsLoading(false);
@@ -59,9 +68,9 @@ export default function AdminSettingsPage() {
                 }
             });
             toast.success('System configuration saved');
-        } catch (error) {
-            console.error('Save error', error);
-            toast.error('Failed to save settings');
+        } catch (err: unknown) {
+            const msg = err instanceof Error ? err.message : 'Failed to save settings';
+            toast.error(msg);
         } finally {
             setIsSaving(false);
         }
@@ -75,9 +84,23 @@ export default function AdminSettingsPage() {
         );
     }
 
+    if (loadError) {
+        return (
+            <div className="flex items-center justify-center min-h-[50vh]">
+                <div className="text-center p-8 bg-bg-surface border border-danger/20 rounded-2xl max-w-md">
+                    <AlertTriangle className="w-12 h-12 text-danger mx-auto mb-4" />
+                    <h3 className="text-lg font-bold text-text-primary mb-2">Failed to load settings</h3>
+                    <p className="text-text-secondary text-sm mb-6">{loadError}</p>
+                    <button onClick={fetchSettings} className="px-6 py-2.5 rounded-xl bg-brand-indigo text-white font-semibold">
+                        Retry
+                    </button>
+                </div>
+            </div>
+        );
+    }
+
     return (
         <div className="space-y-6 max-w-4xl mx-auto pb-12">
-            {/* Header */}
             <div>
                 <h2 className="text-2xl font-bold text-text-primary tracking-tight">System Settings</h2>
                 <p className="text-text-secondary text-sm">Global configuration for the SoApp ecosystem.</p>
@@ -96,7 +119,6 @@ export default function AdminSettingsPage() {
                     </div>
                 </div>
                 <div className="p-6 space-y-6">
-                    {/* Tax Rate */}
                     <div className="flex items-center justify-between">
                         <div>
                             <label className="text-sm font-medium text-text-primary block">Global Tax Rate (%)</label>
@@ -107,10 +129,11 @@ export default function AdminSettingsPage() {
                             value={settings.global_tax_rate}
                             onChange={(e) => setSettings({ ...settings, global_tax_rate: Number(e.target.value) })}
                             className="w-24 px-3 py-2 bg-bg-deep border border-border-subtle rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-indigo/20 text-right text-text-primary"
+                            min={0}
+                            max={100}
                         />
                     </div>
 
-                    {/* New Signups */}
                     <div className="flex items-center justify-between">
                         <div>
                             <label className="text-sm font-medium text-text-primary block">Allow New Store Signups</label>
@@ -138,7 +161,6 @@ export default function AdminSettingsPage() {
                     </div>
                 </div>
                 <div className="p-6 space-y-6">
-                    {/* Maintenance Mode */}
                     <div className="flex items-center justify-between">
                         <div>
                             <label className="text-sm font-medium text-text-primary block">Maintenance Mode</label>
@@ -150,11 +172,10 @@ export default function AdminSettingsPage() {
                         </label>
                     </div>
 
-                    {/* Debug Mode */}
                     <div className="flex items-center justify-between">
                         <div>
                             <label className="text-sm font-medium text-text-primary block">System Debug Mode</label>
-                            <p className="text-xs text-text-secondary mt-1">Enables verbose logging. Performance usage warning.</p>
+                            <p className="text-xs text-text-secondary mt-1">Enables verbose logging. Performance impact warning.</p>
                         </div>
                         <label className="relative inline-flex items-center cursor-pointer">
                             <input type="checkbox" checked={settings.debug_mode} onChange={(e) => setSettings({ ...settings, debug_mode: e.target.checked })} className="sr-only peer" />
@@ -169,27 +190,11 @@ export default function AdminSettingsPage() {
                 <button
                     onClick={handleSave}
                     disabled={isSaving}
-                    className="flex items-center gap-2 px-8 py-3 bg-brand-indigo text-white rounded-xl font-bold shadow-lg shadow-brand-indigo/25 hover:bg-brand-indigo-light active:scale-95 transition-all disabled:opacity-70 disabled:active:scale-100"
+                    className="flex items-center gap-2 px-8 py-3 bg-brand-indigo text-white rounded-xl font-bold shadow-lg shadow-brand-indigo/25 hover:bg-brand-indigo/80 active:scale-95 transition-all disabled:opacity-70 disabled:active:scale-100"
                 >
                     {isSaving ? <Loader2 size={18} className="animate-spin" /> : <Save size={18} />}
                     {isSaving ? 'Saving...' : 'Save Configuration'}
                 </button>
-            </div>
-
-            {/* Server Info Footer */}
-            <div className="flex items-center justify-center gap-8 mt-12 pt-8 border-t border-border-subtle text-text-muted text-xs font-mono">
-                <div className="flex items-center gap-2">
-                    <Server size={12} />
-                    v1.2.0 (Stable)
-                </div>
-                <div className="flex items-center gap-2">
-                    <Database size={12} />
-                    PostgreSQL 14
-                </div>
-                <div className="flex items-center gap-2">
-                    <Shield size={12} />
-                    TLS 1.3
-                </div>
             </div>
         </div>
     );

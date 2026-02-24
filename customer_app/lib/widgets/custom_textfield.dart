@@ -1,17 +1,15 @@
 // ============================================================
-// custom_textfield.dart - Premium Animated Text Field
+// custom_textfield.dart — Mobile-Native Input Field
 // ============================================================
-// Enhanced with:
-// - Focus glow animation
-// - Gradient border on focus
-// - Smooth transitions
-// - Icon animations
+// - 18px border radius, tinted fill
+// - Animated focus glow (cyan accent)
+// - Proper internal padding for touch targets
+// - Password toggle with animated icon
 // ============================================================
 
 import 'package:flutter/material.dart';
 import 'package:soapp/utils/theme.dart';
 
-/// CustomTextField - Premium styled input field with animations
 class CustomTextField extends StatefulWidget {
   final String label;
   final String? hint;
@@ -54,22 +52,26 @@ class _CustomTextFieldState extends State<CustomTextField>
   late AnimationController _animController;
   late Animation<double> _glowAnimation;
 
+  static const _radius = 18.0;
+  static const _fillColor = Color(0xFFF0F4FA); // Subtle blue-tint
+  static const _focusFillColor = Color(0xFFE8EFF8); // Slightly deeper on focus
+
   @override
   void initState() {
     super.initState();
     _focusNode = FocusNode();
     _focusNode.addListener(_handleFocusChange);
-    
+
     _animController = AnimationController(
       duration: AppAnimations.medium,
       vsync: this,
     );
-    
+
     _glowAnimation = Tween<double>(begin: 0, end: 1).animate(
       CurvedAnimation(parent: _animController, curve: Curves.easeOutCubic),
     );
   }
-  
+
   void _handleFocusChange() {
     setState(() {
       _isFocused = _focusNode.hasFocus;
@@ -94,30 +96,36 @@ class _CustomTextFieldState extends State<CustomTextField>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Animated label
+        // Label — small, muted, above input
         AnimatedDefaultTextStyle(
           duration: AppAnimations.fast,
           style: AppTextStyles.caption.copyWith(
-            color: _isFocused ? AppColors.primary : AppColors.textSecondary,
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: _isFocused ? AppColors.accent : AppColors.textMuted,
+            letterSpacing: 0.3,
           ),
           child: Text(widget.label),
         ),
-        const SizedBox(height: 10),
-        
-        // Text field with glow effect
+        const SizedBox(height: 8),
+
+        // Input with animated glow
         AnimatedBuilder(
           animation: _glowAnimation,
           builder: (context, child) {
             return Container(
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(14),
-                boxShadow: _isFocused ? [
-                  BoxShadow(
-                    color: AppColors.primary.withValues(alpha: 0.25 * _glowAnimation.value),
-                    blurRadius: 16 * _glowAnimation.value,
-                    spreadRadius: 0,
-                  ),
-                ] : null,
+                borderRadius: BorderRadius.circular(_radius),
+                boxShadow: _isFocused
+                    ? [
+                        BoxShadow(
+                          color: AppColors.accent.withValues(
+                              alpha: 0.20 * _glowAnimation.value),
+                          blurRadius: 12 * _glowAnimation.value,
+                          spreadRadius: 0,
+                        ),
+                      ]
+                    : null,
               ),
               child: child,
             );
@@ -135,39 +143,46 @@ class _CustomTextFieldState extends State<CustomTextField>
             style: TextStyle(
               color: AppColors.textPrimary,
               fontSize: 15,
-              fontWeight: FontWeight.w400,
+              fontWeight: FontWeight.w500,
             ),
-            cursorColor: AppColors.primary,
+            cursorColor: AppColors.accent,
             decoration: InputDecoration(
               hintText: widget.hint,
+              hintStyle: TextStyle(
+                color: AppColors.textMuted.withValues(alpha: 0.7),
+                fontSize: 14,
+                fontWeight: FontWeight.w400,
+              ),
               prefixIcon: widget.prefixIcon,
               filled: true,
-              fillColor: AppColors.surfaceAlt.withValues(alpha: 0.6),
+              fillColor: _isFocused ? _focusFillColor : _fillColor,
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 20,
-                vertical: 18,
+                vertical: 16,
               ),
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(color: AppColors.border, width: 1),
+                borderRadius: BorderRadius.circular(_radius),
+                borderSide: BorderSide.none,
               ),
               enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(color: AppColors.border, width: 1),
+                borderRadius: BorderRadius.circular(_radius),
+                borderSide: BorderSide.none,
               ),
               focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(color: AppColors.primary, width: 2),
+                borderRadius: BorderRadius.circular(_radius),
+                borderSide: BorderSide(
+                  color: AppColors.accent.withValues(alpha: 0.6),
+                  width: 1.5,
+                ),
               ),
               errorBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(_radius),
                 borderSide: BorderSide(color: AppColors.error, width: 1),
               ),
               focusedErrorBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(color: AppColors.error, width: 2),
+                borderRadius: BorderRadius.circular(_radius),
+                borderSide: BorderSide(color: AppColors.error, width: 1.5),
               ),
-              // Password visibility toggle or date picker icon
               suffixIcon: widget.isPassword
                   ? _buildPasswordToggle()
                   : widget.isDatePicker
@@ -179,34 +194,33 @@ class _CustomTextFieldState extends State<CustomTextField>
       ],
     );
   }
-  
+
   Widget _buildPasswordToggle() {
     return GestureDetector(
-      onTap: () {
-        setState(() {
-          _obscureText = !_obscureText;
-        });
-      },
-      child: AnimatedContainer(
-        duration: AppAnimations.fast,
+      onTap: () => setState(() => _obscureText = !_obscureText),
+      child: Padding(
         padding: const EdgeInsets.all(12),
-        child: Icon(
-          _obscureText 
-              ? Icons.visibility_off_outlined 
-              : Icons.visibility_outlined,
-          color: _isFocused ? AppColors.primary : AppColors.textSecondary,
-          size: 22,
+        child: AnimatedSwitcher(
+          duration: AppAnimations.fast,
+          child: Icon(
+            _obscureText
+                ? Icons.visibility_off_outlined
+                : Icons.visibility_outlined,
+            key: ValueKey(_obscureText),
+            color: _isFocused ? AppColors.accent : AppColors.textMuted,
+            size: 22,
+          ),
         ),
       ),
     );
   }
-  
+
   Widget _buildDateIcon() {
     return Padding(
       padding: const EdgeInsets.all(12),
       child: Icon(
         Icons.calendar_today_outlined,
-        color: _isFocused ? AppColors.primary : AppColors.textSecondary,
+        color: _isFocused ? AppColors.accent : AppColors.textMuted,
         size: 20,
       ),
     );

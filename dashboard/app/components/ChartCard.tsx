@@ -1,17 +1,13 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import {
-    AreaChart,
-    Area,
-    XAxis,
-    YAxis,
-    CartesianGrid,
-    Tooltip,
-    ResponsiveContainer,
-} from 'recharts';
-import { ArrowUpRight, ArrowDownRight, Minus } from 'lucide-react';
-import type { TrendPoint } from '@/lib/api';
+import { TrendingUp, TrendingDown, Activity } from 'lucide-react';
+import { cn } from '@/lib/utils';
+
+interface TrendPoint {
+    date: string;
+    value: number;
+}
 
 interface ChartCardProps {
     title: string;
@@ -23,132 +19,104 @@ interface ChartCardProps {
     delay?: number;
 }
 
-function formatValue(value: number, prefix?: string): string {
-    if (prefix === '$') {
-        return value >= 1000 ? `$${(value / 1000).toFixed(1)}k` : `$${value.toFixed(0)}`;
-    }
-    return value >= 1000 ? `${(value / 1000).toFixed(1)}k` : String(value);
-}
-
 export default function ChartCard({
     title,
     subtitle,
     data,
-    color = '#38BDF8',
+    color = '#6366F1',
     growth,
-    valuePrefix,
+    valuePrefix = '',
     delay = 0,
 }: ChartCardProps) {
-    const isPositive = growth !== undefined && growth > 0;
-    const isNeutral = growth === 0 || growth === undefined;
+    const maxValue = Math.max(...data.map(d => d.value), 1);
+    const total = data.reduce((sum, d) => sum + d.value, 0);
+    const hasData = data.length > 0 && total > 0;
 
-    const hasData = data.some((d) => d.value > 0);
+    if (!hasData) {
+        return (
+            <motion.div
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay, duration: 0.5, ease: [0.19, 1, 0.22, 1] }}
+                className="h-full bg-bg-surface border border-border-subtle rounded-[var(--radius-xl)] flex flex-col items-center justify-center p-8 text-center shadow-sm"
+            >
+                <div className="w-14 h-14 rounded-2xl bg-bg-deep flex items-center justify-center mb-4">
+                    <Activity className="w-7 h-7 text-text-muted" />
+                </div>
+                <h3 className="text-base font-bold text-text-primary">{title}</h3>
+                <p className="text-sm text-text-secondary max-w-xs mt-1.5">No data available yet.</p>
+            </motion.div>
+        );
+    }
 
     return (
         <motion.div
-            initial={{ opacity: 0, y: 16 }}
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay, duration: 0.5, ease: [0.22, 0.61, 0.36, 1] }}
-            className="motion-card p-6"
+            transition={{ delay, duration: 0.5, ease: [0.19, 1, 0.22, 1] }}
+            className="h-full bg-bg-surface border border-border-subtle rounded-[var(--radius-xl)] p-6 shadow-sm hover:shadow-md transition-shadow duration-300 flex flex-col"
         >
-            <div className="flex items-center justify-between mb-6">
+            {/* Header */}
+            <div className="flex items-start justify-between mb-6">
                 <div>
-                    <h3 className="text-base font-semibold text-text-primary">{title}</h3>
-                    {subtitle && (
-                        <p className="text-xs text-text-secondary mt-0.5">{subtitle}</p>
-                    )}
+                    <h3 className="text-sm font-bold text-text-primary">{title}</h3>
+                    {subtitle && <p className="text-xs text-text-muted mt-0.5">{subtitle}</p>}
                 </div>
                 {growth !== undefined && (
-                    <div
-                        className={`flex items-center gap-1.5 text-xs font-medium px-2 py-1 rounded-full border ${isPositive
-                            ? 'bg-success/10 text-success border-success/20'
-                            : isNeutral
-                                ? 'bg-text-muted/10 text-text-muted border-text-muted/20'
-                                : 'bg-danger/10 text-danger border-danger/20'
-                            }`}
-                    >
-                        {isPositive ? (
-                            <ArrowUpRight size={14} />
-                        ) : isNeutral ? (
-                            <Minus size={14} />
-                        ) : (
-                            <ArrowDownRight size={14} />
+                    <span
+                        className={cn(
+                            'inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-full',
+                            growth >= 0
+                                ? 'bg-success/10 text-success'
+                                : 'bg-danger/10 text-danger'
                         )}
-                        {growth > 0 ? '+' : ''}
-                        {growth}%
-                    </div>
+                    >
+                        {growth >= 0 ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
+                        {growth >= 0 ? '+' : ''}{growth}%
+                    </span>
                 )}
             </div>
 
-            {hasData ? (
-                <div className="-mx-2" style={{ height: 180 }}>
-                    <ResponsiveContainer width="100%" height="100%">
-                        <AreaChart data={data} margin={{ top: 5, right: 5, bottom: 5, left: 5 }}>
-                            <defs>
-                                <linearGradient id={`grad-${color.replace('#', '')}`} x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="0%" stopColor={color} stopOpacity={0.25} />
-                                    <stop offset="100%" stopColor={color} stopOpacity={0} />
-                                </linearGradient>
-                            </defs>
-                            <CartesianGrid
-                                strokeDasharray="3 3"
-                                stroke="var(--color-border-subtle, #2a2d3a)"
-                                vertical={false}
-                            />
-                            <XAxis
-                                dataKey="date"
-                                tick={{ fontSize: 10, fill: 'var(--color-text-muted, #888)' }}
-                                tickLine={false}
-                                axisLine={false}
-                                tickFormatter={(v: string) => {
-                                    const d = new Date(v);
-                                    return `${d.getDate()}/${d.getMonth() + 1}`;
-                                }}
-                                interval={6}
-                            />
-                            <YAxis
-                                tick={{ fontSize: 10, fill: 'var(--color-text-muted, #888)' }}
-                                tickLine={false}
-                                axisLine={false}
-                                tickFormatter={(v: number) => formatValue(v, valuePrefix)}
-                                width={45}
-                            />
-                            <Tooltip
-                                contentStyle={{
-                                    background: 'var(--color-bg-surface, #1e1f2b)',
-                                    border: '1px solid var(--color-border-subtle, #2a2d3a)',
-                                    borderRadius: 12,
-                                    fontSize: 12,
-                                    boxShadow: '0 8px 32px rgba(0,0,0,0.4)',
-                                }}
-                                labelStyle={{ color: 'var(--color-text-secondary, #aaa)' }}
-                                formatter={(value: number | undefined) => [
-                                    `${valuePrefix || ''}${(value ?? 0).toLocaleString()}`,
-                                    title,
-                                ]}
-                                labelFormatter={(label: any) => {
-                                    const d = new Date(String(label));
-                                    return d.toLocaleDateString('en-US', {
-                                        month: 'short',
-                                        day: 'numeric',
-                                    });
-                                }}
-                            />
-                            <Area
-                                type="monotone"
-                                dataKey="value"
-                                stroke={color}
-                                strokeWidth={2}
-                                fill={`url(#grad-${color.replace('#', '')})`}
-                                animationDuration={1200}
-                                animationEasing="ease-out"
-                            />
-                        </AreaChart>
-                    </ResponsiveContainer>
-                </div>
-            ) : (
-                <div className="flex items-center justify-center h-[180px] text-text-muted text-sm">
-                    No data yet for this period.
+            {/* Total */}
+            <p className="text-2xl font-black text-text-primary tracking-tight mb-6">
+                {valuePrefix}{total.toLocaleString()}
+            </p>
+
+            {/* Mini Bar Chart */}
+            <div className="flex-1 flex items-end gap-[3px] min-h-[120px]">
+                {data.map((point, i) => {
+                    const height = Math.max((point.value / maxValue) * 100, 4);
+                    return (
+                        <motion.div
+                            key={i}
+                            className="flex-1 rounded-t-sm cursor-pointer group relative"
+                            style={{ backgroundColor: color }}
+                            initial={{ height: 0, opacity: 0 }}
+                            animate={{ height: `${height}%`, opacity: 0.7 }}
+                            whileHover={{ opacity: 1, scaleY: 1.05 }}
+                            transition={{
+                                height: { delay: delay + i * 0.02, duration: 0.6, ease: [0.19, 1, 0.22, 1] },
+                                opacity: { delay: delay + i * 0.02, duration: 0.4 },
+                            }}
+                        >
+                            {/* Tooltip */}
+                            <div className="absolute -top-10 left-1/2 -translate-x-1/2 px-2 py-1 bg-bg-deep border border-border-subtle rounded-md text-[10px] text-text-primary font-bold opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-10 shadow-lg">
+                                {valuePrefix}{point.value.toLocaleString()}
+                            </div>
+                        </motion.div>
+                    );
+                })}
+            </div>
+
+            {/* Date Range */}
+            {data.length > 1 && (
+                <div className="flex justify-between mt-3 px-1">
+                    <span className="text-[10px] text-text-muted">
+                        {new Date(data[0].date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                    </span>
+                    <span className="text-[10px] text-text-muted">
+                        {new Date(data[data.length - 1].date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                    </span>
                 </div>
             )}
         </motion.div>

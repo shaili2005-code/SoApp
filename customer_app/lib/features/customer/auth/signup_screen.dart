@@ -1,22 +1,17 @@
 // ============================================================
-// signup_screen.dart - Sign Up Screen
+// signup_screen.dart — Mobile-First Premium Sign Up
 // ============================================================
-// Simple signup form with only the fields needed by backend:
-// - Email* (required)
-// - Password* (required)
-// - Full Name (optional)
-// - Phone (optional)
+// Same 3-zone layout as login. Card has 5 fields.
+// Scrollable card interior for smaller screens.
 // ============================================================
 
 import 'package:flutter/material.dart';
 import 'package:soapp/widgets/custom_textfield.dart';
-import 'package:soapp/widgets/animated_background.dart';
-import 'package:soapp/widgets/glassmorphic_card.dart';
 import 'package:soapp/widgets/animated_button.dart';
 import 'package:soapp/utils/theme.dart';
 import 'package:soapp/services/api_service.dart';
 import 'login_screen.dart';
-import 'package:soapp/features/customer/shop/shopping_home_screen.dart';
+import 'package:soapp/features/customer/main_shell.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -27,71 +22,50 @@ class SignupScreen extends StatefulWidget {
 
 class _SignupScreenState extends State<SignupScreen>
     with TickerProviderStateMixin {
-  
-  // ============================================================
-  // FORM CONTROLLERS
-  // ============================================================
   final _formKey = GlobalKey<FormState>();
-  
-  // Required fields
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
-  
-  // Optional fields
   final _fullNameController = TextEditingController();
   final _phoneController = TextEditingController();
-  
-  // Loading state
   bool _isLoading = false;
-  
-  // Animation controllers
-  late AnimationController _entranceController;
-  late AnimationController _logoController;
-  late List<Animation<double>> _fieldAnimations;
-  late Animation<double> _logoAnimation;
+
+  // Animations
+  late AnimationController _fadeController;
+  late AnimationController _slideController;
+  late Animation<double> _fadeAnim;
+  late Animation<double> _logoFadeAnim;
+  late Animation<Offset> _cardSlideAnim;
 
   @override
   void initState() {
     super.initState();
-    _setupAnimations();
-  }
-  
-  // ============================================================
-  // ANIMATIONS SETUP
-  // ============================================================
-  void _setupAnimations() {
-    // Entrance animation for form fields (staggered effect)
-    _entranceController = AnimationController(
-      duration: const Duration(milliseconds: 1500),
+
+    _fadeController = AnimationController(
+      duration: const Duration(milliseconds: 600),
       vsync: this,
     );
-    
-    // Create staggered animations for each form element
-    _fieldAnimations = List.generate(8, (index) {
-      final start = (index * 0.08).clamp(0.0, 0.7);
-      final end = (start + 0.3).clamp(0.0, 1.0);
-      return Tween<double>(begin: 0, end: 1).animate(
-        CurvedAnimation(
-          parent: _entranceController,
-          curve: Interval(start, end, curve: Curves.easeOutCubic),
-        ),
-      );
-    });
-    
-    // Logo pulse animation
-    _logoController = AnimationController(
-      duration: const Duration(milliseconds: 2000),
-      vsync: this,
-    )..repeat(reverse: true);
-    
-    _logoAnimation = Tween<double>(begin: 0.95, end: 1.05).animate(
-      CurvedAnimation(parent: _logoController, curve: Curves.easeInOut),
+    _logoFadeAnim = Tween<double>(begin: 0, end: 1).animate(
+      CurvedAnimation(parent: _fadeController, curve: Curves.easeOut),
     );
-    
-    // Start entrance animation
+
+    _slideController = AnimationController(
+      duration: const Duration(milliseconds: 500),
+      vsync: this,
+    );
+    _cardSlideAnim = Tween<Offset>(
+      begin: const Offset(0, 0.06),
+      end: Offset.zero,
+    ).animate(
+      CurvedAnimation(parent: _slideController, curve: Curves.easeOutCubic),
+    );
+    _fadeAnim = Tween<double>(begin: 0, end: 1).animate(
+      CurvedAnimation(parent: _slideController, curve: Curves.easeOut),
+    );
+
+    _fadeController.forward();
     Future.delayed(const Duration(milliseconds: 300), () {
-      _entranceController.forward();
+      if (mounted) _slideController.forward();
     });
   }
 
@@ -102,377 +76,336 @@ class _SignupScreenState extends State<SignupScreen>
     _confirmPasswordController.dispose();
     _fullNameController.dispose();
     _phoneController.dispose();
-    _entranceController.dispose();
-    _logoController.dispose();
+    _fadeController.dispose();
+    _slideController.dispose();
     super.dispose();
   }
 
-  // ============================================================
-  // VALIDATION METHODS
-  // ============================================================
-  
-  /// Email validation
-  String? _validateEmail(String? value) {
-    if (value == null || value.isEmpty) {
-      return 'Email is required';
-    }
-    final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
-    if (!emailRegex.hasMatch(value)) {
-      return 'Please enter a valid email';
-    }
+  String? _validateEmail(String? v) {
+    if (v == null || v.isEmpty) return 'Email is required';
+    final re = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
+    if (!re.hasMatch(v)) return 'Enter a valid email';
     return null;
   }
 
-  /// Password validation
-  String? _validatePassword(String? value) {
-    if (value == null || value.isEmpty) {
-      return 'Password is required';
-    }
-    if (value.length < 6) {
-      return 'Password must be at least 6 characters';
-    }
+  String? _validatePassword(String? v) {
+    if (v == null || v.isEmpty) return 'Password is required';
+    if (v.length < 6) return 'Min 6 characters';
     return null;
   }
 
-  /// Confirm password validation
-  String? _validateConfirmPassword(String? value) {
-    if (value == null || value.isEmpty) {
-      return 'Please confirm your password';
-    }
-    if (value != _passwordController.text) {
-      return 'Passwords do not match';
-    }
+  String? _validateConfirm(String? v) {
+    if (v == null || v.isEmpty) return 'Confirm your password';
+    if (v != _passwordController.text) return 'Passwords don\'t match';
     return null;
   }
 
-  // ============================================================
-  // FORM SUBMISSION - Calls real API
-  // ============================================================
   void _handleCreateAccount() async {
-    // Validate form
-    if (!_formKey.currentState!.validate()) {
-      return;
-    }
-    
-    // Show loading
+    if (!_formKey.currentState!.validate()) return;
     setState(() => _isLoading = true);
-    
-    // Call the API
+
     final result = await ApiService.register(
       email: _emailController.text.trim(),
       password: _passwordController.text,
       fullName: _fullNameController.text.trim(),
       phone: _phoneController.text.trim(),
-      role: 'customer', // STRICTLY CUSTOMER
+      role: 'customer',
     );
-    
-    // Hide loading
+
     setState(() => _isLoading = false);
-    
     if (!mounted) return;
-    
+
     if (result['success']) {
-      // ============ SUCCESS ============
-      // Show success message
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Row(
-            children: [
-              const Icon(Icons.check_circle, color: Colors.white),
-              const SizedBox(width: 12),
-              Text(result['message']),
-            ],
-          ),
-          backgroundColor: AppColors.success,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          margin: const EdgeInsets.all(16),
-        ),
-      );
-      
-      // Navigate to Shopping Home
+      _showSnackBar(result['message']);
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const ShoppingHomeScreen()),
+        MaterialPageRoute(builder: (_) => const MainShell()),
       );
     } else {
-      // ============ ERROR ============
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Row(
-            children: [
-              const Icon(Icons.error_outline, color: Colors.white),
-              const SizedBox(width: 12),
-              Expanded(child: Text(result['message'])),
-            ],
-          ),
-          backgroundColor: Colors.red,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          margin: const EdgeInsets.all(16),
-        ),
-      );
+      _showSnackBar(result['message'], isError: true);
     }
   }
 
-  // ============================================================
-  // ANIMATED FIELD BUILDER
-  // ============================================================
-  Widget _buildAnimatedField(int index, Widget child) {
-    return AnimatedBuilder(
-      animation: _fieldAnimations[index],
-      builder: (context, _) {
-        return Opacity(
-          opacity: _fieldAnimations[index].value,
-          child: Transform.translate(
-            offset: Offset(0, 30 * (1 - _fieldAnimations[index].value)),
-            child: child,
-          ),
-        );
-      },
+  void _showSnackBar(String msg, {bool isError = false}) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(msg),
+        backgroundColor: isError ? AppColors.error : AppColors.success,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        margin: const EdgeInsets.all(16),
+      ),
+    );
+  }
+
+  void _navigateToLogin() {
+    Navigator.of(context).pushReplacement(
+      PageRouteBuilder(
+        pageBuilder: (_, a, __) => const LoginScreen(),
+        transitionsBuilder: (_, a, __, child) => FadeTransition(
+          opacity: a,
+          child: child,
+        ),
+        transitionDuration: const Duration(milliseconds: 300),
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: AnimatedBackground(
-        child: SafeArea(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 440),
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
-                child: Column(
-                  children: [
-                    const SizedBox(height: 20),
-                    
-                    // ============================================================
-                    // ANIMATED LOGO
-                    // ============================================================
-                    _buildAnimatedField(
-                      0,
-                      AnimatedBuilder(
-                        animation: _logoAnimation,
-                        builder: (context, child) {
-                          return Transform.scale(
-                            scale: _logoAnimation.value,
-                            child: Container(
-                              width: 72,
-                              height: 72,
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(18),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: AppColors.primary.withValues(alpha: 0.4),
-                                    blurRadius: 30,
-                                    spreadRadius: 0,
-                                  ),
-                                ],
-                              ),
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(18),
-                                child: Image.asset(
-                                  'assets/logo.png',
-                                  fit: BoxFit.contain,
-                                  errorBuilder: (context, error, stackTrace) {
-                                    return Container(
-                                      decoration: BoxDecoration(
-                                        gradient: AppColors.buttonGradient,
-                                        borderRadius: BorderRadius.circular(18),
+      resizeToAvoidBottomInset: true,
+      body: Container(
+        width: double.infinity,
+        height: double.infinity,
+        decoration: const BoxDecoration(gradient: AppColors.authGradient),
+        child: Stack(
+          children: [
+            // Subtle radial glow
+            Positioned(
+              top: MediaQuery.of(context).size.height * 0.22,
+              left: 0,
+              right: 0,
+              child: Center(
+                child: Container(
+                  width: 280,
+                  height: 280,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                      colors: [
+                        AppColors.accent.withValues(alpha: 0.07),
+                        Colors.transparent,
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+
+            SafeArea(
+              child: Column(
+                children: [
+                  // ═══════════════════════════════════════
+                  // TOP ZONE — Logo + Title
+                  // ═══════════════════════════════════════
+                  const SizedBox(height: 24),
+
+                  FadeTransition(
+                    opacity: _logoFadeAnim,
+                    child: Column(
+                      children: [
+                        Container(
+                          width: 56,
+                          height: 56,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.15),
+                              width: 1,
+                            ),
+                          ),
+                          padding: const EdgeInsets.all(10),
+                          child: Image.asset(
+                            'assets/logo.png',
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, __, ___) => const Icon(
+                              Icons.shopping_bag_rounded,
+                              color: Colors.white70,
+                              size: 24,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+
+                        Text(
+                          'Create Account',
+                          style: AppTextStyles.display.copyWith(
+                            color: Colors.white,
+                            fontSize: 24,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Start your shopping journey',
+                          style: AppTextStyles.body.copyWith(
+                            color: Colors.white.withValues(alpha: 0.55),
+                            fontSize: 13,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  // ═══════════════════════════════════════
+                  // MIDDLE ZONE — Auth Card (scrollable)
+                  // ═══════════════════════════════════════
+                  Expanded(
+                    child: SlideTransition(
+                      position: _cardSlideAnim,
+                      child: FadeTransition(
+                        opacity: _fadeAnim,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 24),
+                          child: Container(
+                            width: double.infinity,
+                            margin: const EdgeInsets.only(bottom: 8),
+                            padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(24),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.15),
+                                  blurRadius: 32,
+                                  offset: const Offset(0, 12),
+                                ),
+                                BoxShadow(
+                                  color:
+                                      AppColors.primary.withValues(alpha: 0.06),
+                                  blurRadius: 16,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
+                            ),
+                            child: SingleChildScrollView(
+                              physics: const BouncingScrollPhysics(),
+                              child: Form(
+                                key: _formKey,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    // Full Name
+                                    CustomTextField(
+                                      label: 'Full Name',
+                                      hint: 'John Doe',
+                                      controller: _fullNameController,
+                                      keyboardType: TextInputType.name,
+                                      prefixIcon: const Icon(
+                                        Icons.person_outline_rounded,
+                                        size: 20,
+                                        color: AppColors.textMuted,
                                       ),
-                                      child: Center(
-                                        child: Text('S', style: AppTextStyles.logo),
+                                    ),
+                                    const SizedBox(height: 14),
+
+                                    // Email
+                                    CustomTextField(
+                                      label: 'Email',
+                                      hint: 'you@example.com',
+                                      controller: _emailController,
+                                      keyboardType: TextInputType.emailAddress,
+                                      validator: _validateEmail,
+                                      prefixIcon: const Icon(
+                                        Icons.mail_outline_rounded,
+                                        size: 20,
+                                        color: AppColors.textMuted,
                                       ),
-                                    );
-                                  },
+                                    ),
+                                    const SizedBox(height: 14),
+
+                                    // Password
+                                    CustomTextField(
+                                      label: 'Password',
+                                      hint: '••••••••',
+                                      controller: _passwordController,
+                                      isPassword: true,
+                                      validator: _validatePassword,
+                                      prefixIcon: const Icon(
+                                        Icons.lock_outline_rounded,
+                                        size: 20,
+                                        color: AppColors.textMuted,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 14),
+
+                                    // Confirm password
+                                    CustomTextField(
+                                      label: 'Confirm Password',
+                                      hint: '••••••••',
+                                      controller: _confirmPasswordController,
+                                      isPassword: true,
+                                      validator: _validateConfirm,
+                                      prefixIcon: const Icon(
+                                        Icons.lock_outline_rounded,
+                                        size: 20,
+                                        color: AppColors.textMuted,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 14),
+
+                                    // Phone (optional)
+                                    CustomTextField(
+                                      label: 'Phone (optional)',
+                                      hint: '+91 XXXXX XXXXX',
+                                      controller: _phoneController,
+                                      keyboardType: TextInputType.phone,
+                                      textInputAction: TextInputAction.done,
+                                      prefixIcon: const Icon(
+                                        Icons.phone_outlined,
+                                        size: 20,
+                                        color: AppColors.textMuted,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 24),
+
+                                    // CTA
+                                    AnimatedButton(
+                                      text: 'Create Account',
+                                      onPressed: _handleCreateAccount,
+                                      isLoading: _isLoading,
+                                      height: 54,
+                                      icon: Icons.arrow_forward_rounded,
+                                    ),
+                                  ],
                                 ),
                               ),
                             ),
-                          );
-                        },
+                          ),
+                        ),
                       ),
                     ),
-                    
-                    const SizedBox(height: 24),
-                    
-                    // ============================================================
-                    // HEADING
-                    // ============================================================
-                    _buildAnimatedField(
-                      1,
-                      Column(
+                  ),
+
+                  // ═══════════════════════════════════════
+                  // BOTTOM ZONE — Switch link
+                  // ═══════════════════════════════════════
+                  FadeTransition(
+                    opacity: _fadeAnim,
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 20, top: 8),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text('Join ', style: AppTextStyles.heading),
-                              ShaderMask(
-                                shaderCallback: (bounds) => LinearGradient(
-                                  colors: [AppColors.primary, AppColors.gradientPurple],
-                                ).createShader(bounds),
-                                child: Text(
-                                  'SoApp',
-                                  style: AppTextStyles.heading.copyWith(color: Colors.white),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
                           Text(
-                            'Scan. Shop. Simplify!',
-                            style: AppTextStyles.subheading,
-                            textAlign: TextAlign.center,
+                            'Already have an account? ',
+                            style: AppTextStyles.body.copyWith(
+                              color: Colors.white.withValues(alpha: 0.55),
+                              fontSize: 13,
+                            ),
+                          ),
+                          GestureDetector(
+                            onTap: _navigateToLogin,
+                            child: Text(
+                              'Sign In',
+                              style: AppTextStyles.link.copyWith(
+                                color: AppColors.accentLight,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 13,
+                              ),
+                            ),
                           ),
                         ],
                       ),
                     ),
-                    
-                    const SizedBox(height: 32),
-                    
-                    // ============================================================
-                    // FORM CARD
-                    // ============================================================
-                    GlassmorphicCard(
-                      child: Form(
-                        key: _formKey,
-                        child: Column(
-                          children: [
-                            // ============ EMAIL (Required) ============
-                            _buildAnimatedField(
-                              2,
-                              CustomTextField(
-                                label: 'Email *',
-                                hint: 'Enter your email',
-                                controller: _emailController,
-                                keyboardType: TextInputType.emailAddress,
-                                validator: _validateEmail,
-                              ),
-                            ),
-                            
-                            const SizedBox(height: 20),
-                            
-                            // ============ PASSWORD (Required) ============
-                            _buildAnimatedField(
-                              3,
-                              CustomTextField(
-                                label: 'Password *',
-                                hint: 'Create a password (min 6 chars)',
-                                controller: _passwordController,
-                                isPassword: true,
-                                validator: _validatePassword,
-                              ),
-                            ),
-                            
-                            const SizedBox(height: 20),
-                            
-                            // ============ CONFIRM PASSWORD ============
-                            _buildAnimatedField(
-                              4,
-                              CustomTextField(
-                                label: 'Confirm Password *',
-                                hint: 'Confirm your password',
-                                controller: _confirmPasswordController,
-                                isPassword: true,
-                                validator: _validateConfirmPassword,
-                              ),
-                            ),
-                            
-                            const SizedBox(height: 20),
-                            
-                            // ============ FULL NAME (Optional) ============
-                            _buildAnimatedField(
-                              5,
-                              CustomTextField(
-                                label: 'Full Name',
-                                hint: 'Enter your name (optional)',
-                                controller: _fullNameController,
-                                keyboardType: TextInputType.name,
-                              ),
-                            ),
-                            
-                            const SizedBox(height: 20),
-                            
-                            // ============ PHONE (Optional) ============
-                            _buildAnimatedField(
-                              6,
-                              CustomTextField(
-                                label: 'Phone Number',
-                                hint: 'Enter phone (optional)',
-                                controller: _phoneController,
-                                keyboardType: TextInputType.phone,
-                                textInputAction: TextInputAction.done,
-                              ),
-                            ),
-                            
-                            const SizedBox(height: 32),
-                            
-                            // ============ CREATE ACCOUNT BUTTON ============
-                            _buildAnimatedField(
-                              7,
-                              AnimatedButton(
-                                text: 'Create Account',
-                                onPressed: _handleCreateAccount,
-                                isLoading: _isLoading,
-                                icon: Icons.rocket_launch_outlined,
-                              ),
-                            ),
-                            
-                            const SizedBox(height: 24),
-                            
-                            // ============ SIGN IN LINK ============
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Text(
-                                  'Already have an account? ',
-                                  style: AppTextStyles.body,
-                                ),
-                                GestureDetector(
-                                  onTap: () {
-                                    Navigator.of(context).pushReplacement(
-                                      PageRouteBuilder(
-                                        pageBuilder: (context, animation, secondaryAnimation) => const LoginScreen(),
-                                        transitionsBuilder: (context, animation, secondaryAnimation, child) {
-                                          return FadeTransition(
-                                            opacity: animation,
-                                            child: child,
-                                          );
-                                        },
-                                        transitionDuration: const Duration(milliseconds: 300),
-                                      ),
-                                    );
-                                  },
-                                  child: Text(
-                                    'Sign In',
-                                    style: AppTextStyles.link.copyWith(
-                                      decoration: TextDecoration.underline,
-                                      decorationColor: AppColors.primary,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    
-                    const SizedBox(height: 28),
-                    
-                    // ============ FOOTER ============
-                    Text(
-                      '© 2025 SoApp. All rights reserved.',
-                      style: AppTextStyles.footer,
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
-          ),
+          ],
         ),
       ),
     );

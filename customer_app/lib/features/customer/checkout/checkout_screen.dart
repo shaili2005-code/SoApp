@@ -65,8 +65,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> with TickerProviderStat
     HapticFeedback.mediumImpact();
     setState(() => _isProcessing = true);
 
-    await Future.delayed(const Duration(milliseconds: 1500)); // Mock delay
-
     String? storeId;
     if (widget.cartItems.isNotEmpty) {
       final product = widget.cartItems.first['product'];

@@ -1,7 +1,6 @@
 'use client';
 
 import { cn } from '@/lib/utils';
-import StatusBadge from './StatusBadge';
 
 interface Column<T> {
     key: string;
@@ -80,5 +79,3 @@ export default function DataTable<T extends Record<string, any>>({
         </div>
     );
 }
-
-export { StatusBadge };
