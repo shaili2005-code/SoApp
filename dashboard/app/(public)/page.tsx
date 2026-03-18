@@ -18,8 +18,14 @@ import {
   Check,
   ChevronRight
 } from 'lucide-react';
-import ThemeToggle from '@/app/components/ThemeToggle';
 import Logo from '@/app/components/Logo';
+import ThemeToggle from '@/app/components/ThemeToggle';
+import { GlowingEffect } from '@/components/ui/glowing-effect';
+import { SmokeCardDemo } from '@/components/ui/smoke-card';
+import FluidCursorEffect from '@/components/ui/smokey-cursor-effect';
+import { HeroGeometric } from '@/components/ui/shape-landing-hero';
+import { ShootingStars } from '@/components/ui/shooting-stars';
+import { cn } from '@/lib/utils';
 
 /* ─── Assets ─── */
 const heroImages = [
@@ -107,7 +113,7 @@ function Navbar() {
     >
       <div className="w-full max-w-[1400px] mx-auto px-4 md:px-8 flex items-center justify-between">
         <Link href="/" className="flex items-center gap-3 group">
-          <Logo asLink={false} size="lg" />
+          <Logo asLink={false} size="xl" />
         </Link>
 
         {/* Desktop Nav */}
@@ -127,12 +133,6 @@ function Navbar() {
         <div className="flex items-center gap-4">
           <ThemeToggle />
           <Link
-            href="#download"
-            className="hidden lg:block text-sm font-medium text-text-secondary hover:text-brand-cyan transition-colors"
-          >
-            Download App
-          </Link>
-          <Link
             href="/login"
             className="hidden sm:block text-sm font-medium text-text-primary hover:text-brand-cyan transition-colors"
           >
@@ -140,7 +140,7 @@ function Navbar() {
           </Link>
           <Link
             href="/register"
-            className="bg-text-primary text-bg-deep px-5 py-2.5 rounded-full text-sm font-semibold hover:scale-105 active:scale-95 transition-transform duration-300 shadow-lg"
+            className="bg-gradient-to-r from-brand-cyan to-brand-indigo text-white px-5 py-2.5 rounded-full text-sm font-semibold hover:scale-105 active:scale-95 transition-transform duration-300 shadow-lg"
           >
             Start Free
           </Link>
@@ -149,6 +149,46 @@ function Navbar() {
     </motion.nav>
   );
 }
+
+
+interface FeatureGlowCardProps {
+  area: string;
+  icon: React.ReactNode;
+  title: string;
+  description: React.ReactNode;
+}
+
+const FeatureGlowCard = ({ area, icon, title, description }: FeatureGlowCardProps) => {
+  return (
+    <li className={cn("min-h-[14rem] list-none", area)}>
+      <div className="relative h-full rounded-[1.25rem] border-[0.75px] border-border-subtle p-2 md:rounded-[1.5rem] md:p-3">
+        <GlowingEffect
+          spread={40}
+          glow={true}
+          disabled={false}
+          proximity={64}
+          inactiveZone={0.01}
+          borderWidth={3}
+        />
+        <div className="relative flex h-full flex-col justify-between gap-6 overflow-hidden rounded-xl border-[0.75px] border-border-subtle bg-bg-surface p-6 shadow-sm md:p-6">
+          <div className="relative flex flex-1 flex-col justify-between gap-3">
+            <div className="w-fit rounded-lg border-[0.75px] border-border-subtle bg-bg-base p-2">
+              {icon}
+            </div>
+            <div className="space-y-3">
+              <h3 className="pt-0.5 text-xl leading-[1.375rem] font-semibold tracking-[-0.04em] md:text-2xl md:leading-[1.875rem] text-balance text-text-primary">
+                {title}
+              </h3>
+              <p className="text-sm leading-[1.125rem] md:text-base md:leading-[1.375rem] text-text-secondary">
+                {description}
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </li>
+  );
+};
 
 export default function CinematicLandingPage() {
   const { scrollY } = useScroll();
@@ -166,11 +206,16 @@ export default function CinematicLandingPage() {
 
   return (
     <div className="min-h-screen bg-bg-deep text-text-primary overflow-x-hidden selection:bg-brand-cyan/20 relative">
-      <div className="absolute inset-0 bg-hero-radial pointer-events-none" />
+      <div className="absolute inset-x-0 top-0 h-screen z-0 pointer-events-none">
+        <FluidCursorEffect />
+      </div>
+
+      <div className="absolute inset-0 bg-hero-radial pointer-events-none z-10 opacity-50" />
+
       <Navbar />
 
       {/* ═══════════ HERO SECTION ═══════════ */}
-      <section className="relative min-h-screen flex items-center pt-32 pb-20 md:pt-40 overflow-hidden">
+      <section className="relative min-h-screen flex items-center pt-32 pb-20 md:pt-40 overflow-hidden z-20">
         <BackgroundGlow />
 
         <div className="w-full max-w-[1400px] mx-auto px-4 md:px-8 grid lg:grid-cols-2 gap-12 lg:gap-20 items-center relative z-10">
@@ -189,7 +234,7 @@ export default function CinematicLandingPage() {
               <span className="text-xs font-semibold text-brand-cyan tracking-wide uppercase">NFC-First Architecture</span>
             </motion.div>
 
-            <motion.h1 variants={fadeInUp} className="text-5xl md:text-7xl font-bold tracking-tight mb-6 leading-[1.1]">
+            <motion.h1 variants={fadeInUp} className="text-5xl md:text-7xl font-bold tracking-tight mb-6 leading-[1.1] text-text-primary">
               Cashierless Retail.<br />
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#0EA5E9] via-[#6366F1] to-[#10B981] animate-shimmer bg-[length:200%_auto]">Reimagined.</span>
             </motion.h1>
@@ -260,20 +305,12 @@ export default function CinematicLandingPage() {
       </section>
 
       {/* ═══════════ PLATFORM ECOSYSTEM ═══════════ */}
-      <section id="ecosystem" className="py-32 md:py-40 bg-gradient-to-b from-bg-deep to-bg-base relative overflow-hidden">
-        <div className="absolute inset-0 bg-grid-subtle opacity-[0.03] pointer-events-none" />
-        <div className="w-full max-w-[1400px] mx-auto px-4 md:px-8 relative z-10">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "-100px" }}
-            className="text-center max-w-3xl mx-auto mb-24"
-          >
-            <h2 className="text-3xl md:text-5xl font-bold tracking-tight mb-6">Complete Retail Ecosystem</h2>
-            <p className="text-lg text-text-secondary">Connected interfaces for every stakeholder in the retail journey.</p>
-          </motion.div>
+      <section id="ecosystem" className="pb-32 md:pb-40 bg-gradient-to-b from-bg-deep to-bg-base relative overflow-hidden">
+        <HeroGeometric />
+        <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_center,rgba(14,165,233,0.05),transparent_50%)] blur-[30px] -top-[10%] z-0" />
 
-          <div className="grid lg:grid-cols-2 gap-8 md:gap-16 max-w-5xl mx-auto">
+        <div className="w-full max-w-[1400px] mx-auto px-4 md:px-8 relative z-10">
+          <div className="grid lg:grid-cols-2 gap-8 md:gap-16 max-w-5xl mx-auto -mt-20">
 
             {/* Pillar 1: Customer App */}
             <motion.div
@@ -346,8 +383,36 @@ export default function CinematicLandingPage() {
       </section>
 
       {/* ═══════════ HOW IT WORKS ═══════════ */}
-      <section id="how-it-works" className="py-32 md:py-40 relative">
-        <div className="w-full max-w-[1400px] mx-auto px-4 md:px-8">
+      <section id="how-it-works" className="py-32 md:py-40 relative overflow-hidden bg-bg-deep">
+        {/* Shooting Stars Background Layers */}
+        <div className="absolute inset-0 pointer-events-none z-0">
+          <ShootingStars
+            starColor="#0EA5E9"
+            trailColor="#2EB9DF"
+            minSpeed={15}
+            maxSpeed={35}
+            minDelay={1000}
+            maxDelay={3000}
+          />
+          <ShootingStars
+            starColor="#6366F1"
+            trailColor="#818CF8"
+            minSpeed={10}
+            maxSpeed={25}
+            minDelay={2000}
+            maxDelay={4000}
+          />
+          <ShootingStars
+            starColor="#10B981"
+            trailColor="#34D399"
+            minSpeed={20}
+            maxSpeed={40}
+            minDelay={1500}
+            maxDelay={3500}
+          />
+        </div>
+
+        <div className="w-full max-w-[1400px] mx-auto px-4 md:px-8 relative z-10">
           <div className="mb-24 md:w-2/3">
             <h2 className="text-4xl md:text-6xl font-bold tracking-tight mb-6 leading-tight">
               Invisible infrastructure. <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-cyan to-brand-indigo">Zero friction.</span>
@@ -424,7 +489,11 @@ export default function CinematicLandingPage() {
           </div>
         </div>
       </section>
-      {/* ═══════════ FEATURES GRID ═══════════ */}
+
+      {/* ═══════════ SMOKE EFFECT DEMO ═══════════ */}
+      <SmokeCardDemo />
+
+      {/* ═══════════ FEATURES GRID (GlowingEffect) ═══════════ */}
       <section id="features" className="py-24 md:py-32 relative border-t border-border-subtle bg-gradient-to-b from-bg-base via-bg-base to-bg-deep">
         <div className="w-full max-w-[1400px] mx-auto px-4 md:px-8">
           <motion.div
@@ -437,64 +506,38 @@ export default function CinematicLandingPage() {
             <p className="text-lg text-text-secondary">Built to scale from pop-up stores to hypermarkets.</p>
           </motion.div>
 
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 auto-rows-[380px]">
-            {[
-              {
-                icon: ShieldCheck,
-                title: 'Data Encryption',
-                desc: 'AES-256 encryption across all transactions, ensuring bank-grade security for every customer.',
-                img: '/feature_security.png'
-              },
-              {
-                icon: QrCode,
-                title: 'Anti-Theft AI',
-                desc: 'Computer vision powered loss prevention integrated directly into the checkout flow.',
-                img: '/feature_smart_shopping.png'
-              },
-              {
-                icon: ShoppingCart,
-                title: 'Smart Inventory',
-                desc: 'Real-time stock tracking with automatic reorder alerts and supply chain analytics.',
-                img: '/feature_qr_nfc.png'
-              },
-              {
-                icon: Check,
-                title: '99.9% Uptime',
-                desc: 'Distributed cloud architecture with automatic failover and zero-downtime deployments.',
-                img: '/feature_cart_recovery.png'
-              }
-            ].map((feature, i) => (
-              <motion.div
-                key={i}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-100px" }}
-                transition={{ delay: i * 0.1 }}
-                whileHover={{ y: -6 }}
-                className="group relative flex flex-col justify-end overflow-hidden h-full rounded-2xl border border-white/[0.08] hover:border-white/[0.15] shadow-lg hover:shadow-2xl transition-all duration-500"
-              >
-                {/* Image */}
-                <Image
-                  src={feature.img}
-                  alt={feature.title}
-                  fill
-                  className="object-cover group-hover:scale-105 transition-transform duration-700"
-                />
-
-                {/* Gradient overlay — always dark for readability */}
-                <div className="absolute inset-0 bg-gradient-to-t from-[#020617] via-[#020617]/80 to-transparent z-10" />
-
-                {/* Content */}
-                <div className="relative z-20 p-6 pt-16">
-                  <div className="w-11 h-11 rounded-xl bg-white/10 backdrop-blur-md flex items-center justify-center text-white/90 mb-4 border border-white/10 group-hover:bg-white/15 group-hover:border-white/20 transition-all duration-300">
-                    <feature.icon size={22} />
-                  </div>
-                  <h3 className="text-lg font-bold mb-2 text-white">{feature.title}</h3>
-                  <p className="text-white/60 text-sm leading-relaxed group-hover:text-white/75 transition-colors duration-300">{feature.desc}</p>
-                </div>
-              </motion.div>
-            ))}
-          </div>
+          <ul className="grid grid-cols-1 grid-rows-none gap-4 md:grid-cols-12 md:grid-rows-3 lg:gap-4 xl:max-h-[34rem] xl:grid-rows-2">
+            <FeatureGlowCard
+              area="md:[grid-area:1/1/2/7] xl:[grid-area:1/1/2/5]"
+              icon={<ShieldCheck className="h-4 w-4" />}
+              title="Data Encryption"
+              description="AES-256 encryption across all transactions, ensuring bank-grade security for every customer."
+            />
+            <FeatureGlowCard
+              area="md:[grid-area:1/7/2/13] xl:[grid-area:2/1/3/5]"
+              icon={<QrCode className="h-4 w-4" />}
+              title="Anti-Theft AI"
+              description="Computer vision powered loss prevention integrated directly into the checkout flow."
+            />
+            <FeatureGlowCard
+              area="md:[grid-area:2/1/3/7] xl:[grid-area:1/5/3/8]"
+              icon={<ShoppingCart className="h-4 w-4" />}
+              title="Smart Inventory"
+              description="Real-time stock tracking with automatic reorder alerts and supply chain analytics."
+            />
+            <FeatureGlowCard
+              area="md:[grid-area:2/7/3/13] xl:[grid-area:1/8/2/13]"
+              icon={<Zap className="h-4 w-4" />}
+              title="Lightning Fast Checkout"
+              description="Sub-second transaction processing with offline fallback — never miss a sale."
+            />
+            <FeatureGlowCard
+              area="md:[grid-area:3/1/4/13] xl:[grid-area:2/8/3/13]"
+              icon={<Check className="h-4 w-4" />}
+              title="99.9% Uptime"
+              description="Distributed cloud architecture with automatic failover and zero-downtime deployments."
+            />
+          </ul>
         </div>
       </section>
 

@@ -94,6 +94,9 @@ class OrderItem(Base):
     quantity = Column(Integer, nullable=False)
     unit_price = Column(Float, nullable=False)
     subtotal = Column(Float, nullable=False)
+
+    # RFID tag linkage (which physical tag was purchased)
+    rfid_tag_uid = Column(String(50), nullable=True)
     
     # Relationships
     order = relationship("Order", back_populates="items")

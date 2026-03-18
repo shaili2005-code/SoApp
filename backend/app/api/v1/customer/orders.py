@@ -18,9 +18,11 @@ from app.models.cart import CartItem
 from app.models.order import Order, OrderItem, OrderStatus
 from app.models.product import Product
 from app.models.rfid_tag import RfidTag
+from app.models.store import Store
 from app.models.idempotency_key import IdempotencyKey
 from app.schemas.order import (
-    OrderResponse, OrderSummary, CheckoutRequest, CheckoutResponse
+    OrderResponse, OrderSummary, CheckoutRequest, CheckoutResponse,
+    ReceiptResponse, ReceiptItemResponse, ReceiptStoreResponse,
 )
 from app.core.security import get_current_user_id
 
@@ -47,6 +49,7 @@ async def checkout(
     """
     Process checkout: Atomic Transaction (Lock -> Reserve -> Pay -> Order -> Commit).
     Supports Idempotency-Key header to prevent duplicate payments on retry.
+    Returns a structured receipt for the mobile app.
     """
     try:
         # ------------------------------------------------------------
@@ -144,7 +147,6 @@ async def checkout(
         # ------------------------------------------------------------
         # 3. PROCESS PAYMENT (External Call)
         # ------------------------------------------------------------
-        # Ideally, we should set a timeout for this to avoid holding locks too long.
         if checkout_data.payment_method == "fail_test":
             raise Exception("Payment Failed by User Request")
             
@@ -159,13 +161,25 @@ async def checkout(
         subtotal = sum(item.quantity * item.unit_price for item in cart_items)
         tax_amount = subtotal * TAX_RATE
         total_amount = subtotal + tax_amount
+
+        # Resolve store info
+        store_name = checkout_data.store_name or "SoApp Store"
+        store_city = None
+        if checkout_data.store_id:
+            result = await db.execute(
+                select(Store).where(Store.id == checkout_data.store_id)
+            )
+            store_obj = result.scalar_one_or_none()
+            if store_obj:
+                store_name = store_obj.name
+                store_city = store_obj.city
         
         # Create Order
         order = Order(
             order_number=generate_order_number(),
             user_id=user_id,
             store_id=checkout_data.store_id,
-            store_name=checkout_data.store_name or "SoApp Store",
+            store_name=store_name,
             subtotal=round(subtotal, 2),
             tax_amount=round(tax_amount, 2),
             discount_amount=0.0,
@@ -179,20 +193,14 @@ async def checkout(
         # Flush to get ID for items
         await db.flush()
         
+        # Build a map of cart nfc_tag_uid -> cart_item for RFID linkage
+        nfc_uid_map = {item.nfc_tag_uid: item for item in rfid_cart_items}
+
         # Create Order Items
         order_items = []
         for cart_item in cart_items:
-            # We already have product details in cart_item snapshot, or we could fetch again.
-            # Efficiency: Use what we have or fetched.
-            # We'll use a simple query if needed, but we essentially verified existence above.
-            # To be safe, we can just use the cart item info if it's rich enough, 
-            # but OrderItem needs proper snapshot. CartItem usually has it.
-            # Let's fetch strictly for data integrity as we are in transaction.
              result = await db.execute(select(Product).where(Product.id == cart_item.product_id))
-             product_snapshot = result.scalar_one_or_none() or cart_item # Fallback if somehow missing
-             
-             # Note: product_snapshot might be the Product ORM object or CartItem.
-             # Let's assume Product exists (checked above).
+             product_snapshot = result.scalar_one_or_none() or cart_item
              
              p_name = getattr(product_snapshot, 'name', 'Unknown Product')
              p_sku = getattr(product_snapshot, 'sku', 'UNKNOWN')
@@ -206,21 +214,21 @@ async def checkout(
                 product_image_url=p_image,
                 quantity=cart_item.quantity,
                 unit_price=cart_item.unit_price,
-                subtotal=cart_item.quantity * cart_item.unit_price
+                subtotal=cart_item.quantity * cart_item.unit_price,
+                rfid_tag_uid=cart_item.nfc_tag_uid,  # link physical tag
             )
              db.add(order_item)
              order_items.append(order_item)
 
-        # Update RFID Tags to 'sold'
+        # Update RFID Tags to 'sold' and link to order
         if rfid_uids:
-            # No need to re-fetch, we have them in identity map from step 2A
-            # But let's be explicit
             result = await db.execute(
                 select(RfidTag).where(RfidTag.tag_uid.in_(rfid_uids))
             )
             tags_to_sold = result.scalars().all()
             for tag in tags_to_sold:
                 tag.status = "sold"
+                tag.order_id = order.id
 
         # Clear Cart
         await db.execute(
@@ -233,6 +241,33 @@ async def checkout(
         await db.commit()
         await db.refresh(order)
         
+        # Build receipt
+        receipt_items = [
+            {
+                "product_name": item.product_name,
+                "quantity": item.quantity,
+                "unit_price": item.unit_price,
+                "line_total": item.subtotal,
+            }
+            for item in order_items
+        ]
+
+        receipt = {
+            "order_id": order.order_number,
+            "store": {
+                "name": store_name,
+                "city": store_city,
+            },
+            "items": receipt_items,
+            "subtotal": order.subtotal,
+            "tax": order.tax_amount,
+            "discount": order.discount_amount,
+            "total": order.total_amount,
+            "payment_method": order.payment_method,
+            "payment_status": "PAID",
+            "timestamp": str(order.created_at),
+        }
+
         # Build response
         response_data = {
             "success": True,
@@ -259,11 +294,13 @@ async def checkout(
                         "product_image_url": item.product_image_url,
                         "quantity": item.quantity,
                         "unit_price": item.unit_price,
-                        "subtotal": item.subtotal
+                        "subtotal": item.subtotal,
+                        "rfid_tag_uid": item.rfid_tag_uid,
                     }
                     for item in order_items
                 ]
-            }
+            },
+            "receipt": receipt,
         }
         
         # ------------------------------------------------------------

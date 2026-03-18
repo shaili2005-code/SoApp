@@ -519,7 +519,12 @@ class ApiService {
       final data = jsonDecode(response.body);
       
       if (response.statusCode == 200) {
-        return {'success': true, 'order': data['order'], 'message': data['message']};
+        return {
+          'success': true,
+          'order': data['order'],
+          'receipt': data['receipt'],
+          'message': data['message'],
+        };
       }
       return {'success': false, 'message': data['detail'] ?? 'Checkout failed'};
     } catch (e) {

@@ -17,6 +17,7 @@ class OrderItemResponse(BaseModel):
     quantity: int
     unit_price: float
     subtotal: float
+    rfid_tag_uid: Optional[str] = None
     
     class Config:
         from_attributes = True
@@ -71,9 +72,41 @@ class OrderAdminResponse(OrderResponse):
     user: Optional[OrderUser] = None
 
 
+# ── Receipt schemas ────────────────────────────────────────────
+
+class ReceiptItemResponse(BaseModel):
+    """Single line item on a receipt."""
+    product_name: str
+    quantity: int
+    unit_price: float
+    line_total: float
+
+
+class ReceiptStoreResponse(BaseModel):
+    """Store info on a receipt."""
+    name: str
+    city: Optional[str] = None
+
+
+class ReceiptResponse(BaseModel):
+    """Structured receipt returned after checkout."""
+    order_id: str
+    store: ReceiptStoreResponse
+    items: List[ReceiptItemResponse]
+    subtotal: float
+    tax: float
+    discount: float
+    total: float
+    payment_method: Optional[str] = None
+    payment_status: str
+    timestamp: datetime
+
+
+# ── Checkout request / response ────────────────────────────────
+
 class CheckoutRequest(BaseModel):
     """Request to checkout cart."""
-    payment_method: str = Field(..., pattern="^(card|apple_pay|google_pay|wallet)$")
+    payment_method: str = Field(..., pattern="^(card|apple_pay|google_pay|wallet|upi)$")
     store_id: Optional[str] = None
     store_name: Optional[str] = None
     notes: Optional[str] = None
@@ -84,3 +117,4 @@ class CheckoutResponse(BaseModel):
     success: bool
     message: str
     order: OrderResponse
+    receipt: ReceiptResponse

@@ -1,11 +1,15 @@
 // ============================================================
-// checkout_screen.dart - Premium Checkout & Success
+// checkout_screen.dart - Premium Checkout Flow
+// ============================================================
+// Shows order summary + payment method selection.
+// On success, navigates to ReceiptScreen.
 // ============================================================
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:soapp/services/api_service.dart';
 import 'package:soapp/utils/theme.dart';
+import 'package:soapp/features/customer/checkout/receipt_screen.dart';
 
 class CheckoutScreen extends StatefulWidget {
   final List<Map<String, dynamic>> cartItems;
@@ -25,40 +29,16 @@ class CheckoutScreen extends StatefulWidget {
   State<CheckoutScreen> createState() => _CheckoutScreenState();
 }
 
-class _CheckoutScreenState extends State<CheckoutScreen> with TickerProviderStateMixin {
-  String _selectedPayment = 'apple_pay';
+class _CheckoutScreenState extends State<CheckoutScreen> {
+  String _selectedPayment = 'upi';
   bool _isProcessing = false;
-  bool _isSuccess = false;
-  Map<String, dynamic>? _order;
-
-  // Animations
-  late AnimationController _successController;
-  late Animation<double> _scaleAnimation;
-  late Animation<double> _fadeAnimation;
 
   final List<Map<String, dynamic>> _paymentMethods = [
+    {'id': 'upi', 'name': 'UPI', 'icon': Icons.currency_rupee_rounded},
     {'id': 'apple_pay', 'name': 'Apple Pay', 'icon': Icons.apple},
     {'id': 'card', 'name': 'Credit Card', 'icon': Icons.credit_card},
     {'id': 'wallet', 'name': 'SoApp Wallet', 'icon': Icons.account_balance_wallet},
   ];
-
-  @override
-  void initState() {
-    super.initState();
-    _successController = AnimationController(duration: const Duration(milliseconds: 800), vsync: this);
-    _scaleAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: _successController, curve: Curves.elasticOut),
-    );
-    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: _successController, curve: Curves.easeIn),
-    );
-  }
-
-  @override
-  void dispose() {
-    _successController.dispose();
-    super.dispose();
-  }
 
   Future<void> _processCheckout() async {
     if (_isProcessing) return;
@@ -68,7 +48,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> with TickerProviderStat
     String? storeId;
     if (widget.cartItems.isNotEmpty) {
       final product = widget.cartItems.first['product'];
-      storeId = product['store_id'];
+      storeId = product?['store_id'];
     }
 
     final result = await ApiService.checkout(
@@ -79,22 +59,28 @@ class _CheckoutScreenState extends State<CheckoutScreen> with TickerProviderStat
     if (mounted) {
       if (result['success']) {
         HapticFeedback.heavyImpact();
-        setState(() {
-          _isSuccess = true;
-          _order = result['order'];
-        });
-        _successController.forward();
+        final orderData = result['order'] as Map<String, dynamic>? ?? {};
+        final receiptData = result['receipt'] as Map<String, dynamic>? ?? {};
+
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(
+            builder: (_) => ReceiptScreen(
+              orderData: orderData,
+              receiptData: receiptData,
+            ),
+          ),
+        );
       } else {
         setState(() => _isProcessing = false);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(result['message'] ?? 'Failed')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(result['message'] ?? 'Checkout failed')),
+        );
       }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_isSuccess) return _buildSuccessScreen();
-
     return Scaffold(
       backgroundColor: AppColors.backgroundLight,
       appBar: AppBar(
@@ -144,17 +130,24 @@ class _CheckoutScreenState extends State<CheckoutScreen> with TickerProviderStat
                child: Row(
                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                  children: [
-                   Text('${product['name']} x${item['quantity']}', style: const TextStyle(color: Colors.grey)),
-                   Text('\$${item['subtotal']}', style: const TextStyle(fontWeight: FontWeight.w500)),
+                   Expanded(
+                     child: Text(
+                       '${product['name']} x${item['quantity']}',
+                       style: const TextStyle(color: Colors.grey),
+                       overflow: TextOverflow.ellipsis,
+                     ),
+                   ),
+                   const SizedBox(width: 8),
+                   Text('₹${item['subtotal']}', style: const TextStyle(fontWeight: FontWeight.w500)),
                  ],
                ),
              );
-          }).toList(),
+          }),
           const Divider(),
-          _row('Subtotal', '\$${widget.subtotal.toStringAsFixed(2)}'),
-          _row('Tax', '\$${widget.tax.toStringAsFixed(2)}'),
+          _row('Subtotal', '₹${widget.subtotal.toStringAsFixed(2)}'),
+          _row('Tax', '₹${widget.tax.toStringAsFixed(2)}'),
           const SizedBox(height: 8),
-          _row('Total', '\$${widget.total.toStringAsFixed(2)}', isBold: true, color: AppColors.indigo),
+          _row('Total', '₹${widget.total.toStringAsFixed(2)}', isBold: true, color: AppColors.indigo),
         ],
       ),
     );
@@ -194,16 +187,16 @@ class _CheckoutScreenState extends State<CheckoutScreen> with TickerProviderStat
                ),
                child: Row(
                  children: [
-                   Icon(m['icon'], color: selected ? AppColors.indigo : Colors.grey),
+                   Icon(m['icon'] as IconData, color: selected ? AppColors.indigo : Colors.grey),
                    const SizedBox(width: 12),
-                   Text(m['name'], style: TextStyle(fontWeight: selected ? FontWeight.bold : FontWeight.normal)),
+                   Text(m['name'] as String, style: TextStyle(fontWeight: selected ? FontWeight.bold : FontWeight.normal)),
                    const Spacer(),
                    if (selected) const Icon(Icons.check_circle, color: AppColors.indigo),
                  ],
                ),
              ),
            );
-        }).toList(),
+        }),
       ],
     );
   }
@@ -229,123 +222,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> with TickerProviderStat
             ),
             child: _isProcessing 
               ? const CircularProgressIndicator(color: Colors.white)
-              : Text('Pay \$${widget.total.toStringAsFixed(2)}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              : Text('Pay ₹${widget.total.toStringAsFixed(2)}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
           ),
         ),
       ),
     );
-  }
-
-  // ============================================================
-  // SUCCESS / EXIT PASS SCREEN
-  // ============================================================
-  Widget _buildSuccessScreen() {
-    return Scaffold(
-      backgroundColor: AppColors.indigo, // Full screen color for premium feel
-      body: SafeArea(
-        child: Stack(
-          children: [
-            // Background Patterns
-            Positioned(top: -100, right: -100, child: _circle(300, Colors.white10)),
-            Positioned(bottom: -50, left: -50, child: _circle(200, Colors.white10)),
-            
-            Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                children: [
-                  const SizedBox(height: 20),
-                  // Animated Checkmark
-                  ScaleTransition(
-                    scale: _scaleAnimation,
-                    child: Container(
-                      padding: const EdgeInsets.all(20),
-                      decoration: const BoxDecoration(
-                        color: Colors.white,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(Icons.check_rounded, color: AppColors.indigo, size: 60),
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  const Text('Payment Successful!', style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 8),
-                  Text('Order #${_order?['order_number'] ?? '0000'}', style: const TextStyle(color: Colors.white70, fontSize: 16)),
-                  
-                  const SizedBox(height: 40),
-                  
-                  // EXIT PASS TICKET
-                  Expanded(
-                    child: FadeTransition(
-                      opacity: _fadeAnimation,
-                      child: Container(
-                        width: double.infinity,
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(24),
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Text(
-                              'EXIT PASS',
-                              style: TextStyle(
-                                letterSpacing: 4,
-                                color: Colors.grey,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            const SizedBox(height: 24),
-                            // QR Code Placeholder
-                            Container(
-                              padding: const EdgeInsets.all(16),
-                              decoration: BoxDecoration(
-                                border: Border.all(color: Colors.black12, width: 2),
-                                borderRadius: BorderRadius.circular(16),
-                              ),
-                              child: const Icon(Icons.qr_code_2_rounded, size: 180, color: Colors.black),
-                            ),
-                            const SizedBox(height: 24),
-                            const Text(
-                              'Scan at Exit Gate',
-                              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                            ),
-                            const Text(
-                              'Valid for 15 minutes',
-                              style: TextStyle(color: Colors.grey, fontSize: 14),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  
-                  const SizedBox(height: 30),
-                  
-                  // View Bill Button
-                  OutlinedButton(
-                    onPressed: () {}, // Open bill logic
-                    style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: Colors.white54),
-                      padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                    ),
-                    child: const Text('View Bill', style: TextStyle(color: Colors.white)),
-                  ),
-                  const SizedBox(height: 20),
-                  TextButton(
-                    onPressed: () => Navigator.of(context).popUntil((r) => r.isFirst),
-                    child: const Text('Back to Home', style: TextStyle(color: Colors.white70)),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-  
-  Widget _circle(double size, Color color) {
-    return Container(width: size, height: size, decoration: BoxDecoration(color: color, shape: BoxShape.circle));
   }
 }

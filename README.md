@@ -130,7 +130,19 @@ flutter run
 
 ---
 
-## 🔐 Accounts & Roles
+## � Troubleshooting
+
+### Dashboard: Turbopack Cache Crash
+If `npm run dev` crashes with a `TurbopackInternalError` (panic/range index error), clear the corrupted cache:
+
+```bash
+rm -rf dashboard/.next
+npm run dev
+```
+
+---
+
+## �🔐 Accounts & Roles
 
 | Role | Username (Default) | Password | Permissions |
 |------|--------------------|----------|-------------|

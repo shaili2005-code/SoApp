@@ -41,6 +41,9 @@ from .store import (
     orders as store_orders,
 )
 
+# --- IoT / public module imports ---
+from .routes import iot_rfid
+
 # Create the main v1 router
 api_router = APIRouter()
 
@@ -108,4 +111,13 @@ api_router.include_router(
     store_router,
     prefix="/store",
     dependencies=[Depends(require_store_owner)]
+)
+
+# ============================================================
+# IOT / PUBLIC ENDPOINTS (No auth — called by IoT devices)
+# ============================================================
+api_router.include_router(
+    iot_rfid.router,
+    prefix="/rfid",
+    tags=["IoT: RFID Verification"],
 )

@@ -29,6 +29,9 @@ class RfidTag(Base):
 
     status = Column(String(20), default="active", index=True, nullable=False)
 
+    # Order linkage (set when tag is sold at checkout)
+    order_id = Column(String, ForeignKey("orders.id"), nullable=True)
+
     # Timestamps
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
