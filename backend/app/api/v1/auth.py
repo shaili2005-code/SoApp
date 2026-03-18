@@ -83,8 +83,11 @@ async def register(
     Creates both the user and an initial profile.
     Returns access + refresh token pair.
     """
-    # Check if email already exists
-    result = await db.execute(select(User).where(User.email == user_data.email))
+    # Normalize email
+    normalized_email = user_data.email.lower().strip()
+
+    # Check if email already exists (case-insensitive)
+    result = await db.execute(select(User).where(User.email.ilike(normalized_email)))
     existing_user = result.scalar_one_or_none()
     
     if existing_user:
@@ -113,7 +116,7 @@ async def register(
     # Create user
     hashed_password = get_password_hash(user_data.password)
     new_user = User(
-        email=user_data.email,
+        email=normalized_email,
         hashed_password=hashed_password,
         full_name=user_data.full_name,
         phone=user_data.phone,
@@ -136,7 +139,7 @@ async def register(
             owner_id=new_user.id,
             name=user_data.store_name or f"{user_data.full_name}'s Store",
             address=user_data.store_address,
-            email=user_data.email,
+            email=normalized_email,
             phone=user_data.phone,
             city=user_data.store_city,
             state=user_data.store_state,
@@ -159,8 +162,11 @@ async def login(
     Login with email and password.
     Returns access + refresh token pair.
     """
-    # Find user
-    result = await db.execute(select(User).where(User.email == credentials.email))
+    # Normalize email
+    normalized_email = credentials.email.lower().strip()
+
+    # Find user (case-insensitive)
+    result = await db.execute(select(User).where(User.email.ilike(normalized_email)))
     user = result.scalar_one_or_none()
     
     if not user or not verify_password(credentials.password, user.hashed_password):

@@ -32,7 +32,7 @@ const heroImages = [
   '/hero_lifestyle_1.png',      // Girl Scanning
   '/feature_smart_shopping.png', // Scanning Context
   '/hero_lifestyle_2.png',      // FaceID
-  '/hero_lifestyle_soapp.png',      // Couple Walking (SoApp Brand)
+  '/hero_store_realistic.png',  // Realistic Store Interior (Replaced)
   '/customer_journey_exit.png'  // Store Interior
 ];
 
@@ -113,7 +113,7 @@ function Navbar() {
     >
       <div className="w-full max-w-[1400px] mx-auto px-4 md:px-8 flex items-center justify-between">
         <Link href="/" className="flex items-center gap-3 group">
-          <Logo asLink={false} size="xl" />
+          <Logo asLink={false} size="xl" collapsed />
         </Link>
 
         {/* Desktop Nav */}
@@ -304,13 +304,18 @@ export default function CinematicLandingPage() {
         </div>
       </section>
 
+      {/* ═══════════ SECTION TRANSITION: Hero → Ecosystem ═══════════ */}
+      <div className="relative h-32 md:h-48 -mt-1 z-20 pointer-events-none">
+        <div className="absolute inset-0 bg-gradient-to-b from-bg-deep via-bg-deep/80 to-transparent" />
+      </div>
+
       {/* ═══════════ PLATFORM ECOSYSTEM ═══════════ */}
-      <section id="ecosystem" className="pb-32 md:pb-40 bg-gradient-to-b from-bg-deep to-bg-base relative overflow-hidden">
+      <section id="ecosystem" className="pb-32 md:pb-40 bg-gradient-to-b from-bg-deep via-bg-deep to-bg-base relative overflow-hidden">
         <HeroGeometric />
         <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_center,rgba(14,165,233,0.05),transparent_50%)] blur-[30px] -top-[10%] z-0" />
 
         <div className="w-full max-w-[1400px] mx-auto px-4 md:px-8 relative z-10">
-          <div className="grid lg:grid-cols-2 gap-8 md:gap-16 max-w-5xl mx-auto -mt-20">
+          <div className="grid lg:grid-cols-2 gap-8 md:gap-16 max-w-5xl mx-auto mt-8">
 
             {/* Pillar 1: Customer App */}
             <motion.div
@@ -381,6 +386,12 @@ export default function CinematicLandingPage() {
           </div>
         </div>
       </section>
+
+      {/* ═══════════ SECTION TRANSITION: Ecosystem → How It Works ═══════════ */}
+      <div className="relative h-40 md:h-56 pointer-events-none overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-b from-bg-base via-bg-base/60 to-bg-deep" />
+        <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[60vw] h-[1px] bg-gradient-to-r from-transparent via-brand-cyan/20 to-transparent" />
+      </div>
 
       {/* ═══════════ HOW IT WORKS ═══════════ */}
       <section id="how-it-works" className="py-32 md:py-40 relative overflow-hidden bg-bg-deep">
@@ -493,8 +504,14 @@ export default function CinematicLandingPage() {
       {/* ═══════════ SMOKE EFFECT DEMO ═══════════ */}
       <SmokeCardDemo />
 
+      {/* ═══════════ SECTION TRANSITION: Smoke → Features ═══════════ */}
+      <div className="relative h-32 md:h-40 pointer-events-none overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-b from-bg-deep via-bg-deep/70 to-bg-base" />
+        <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[40vw] h-[1px] bg-gradient-to-r from-transparent via-brand-indigo/15 to-transparent" />
+      </div>
+
       {/* ═══════════ FEATURES GRID (GlowingEffect) ═══════════ */}
-      <section id="features" className="py-24 md:py-32 relative border-t border-border-subtle bg-gradient-to-b from-bg-base via-bg-base to-bg-deep">
+      <section id="features" className="py-24 md:py-32 relative bg-gradient-to-b from-bg-base via-bg-base to-bg-deep">
         <div className="w-full max-w-[1400px] mx-auto px-4 md:px-8">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -541,9 +558,15 @@ export default function CinematicLandingPage() {
         </div>
       </section>
 
+      {/* ═══════════ SECTION TRANSITION: Features → CTA ═══════════ */}
+      <div className="relative h-32 md:h-40 pointer-events-none overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-b from-bg-deep via-bg-deep/60 to-bg-deep" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[50vw] h-[1px] bg-gradient-to-r from-transparent via-[#6366F1]/20 to-transparent" />
+      </div>
+
       {/* ═══════════ DASHBOARD PREVIEW & CTA ═══════════ */}
       <section className="py-20 md:py-24 relative overflow-hidden bg-bg-deep">
-        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-bg-deep to-bg-deep pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-b from-bg-deep via-transparent to-bg-deep pointer-events-none" />
         <div className="w-full max-w-[1400px] mx-auto px-4 md:px-8 relative z-10 text-center">
 
           <motion.div

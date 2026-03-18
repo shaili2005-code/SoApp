@@ -45,7 +45,7 @@ async def register_rfid_tag(
 
     # Check UID uniqueness
     existing = await db.execute(
-        select(RfidTag).where(RfidTag.uid == data.uid)
+        select(RfidTag).where(RfidTag.tag_uid == data.uid)
     )
     if existing.scalar_one_or_none():
         raise HTTPException(status_code=400, detail="RFID UID already registered")
@@ -59,7 +59,7 @@ async def register_rfid_tag(
         raise HTTPException(status_code=404, detail=f"Product with SKU '{data.sku}' not found in your store")
 
     tag = RfidTag(
-        uid=data.uid,
+        tag_uid=data.uid,
         product_id=product.id,
         sku=data.sku,
         store_id=store.id,
@@ -74,7 +74,7 @@ async def register_rfid_tag(
         "message": f"RFID tag {data.uid} mapped to {product.name} ({data.sku})",
         "tag": {
             "id": tag.id,
-            "uid": tag.uid,
+            "uid": tag.tag_uid,
             "sku": tag.sku,
             "product_id": tag.product_id,
             "product_name": product.name,
@@ -99,7 +99,7 @@ async def bulk_register_rfid_tags(
     for item in data.tags:
         # Check UID uniqueness
         existing = await db.execute(
-            select(RfidTag).where(RfidTag.uid == item.uid)
+            select(RfidTag).where(RfidTag.tag_uid == item.uid)
         )
         if existing.scalar_one_or_none():
             errors.append({"uid": item.uid, "error": "UID already registered"})
@@ -115,7 +115,7 @@ async def bulk_register_rfid_tags(
             continue
 
         tag = RfidTag(
-            uid=item.uid,
+            tag_uid=item.uid,
             product_id=product.id,
             sku=item.sku,
             store_id=store.id,
@@ -172,7 +172,7 @@ async def list_rfid_tags(
         pname = prod.scalar_one_or_none() or "Unknown"
         tag_list.append({
             "id": t.id,
-            "uid": t.uid,
+            "uid": t.tag_uid,
             "product_id": t.product_id,
             "product_name": pname,
             "sku": t.sku,
@@ -217,7 +217,7 @@ async def remap_rfid_tag(
 
     return {
         "success": True,
-        "message": f"Tag {tag.uid} remapped to {product.name} ({data.new_sku})",
+        "message": f"Tag {tag.tag_uid} remapped to {product.name} ({data.new_sku})",
     }
 
 
@@ -240,4 +240,4 @@ async def delete_rfid_tag(
     await db.delete(tag)
     await db.commit()
 
-    return {"success": True, "message": f"Tag {tag.uid} deleted"}
+    return {"success": True, "message": f"Tag {tag.tag_uid} deleted"}

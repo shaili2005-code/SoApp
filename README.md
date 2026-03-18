@@ -96,7 +96,7 @@ cp .env.example .env
 
 # Seed Super Admin (Important!)
 python3 seed_admin.py
-# Default Creds: admin@soapp.com / adminpassword123
+# Default Creds: admin@soapp.com / SoApp@Admin2025!
 
 # Run Server
 python3 -m uvicorn app.main:app --reload --port 8000
@@ -129,6 +129,24 @@ flutter run
 ```
 
 ---
+
+## 🏷️ How RFID Works in SoApp
+
+SoApp uses RFID/NFC technology to enable a "Scan & Go" checkout experience. Here is the operational flow for both store owners and customers:
+
+### 🏪 Store Owner: Setup Flow
+*(Note: At this stage, SoApp focuses on non-FMCG inventory like apparel, electronics, and specialty goods, rather than fast-moving consumer groceries).*
+
+1. **Add Product**: The Store Owner logs into the dashboard (`/store/products`) and clicks "Add Product". They fill out the item's details (Name, Description, Price, Stock), upload high-quality images, and assign it a unique tracking SKU (e.g., `DENIM-JKT-L`).
+2. **Receive Tags**: The owner receives a batch of official SoApp NFC tags for their inventory.
+3. **Scan & Register**: The owner goes to the RFID Registration panel (`/store/rfid`), uses their phone to scan a new NFC tag to read its hardcoded Tag UID (e.g., `04:A2:3B:7C:D1:EE`), and submits this UID to link it strictly to the `DENIM-JKT-L` SKU.
+4. **Physical Placement**: The activated NFC sticker is physically attached to the jacket's price tag or inner label in the store.
+
+### 🛒 Customer: Shopping Flow
+1. **Tap to Add**: A customer walks up to the denim jacket and taps their phone against the NFC sticker. The SoApp mobile app reads the Tag UID and sends it to the backend.
+2. **Cart Auto-fill**: The backend looks up the UID, finds the matching `DENIM-JKT-L` SKU, pulls the images, price, and description you wrote earlier, and instantly drops that item into the customer's digital cart.
+3. **Checkout**: Once the customer completes their digital payment, the linked tag's status permanently updates from `active` to `sold`, disabling it from being scanned by other customers.
+
 
 ## � Troubleshooting
 

@@ -88,12 +88,6 @@ async def list_all_rfid_tags(
         if tag.product_id:
             linked_to = product_name or "Unknown Product"
             type_label = "Product"
-        elif tag.user_id:
-            # Fetch user name if needed, or just show ID for now
-            # For performance, maybe we should join User too, but let's see.
-            # Assuming tags are mostly products for now.
-            linked_to = "User" # Placeholder
-            type_label = "User"
 
         tags_list.append({
             "id": tag.tag_uid,  # Display UID as the main ID

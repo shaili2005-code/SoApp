@@ -8,53 +8,45 @@ interface LogoProps {
     className?: string;
     collapsed?: boolean;
     linkTo?: string;
-    size?: 'sm' | 'md' | 'lg' | 'xl';
+    size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl';
     asLink?: boolean;
 }
 
 export default function Logo({ className, collapsed = false, linkTo = '/', size = 'md', asLink = true }: LogoProps) {
+    // Logo.png is a wide text logo (1024x567), render at proper aspect ratio
     const sizes = {
-        sm: { img: 28, text: 'text-lg', gap: 'gap-2' },
-        md: { img: 36, text: 'text-xl', gap: 'gap-2.5' },
-        lg: { img: 44, text: 'text-2xl', gap: 'gap-3' },
-        xl: { img: 52, text: 'text-3xl', gap: 'gap-3' },
+        sm: { width: 80, height: 44 },
+        md: { width: 100, height: 55 },
+        lg: { width: 120, height: 66 },
+        xl: { width: 140, height: 77 },
+        '2xl': { width: 170, height: 94 },
     };
 
     const s = sizes[size];
 
     const content = (
-        <>
-            <Image
-                src="/logo.png"
-                alt="SoApp"
-                width={s.img}
-                height={s.img}
-                className="shrink-0 select-none drop-shadow-md"
-                priority
-            />
-            {!collapsed && (
-                <span className={cn(
-                    s.text,
-                    'font-black tracking-tight select-none',
-                    'bg-gradient-to-r from-[#6366F1] via-[#22D3EE] to-[#6366F1] bg-clip-text text-transparent'
-                )}>
-                    SoApp
-                </span>
-            )}
-        </>
+        <Image
+            src="/logo.png"
+            alt="SoApp"
+            width={s.width}
+            height={s.height}
+            className="shrink-0 select-none object-contain brightness-110 contrast-110 drop-shadow-[0_0_8px_rgba(14,165,233,0.4)]"
+            priority
+        />
     );
 
     if (!asLink) {
         return (
-            <div className={cn('flex items-center', s.gap, 'group', className)}>
+            <div className={cn('flex items-center group', className)}>
                 {content}
             </div>
         );
     }
 
     return (
-        <Link href={linkTo} className={cn('flex items-center', s.gap, 'group', className)}>
+        <Link href={linkTo} className={cn('flex items-center group', className)}>
             {content}
         </Link>
     );
 }
+

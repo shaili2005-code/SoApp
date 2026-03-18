@@ -97,7 +97,7 @@ function HeroGeometric({
     };
 
     return (
-        <div className={cn("relative min-h-[40vh] md:min-h-[50vh] w-full flex items-center justify-center overflow-hidden bg-transparent", className)}>
+        <div className={cn("relative min-h-[50vh] md:min-h-[60vh] w-full flex items-center justify-center overflow-hidden bg-transparent pb-32 md:pb-40", className)}>
             <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/[0.05] via-transparent to-rose-500/[0.05] blur-3xl pointer-events-none" />
 
             <div className="absolute inset-0 overflow-hidden pointer-events-none">
@@ -192,7 +192,7 @@ function HeroGeometric({
                 </div>
             </div>
 
-            <div className="absolute inset-0 bg-gradient-to-t from-bg-deep/50 via-transparent to-transparent pointer-events-none" />
+            <div className="absolute inset-0 bg-gradient-to-t from-bg-deep via-bg-deep/60 to-transparent pointer-events-none" />
         </div>
     );
 }

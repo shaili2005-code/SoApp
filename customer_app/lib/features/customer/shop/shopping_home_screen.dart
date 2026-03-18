@@ -21,11 +21,11 @@ class _ShoppingHomeScreenState extends State<ShoppingHomeScreen> {
 
   // Dummy Categories
   final List<Map<String, dynamic>> _categories = [
-    {'name': 'Snacks', 'icon': Icons.fastfood_rounded, 'color': const Color(0xFFE8F5E9)},
-    {'name': 'Drinks', 'icon': Icons.local_drink_rounded, 'color': const Color(0xFFE3F2FD)},
-    {'name': 'Dairy', 'icon': Icons.egg_alt_rounded, 'color': const Color(0xFFFFF3E0)},
-    {'name': 'Fruits', 'icon': Icons.apple_rounded, 'color': const Color(0xFFFCE4EC)},
-    {'name': 'Bakery', 'icon': Icons.bakery_dining_rounded, 'color': const Color(0xFFF3E5F5)},
+    {'name': 'Apparel', 'icon': Icons.checkroom_rounded, 'color': const Color(0xFFE8F5E9)},
+    {'name': 'Electronics', 'icon': Icons.devices_rounded, 'color': const Color(0xFFE3F2FD)},
+    {'name': 'Accessories', 'icon': Icons.watch_rounded, 'color': const Color(0xFFFFF3E0)},
+    {'name': 'Footwear', 'icon': Icons.do_not_step_rounded, 'color': const Color(0xFFFCE4EC)},
+    {'name': 'Beauty', 'icon': Icons.face_retouching_natural_rounded, 'color': const Color(0xFFF3E5F5)},
   ];
 
   // Products from API
@@ -115,12 +115,33 @@ class _ShoppingHomeScreenState extends State<ShoppingHomeScreen> {
                           title: Text(storeName, style: AppTextStyles.subheading),
                           subtitle: Text(storeAddress, style: AppTextStyles.caption),
                           trailing: ElevatedButton(
-                            onPressed: () {
+                            onPressed: () async {
                               setState(() {
                                 _isCheckedIn = true;
                                 _currentStoreName = storeName;
+                                _isLoading = true;
                               });
                               Navigator.pop(context);
+                              
+                              try {
+                                final productsResult = await ApiService.getProducts(limit: 50, storeId: store['id']);
+                                if (mounted) {
+                                  setState(() {
+                                    if (productsResult['success']) {
+                                      _featuredProducts = List<Map<String, dynamic>>.from(
+                                        (productsResult['products'] as List?)?.map((p) => Map<String, dynamic>.from(p)) ?? [],
+                                      );
+                                    }
+                                    _isLoading = false;
+                                  });
+                                }
+                              } catch (e) {
+                                if (mounted) {
+                                  setState(() {
+                                    _isLoading = false;
+                                  });
+                                }
+                              }
                             },
                             style: ElevatedButton.styleFrom(
                               padding: const EdgeInsets.symmetric(horizontal: Spacing.md, vertical: Spacing.sm),
@@ -178,7 +199,7 @@ class _ShoppingHomeScreenState extends State<ShoppingHomeScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Delivering to',
+                    'Shopping at',
                     style: AppTextStyles.caption.copyWith(
                       fontSize: 10,
                       color: AppColors.primary,
@@ -236,7 +257,7 @@ class _ShoppingHomeScreenState extends State<ShoppingHomeScreen> {
                       height: ComponentSize.searchBarHeight,
                       child: TextField(
                         decoration: InputDecoration(
-                          hintText: 'Search for milk, bread, etc.',
+                          hintText: 'Search for t-shirts, watches, etc.',
                           prefixIcon: Icon(Icons.search_rounded, color: AppColors.textMuted),
                           fillColor: AppColors.surfaceAlt,
                           border: OutlineInputBorder(

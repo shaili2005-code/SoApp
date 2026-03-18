@@ -37,4 +37,4 @@ class RfidTag(Base):
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
     def __repr__(self):
-        return f"<RfidTag {self.uid} -> {self.sku} ({self.status})>"
+        return f"<RfidTag {self.tag_uid} -> {self.sku} ({self.status})>"

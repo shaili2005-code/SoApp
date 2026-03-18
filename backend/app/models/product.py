@@ -3,7 +3,8 @@ Product model for retail m-commerce.
 Products have NFC/RFID tags for in-store scanning.
 """
 
-from sqlalchemy import Column, String, Float, Integer, DateTime, Text, Boolean
+from sqlalchemy import Column, String, Float, Integer, DateTime, Text, Boolean, ForeignKey
+from sqlalchemy.orm import relationship
 from datetime import datetime
 import uuid
 
@@ -38,7 +39,8 @@ class Product(Base):
     image_url = Column(String(500), nullable=True)
     
     # Store info (for multi-store support)
-    store_id = Column(String, nullable=True, index=True)
+    store_id = Column(String, ForeignKey("stores.id"), nullable=True, index=True)
+    store = relationship("Store")
     
     # Status
     is_active = Column(Boolean, default=True)

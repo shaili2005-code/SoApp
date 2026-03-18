@@ -1,6 +1,6 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/axios';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
@@ -9,6 +9,7 @@ import type { User } from '@/types';
 
 export function useAuth(requiredRole?: 'store' | 'admin') {
     const router = useRouter();
+    const queryClient = useQueryClient();
 
     const { data: user, isLoading, error, refetch } = useQuery<User>({
         queryKey: ['user'],
@@ -40,6 +41,7 @@ export function useAuth(requiredRole?: 'store' | 'admin') {
 
     const logout = () => {
         Cookies.remove('token');
+        queryClient.clear();
         router.replace('/login');
     };
 

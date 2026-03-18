@@ -4,8 +4,9 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
+import { useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Loader2, AlertCircle, Mail, Lock } from 'lucide-react';
+import { Loader2, AlertCircle, Mail, Lock, Eye, EyeOff } from 'lucide-react';
 import Cookies from 'js-cookie';
 import api from '@/lib/axios';
 import { jwtDecode } from 'jwt-decode';
@@ -14,10 +15,12 @@ import ThemeToggle from '@/app/components/ThemeToggle';
 
 export default function LoginPage() {
     const router = useRouter();
+    const queryClient = useQueryClient();
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
+    const [showPassword, setShowPassword] = useState(false);
 
     const handleLogin = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -31,13 +34,14 @@ export default function LoginPage() {
             });
 
             const { access_token } = response.data;
-            
+
             if (!access_token) {
                 setError('Server returned no token. Please contact support.');
                 return;
             }
 
             Cookies.set('token', access_token, { expires: 7 });
+            await queryClient.clear();
 
             const decoded: any = jwtDecode(access_token);
             const role = decoded.role;
@@ -146,13 +150,20 @@ export default function LoginPage() {
                                 <div className="relative group">
                                     <Lock className="absolute left-3 top-3.5 w-5 h-5 text-text-muted group-focus-within:text-brand-indigo transition-colors" />
                                     <input
-                                        type="password"
+                                        type={showPassword ? "text" : "password"}
                                         value={password}
                                         onChange={(e) => setPassword(e.target.value)}
-                                        className="w-full pl-10 pr-4 py-3 rounded-xl bg-bg-surface border border-border-subtle focus:border-brand-indigo focus:ring-1 focus:ring-brand-indigo outline-none transition-all placeholder:text-text-muted/50 text-text-primary"
+                                        className="w-full pl-10 pr-12 py-3 rounded-xl bg-bg-surface border border-border-subtle focus:border-brand-indigo focus:ring-1 focus:ring-brand-indigo outline-none transition-all placeholder:text-text-muted/50 text-text-primary"
                                         placeholder="••••••••"
                                         required
                                     />
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowPassword(!showPassword)}
+                                        className="absolute right-3 top-3.5 text-text-muted hover:text-text-primary transition-colors focus:outline-none"
+                                    >
+                                        {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                                    </button>
                                 </div>
                             </div>
                         </div>

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
+import { useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Loader2, ArrowLeft, Store, User, Mail, Lock, Phone, AlertCircle, Eye, EyeOff } from 'lucide-react';
 import Cookies from 'js-cookie';
@@ -13,6 +14,7 @@ import ThemeToggle from '@/app/components/ThemeToggle';
 
 export default function RegisterPage() {
     const router = useRouter();
+    const queryClient = useQueryClient();
     const [formData, setFormData] = useState({
         email: '',
         password: '',
@@ -45,13 +47,23 @@ export default function RegisterPage() {
 
             if (response.data.access_token) {
                 Cookies.set('token', response.data.access_token, { expires: 7 });
+                await queryClient.clear();
                 router.push('/store');
             } else {
                 router.push('/login?registered=true');
             }
         } catch (err: any) {
             console.error(err);
-            setError(err?.response?.data?.detail || 'Registration failed. Please try again.');
+            const detail = err?.response?.data?.detail;
+            if (Array.isArray(detail)) {
+                // Handle FastAPI validation error array
+                setError(detail[0]?.msg || 'Validation error. Please check your inputs.');
+            } else if (typeof detail === 'string') {
+                // Handle manual HTTPException string messages
+                setError(detail);
+            } else {
+                setError('Registration failed. Please try again.');
+            }
         } finally {
             setLoading(false);
         }
