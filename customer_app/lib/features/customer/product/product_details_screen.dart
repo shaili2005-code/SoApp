@@ -23,13 +23,13 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
   Widget build(BuildContext context) {
     final product = widget.product;
     final hasImage = product['image_url'] != null && product['image_url'].toString().isNotEmpty;
-    final price = product['price'] is num ? '\$${product['price']}' : product['price'].toString();
+    final price = product['price'] is num ? '₹${product['price']}' : product['price'].toString();
     final description = product['description'] ?? 'No description available for this product.';
     final category = product['category'] ?? 'General';
     final sku = product['sku'] ?? 'N/A';
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.background,
       body: CustomScrollView(
         slivers: [
           // ============================================================
@@ -38,12 +38,12 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
           SliverAppBar(
             expandedHeight: 300,
             pinned: true,
-            backgroundColor: Colors.white,
+            backgroundColor: AppColors.surface,
             elevation: 0,
             leading: IconButton(
               icon: const CircleAvatar(
-                backgroundColor: Colors.white,
-                child: Icon(Icons.arrow_back, color: Colors.black),
+                backgroundColor: AppColors.surface,
+              child: Icon(Icons.arrow_back, color: AppColors.textPrimary),
               ),
               onPressed: () => Navigator.pop(context),
             ),
@@ -150,9 +150,8 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                     const SizedBox(height: 16),
                     
                     // Details Sections
-                    _buildSection('Product Details', description),
-                    const SizedBox(height: 24),
-                    _buildSection('Ingredients', '100% Natural Ingredients. (Placeholder)'),
+                    if (description.isNotEmpty && description != 'No description available for this product.')
+                      _buildSection('Product Details', description),
                     
                     const SizedBox(height: 100), // Spacing for bottom bar
                   ],
@@ -203,7 +202,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
               backgroundColor: AppColors.primary,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             ),
-            child: const Text('Add to Cart', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            child: const Text('Add to Basket', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
           ),
         ),
       ),

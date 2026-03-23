@@ -186,11 +186,10 @@ class _AuthWrapperState extends State<AuthWrapper>
                 const SizedBox(height: 32),
                 Text(
                   'SoApp',
-                  style: AppTextStyles.display.copyWith(
-                    fontSize: 32,
+                  style: AppTextStyles.logo.copyWith(
+                    fontSize: 34,
                     color: Colors.white,
                     letterSpacing: -0.5,
-                    fontWeight: FontWeight.w800,
                   ),
                 ),
                 const SizedBox(height: 8),

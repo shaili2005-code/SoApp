@@ -55,6 +55,18 @@ dependencies:
   # NFC - Hardware NFC/RFID tag reading
   # ============================================================
   nfc_manager: ^4.1.1              # Cross-platform NFC support
+  qr_flutter: ^4.1.0               # QR code generation for gate exit
+
+  # ============================================================
+  # LOCATION - GPS-based store discovery
+  # ============================================================
+  geolocator: ^13.0.2             # Device GPS coordinates
+  permission_handler: ^11.3.1     # Runtime permission requests
+
+  # ============================================================
+  # IMAGES - Cached network images with skeletons
+  # ============================================================
+  cached_network_image: ^3.3.1    # Cached image loading + placeholder support
 
 dev_dependencies:
   flutter_test:

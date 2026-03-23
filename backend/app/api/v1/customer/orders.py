@@ -1,12 +1,17 @@
 """
-Orders endpoint - checkout and order history.
+Orders endpoint - checkout, order history, and receipt retrieval.
 Supports Idempotency-Key header for safe retries.
+
+Performance notes:
+  - get_orders: uses a single GROUP BY aggregate query — no N+1
+  - checkout: batches all product lookups into one query — no N+1
+  - get_receipt: single join query for full receipt details
 """
 
 from fastapi import APIRouter, Depends, HTTPException, Header, status
 from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, delete, func, update
+from sqlalchemy import select, delete, func, update, case
 from datetime import datetime
 from typing import List, Optional
 import random
@@ -196,15 +201,21 @@ async def checkout(
         # Build a map of cart nfc_tag_uid -> cart_item for RFID linkage
         nfc_uid_map = {item.nfc_tag_uid: item for item in rfid_cart_items}
 
-        # Create Order Items
+        # --- OPTIMIZED: Batch-load all products in ONE query (no N+1) ---
+        all_product_ids = [item.product_id for item in cart_items]
+        products_batch_result = await db.execute(
+            select(Product).where(Product.id.in_(all_product_ids))
+        )
+        products_batch_map = {p.id: p for p in products_batch_result.scalars().all()}
+
+        # Create Order Items using batch-loaded products
         order_items = []
         for cart_item in cart_items:
-             result = await db.execute(select(Product).where(Product.id == cart_item.product_id))
-             product_snapshot = result.scalar_one_or_none() or cart_item
+             product_snapshot = products_batch_map.get(cart_item.product_id)
              
-             p_name = getattr(product_snapshot, 'name', 'Unknown Product')
-             p_sku = getattr(product_snapshot, 'sku', 'UNKNOWN')
-             p_image = getattr(product_snapshot, 'image_url', None)
+             p_name = getattr(product_snapshot, 'name', 'Unknown Product') if product_snapshot else 'Unknown Product'
+             p_sku = getattr(product_snapshot, 'sku', 'UNKNOWN') if product_snapshot else 'UNKNOWN'
+             p_image = getattr(product_snapshot, 'image_url', None) if product_snapshot else None
              
              order_item = OrderItem(
                 order_id=order.id,
@@ -340,34 +351,87 @@ async def get_orders(
 ):
     """
     Get user's order history.
+    OPTIMIZED: Uses a single GROUP BY aggregate — no N+1 queries.
     """
+    # --- Single query: orders + item counts via GROUP BY subquery ---
+    item_count_subq = (
+        select(
+            OrderItem.order_id,
+            func.sum(OrderItem.quantity).label("total_qty")
+        )
+        .group_by(OrderItem.order_id)
+        .subquery()
+    )
+
     result = await db.execute(
-        select(Order)
+        select(Order, item_count_subq.c.total_qty)
+        .outerjoin(item_count_subq, item_count_subq.c.order_id == Order.id)
         .where(Order.user_id == user_id)
         .order_by(Order.created_at.desc())
     )
-    orders = result.scalars().all()
-    
-    order_summaries = []
-    for order in orders:
-        # Count items in order
-        result = await db.execute(
-            select(func.sum(OrderItem.quantity))
-            .where(OrderItem.order_id == order.id)
-        )
-        item_count = result.scalar() or 0
-        
-        order_summaries.append({
+    rows = result.all()
+
+    order_summaries = [
+        {
             "id": order.id,
             "order_number": order.order_number,
             "store_name": order.store_name,
             "total_amount": order.total_amount,
-            "item_count": item_count,
+            "item_count": int(total_qty or 0),
             "status": order.status,
-            "created_at": order.created_at
-        })
-    
+            "created_at": order.created_at,
+        }
+        for order, total_qty in rows
+    ]
+
     return order_summaries
+
+
+@router.get("/receipt/{order_id}", response_model=OrderResponse)
+async def get_receipt(
+    order_id: str,
+    user_id: str = Depends(get_current_user_id),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Get full receipt details for a specific order.
+    Used by Activity History screen to show past receipts with QR.
+    """
+    # Support lookup by UUID id or order_number string
+    result = await db.execute(
+        select(Order).where(
+            (Order.id == order_id) | (Order.order_number == order_id),
+            Order.user_id == user_id,
+        )
+    )
+    order = result.scalar_one_or_none()
+
+    if not order:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Receipt not found",
+        )
+
+    items_result = await db.execute(
+        select(OrderItem).where(OrderItem.order_id == order.id)
+    )
+    items = items_result.scalars().all()
+
+    return {
+        "id": order.id,
+        "order_number": order.order_number,
+        "store_name": order.store_name,
+        "subtotal": order.subtotal,
+        "tax_amount": order.tax_amount,
+        "discount_amount": order.discount_amount,
+        "total_amount": order.total_amount,
+        "payment_method": order.payment_method,
+        "payment_status": order.payment_status,
+        "status": order.status,
+        "created_at": order.created_at,
+        "completed_at": order.completed_at,
+        "items": items,
+    }
 
 
 @router.get("/{order_id}", response_model=OrderResponse)

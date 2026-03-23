@@ -1,9 +1,5 @@
 // ============================================================
-// login_screen.dart — Mobile-First Premium Login
-// ============================================================
-// Strict 3-zone layout: Top (logo+title) / Middle (card) / Bottom (switch)
-// No floating shapes, no web patterns, no footer.
-// Deep gradient bg with radial glow behind card.
+// login_screen.dart — Vibrant Stylo-Inspired Login
 // ============================================================
 
 import 'package:flutter/material.dart';
@@ -28,6 +24,7 @@ class _LoginScreenState extends State<LoginScreen>
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _isLoading = false;
+  String? _errorMessage;
 
   // Animations
   late AnimationController _fadeController;
@@ -40,7 +37,6 @@ class _LoginScreenState extends State<LoginScreen>
   void initState() {
     super.initState();
 
-    // Logo + title fade in
     _fadeController = AnimationController(
       duration: const Duration(milliseconds: 600),
       vsync: this,
@@ -49,7 +45,6 @@ class _LoginScreenState extends State<LoginScreen>
       CurvedAnimation(parent: _fadeController, curve: Curves.easeOut),
     );
 
-    // Card slide up + fade
     _slideController = AnimationController(
       duration: const Duration(milliseconds: 500),
       vsync: this,
@@ -64,7 +59,6 @@ class _LoginScreenState extends State<LoginScreen>
       CurvedAnimation(parent: _slideController, curve: Curves.easeOut),
     );
 
-    // Stagger: logo first, card after
     _fadeController.forward();
     Future.delayed(const Duration(milliseconds: 300), () {
       if (mounted) _slideController.forward();
@@ -93,51 +87,63 @@ class _LoginScreenState extends State<LoginScreen>
   }
 
   void _handleLogin() async {
+    setState(() => _errorMessage = null);
+
     if (!_formKey.currentState!.validate()) return;
     setState(() => _isLoading = true);
 
-    final result = await ApiService.login(
-      email: _emailController.text.trim(),
-      password: _passwordController.text,
-    );
-
-    setState(() => _isLoading = false);
-    if (!mounted) return;
-
-    if (result['success']) {
-      final userResult = await ApiService.getCurrentUser();
-      String role = 'customer';
-      if (userResult['success']) {
-        final user = userResult['user'] as Map<String, dynamic>?;
-        role = user?['role'] ?? 'customer';
-      }
-
-      if (role != 'customer' && role != 'store') {
-        await AuthStorage.clearSession();
-        if (!mounted) return;
-        _showSnackBar('Access Denied. Admin access is web-only.', isError: true);
-        return;
-      }
-
-      _showSnackBar('Welcome back! 🎉');
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const MainShell()),
+    try {
+      final result = await ApiService.login(
+        email: _emailController.text.trim(),
+        password: _passwordController.text,
       );
-    } else {
-      _showSnackBar(result['message'], isError: true);
+
+      setState(() => _isLoading = false);
+      if (!mounted) return;
+
+      if (result['success']) {
+        final userResult = await ApiService.getCurrentUser();
+        String role = 'customer';
+        if (userResult['success']) {
+          final user = userResult['user'] as Map<String, dynamic>?;
+          role = user?['role'] ?? 'customer';
+        }
+
+        if (role != 'customer' && role != 'store') {
+          await AuthStorage.clearSession();
+          if (!mounted) return;
+          setState(() => _errorMessage = 'Access denied. Admin accounts can only access the web dashboard.');
+          return;
+        }
+
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => const MainShell()),
+        );
+      } else {
+        setState(() {
+          _errorMessage = _formatErrorMessage(result['message'] ?? 'Login failed. Please try again.');
+        });
+      }
+    } catch (e) {
+      setState(() {
+        _isLoading = false;
+        _errorMessage = 'Network error. Please check your connection and try again.';
+      });
     }
   }
 
-  void _showSnackBar(String msg, {bool isError = false}) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(msg),
-        backgroundColor: isError ? AppColors.error : AppColors.success,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        margin: const EdgeInsets.all(16),
-      ),
-    );
+  String _formatErrorMessage(String msg) {
+    final lower = msg.toLowerCase();
+    if (lower.contains('invalid') || lower.contains('credentials') || lower.contains('password')) {
+      return 'Incorrect email or password. Please try again.';
+    }
+    if (lower.contains('not found') || lower.contains('no user')) {
+      return 'No account found with this email. Sign up instead?';
+    }
+    if (lower.contains('network') || lower.contains('connection')) {
+      return 'Unable to connect. Check your internet and try again.';
+    }
+    return msg;
   }
 
   void _navigateToSignup() {
@@ -153,73 +159,87 @@ class _LoginScreenState extends State<LoginScreen>
     );
   }
 
-  // ============================================================
-  // BUILD — 3-zone layout
-  // ============================================================
   @override
   Widget build(BuildContext context) {
     final bottomPad = MediaQuery.of(context).viewInsets.bottom;
 
     return Scaffold(
-      resizeToAvoidBottomInset: false,
-      body: Container(
-        width: double.infinity,
-        height: double.infinity,
-        decoration: const BoxDecoration(gradient: AppColors.authGradient),
-        child: Stack(
-          children: [
-            // ── Subtle radial glow behind card area ──
-            Positioned(
-              top: MediaQuery.of(context).size.height * 0.30,
-              left: 0,
-              right: 0,
-              child: Center(
-                child: Container(
-                  width: 300,
-                  height: 300,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: RadialGradient(
-                      colors: [
-                        AppColors.accent.withValues(alpha: 0.08),
-                        Colors.transparent,
-                      ],
-                    ),
-                  ),
+      backgroundColor: AppColors.background,
+      body: Stack(
+        children: [
+          // ── Ambient Soft Glows ──
+          Positioned(
+            top: -150,
+            right: -100,
+            child: Container(
+              width: 400,
+              height: 400,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    AppColors.primaryLight.withValues(alpha: 0.3),
+                    Colors.transparent,
+                  ],
                 ),
               ),
             ),
-
-            // ── Main content ──
-            SafeArea(
-              child: Padding(
-                padding: EdgeInsets.only(
-                  left: 24,
-                  right: 24,
-                  bottom: bottomPad > 0 ? 8 : 0,
+          ),
+          Positioned(
+            bottom: -50,
+            left: -150,
+            child: Container(
+              width: 350,
+              height: 350,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    AppColors.accentLight.withValues(alpha: 0.15),
+                    Colors.transparent,
+                  ],
                 ),
+              ),
+            ),
+          ),
+
+          SafeArea(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.only(
+                left: 24,
+                right: 24,
+                top: 16,
+                bottom: bottomPad > 0 ? bottomPad + 32 : 32,
+              ),
+              child: SizedBox(
+                height: MediaQuery.of(context).size.height -
+                    MediaQuery.of(context).padding.top -
+                    MediaQuery.of(context).padding.bottom - 16,
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // ═══════════════════════════════════════
-                    // TOP ZONE — Logo + Title (~28%)
-                    // ═══════════════════════════════════════
-                    const Spacer(flex: 3),
+                    // ─── TOP ZONE — Logo + Title ───
+                    const SizedBox(height: 16),
 
                     FadeTransition(
                       opacity: _logoFadeAnim,
                       child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // Logo
                           Container(
-                            width: 64,
-                            height: 64,
+                            width: 56,
+                            height: 56,
                             decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.12),
-                              borderRadius: BorderRadius.circular(18),
-                              border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.15),
-                                width: 1,
-                              ),
+                              color: AppColors.surface, // Dark metal
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(color: AppColors.border),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: AppColors.primary.withValues(alpha: 0.2), // Neon glow
+                                  blurRadius: 16,
+                                  offset: const Offset(0, 8),
+                                ),
+                              ],
                             ),
                             padding: const EdgeInsets.all(12),
                             child: Image.asset(
@@ -227,59 +247,69 @@ class _LoginScreenState extends State<LoginScreen>
                               fit: BoxFit.contain,
                               errorBuilder: (_, __, ___) => const Icon(
                                 Icons.shopping_bag_rounded,
-                                color: Colors.white70,
+                                color: AppColors.primary,
                                 size: 28,
                               ),
                             ),
                           ),
-                          const SizedBox(height: 20),
+                          const SizedBox(height: 32),
 
-                          // Title
                           Text(
-                            'Welcome Back',
+                            'Hey,\nLogin Now.',
                             style: AppTextStyles.display.copyWith(
-                              color: Colors.white,
-                              fontSize: 26,
-                              fontWeight: FontWeight.w800,
+                              color: AppColors.textPrimary,
+                              fontSize: 32,
+                              height: 1.2,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: -1.0,
                             ),
                           ),
-                          const SizedBox(height: 6),
-                          Text(
-                            'Sign in to continue',
-                            style: AppTextStyles.body.copyWith(
-                              color: Colors.white.withValues(alpha: 0.55),
-                              fontSize: 14,
-                            ),
+                          const SizedBox(height: 12),
+                          Row(
+                            children: [
+                              Text(
+                                'If you are new / ',
+                                style: AppTextStyles.body.copyWith(
+                                  color: AppColors.textSecondary,
+                                  fontSize: 15,
+                                ),
+                              ),
+                              GestureDetector(
+                                onTap: _navigateToSignup,
+                                child: Text(
+                                  'Create New',
+                                  style: AppTextStyles.link.copyWith(
+                                    color: AppColors.textPrimary,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 15,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),
                     ),
 
-                    const SizedBox(height: 28),
+                    const Spacer(),
 
-                    // ═══════════════════════════════════════
-                    // MIDDLE ZONE — Auth Card (~52%)
-                    // ═══════════════════════════════════════
+                    // ─── MIDDLE ZONE — Auth Card ───
                     SlideTransition(
                       position: _cardSlideAnim,
                       child: FadeTransition(
                         opacity: _fadeAnim,
                         child: Container(
                           width: double.infinity,
-                          padding: const EdgeInsets.all(24),
+                          padding: const EdgeInsets.all(28),
                           decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(24),
+                            color: AppColors.surface, // Dark metal card
+                            borderRadius: BorderRadius.circular(32),
+                            border: Border.all(color: AppColors.border),
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.15),
-                                blurRadius: 32,
-                                offset: const Offset(0, 12),
-                              ),
-                              BoxShadow(
-                                color: AppColors.primary.withValues(alpha: 0.06),
-                                blurRadius: 16,
-                                offset: const Offset(0, 4),
+                                color: Colors.black.withValues(alpha: 0.5),
+                                blurRadius: 40,
+                                offset: const Offset(0, 16),
                               ),
                             ],
                           ),
@@ -288,17 +318,21 @@ class _LoginScreenState extends State<LoginScreen>
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
+                                // ── Inline Error Banner ──
+                                if (_errorMessage != null)
+                                  _buildErrorBanner(_errorMessage!),
+
                                 // Email
                                 CustomTextField(
-                                  label: 'Email',
-                                  hint: 'you@example.com',
+                                  label: 'Email Address',
+                                  hint: 'alex@example.com',
                                   controller: _emailController,
                                   keyboardType: TextInputType.emailAddress,
                                   validator: _validateEmail,
                                   prefixIcon: const Icon(
-                                    Icons.mail_outline_rounded,
+                                    Icons.mail_rounded,
                                     size: 20,
-                                    color: AppColors.textMuted,
+                                    color: AppColors.primary,
                                   ),
                                 ),
 
@@ -313,42 +347,46 @@ class _LoginScreenState extends State<LoginScreen>
                                   textInputAction: TextInputAction.done,
                                   validator: _validatePassword,
                                   prefixIcon: const Icon(
-                                    Icons.lock_outline_rounded,
+                                    Icons.lock_rounded,
                                     size: 20,
-                                    color: AppColors.textMuted,
+                                    color: AppColors.primary,
                                   ),
                                 ),
 
                                 // Forgot password
-                                Align(
-                                  alignment: Alignment.centerRight,
-                                  child: TextButton(
-                                    onPressed: () {},
-                                    style: TextButton.styleFrom(
-                                      padding: const EdgeInsets.symmetric(
-                                          vertical: 8),
-                                      minimumSize: Size.zero,
-                                      tapTargetSize:
-                                          MaterialTapTargetSize.shrinkWrap,
-                                    ),
-                                    child: Text(
-                                      'Forgot password?',
-                                      style: AppTextStyles.caption.copyWith(
-                                        color: AppColors.primary,
-                                        fontWeight: FontWeight.w600,
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 8, bottom: 20),
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.end,
+                                    children: [
+                                      Text(
+                                        'Forgot Passcode? / ',
+                                        style: AppTextStyles.caption.copyWith(
+                                          color: AppColors.textSecondary,
+                                          fontSize: 13,
+                                        ),
                                       ),
-                                    ),
+                                      GestureDetector(
+                                        onTap: () {},
+                                        child: Text(
+                                          'Reset',
+                                          style: AppTextStyles.link.copyWith(
+                                            color: AppColors.textPrimary,
+                                            fontWeight: FontWeight.w800,
+                                            fontSize: 13,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
-
-                                const SizedBox(height: 8),
 
                                 // CTA
                                 AnimatedButton(
                                   text: 'Sign In',
                                   onPressed: _handleLogin,
                                   isLoading: _isLoading,
-                                  height: 54,
+                                  height: 56,
                                 ),
                               ],
                             ),
@@ -357,45 +395,52 @@ class _LoginScreenState extends State<LoginScreen>
                       ),
                     ),
 
-                    // ═══════════════════════════════════════
-                    // BOTTOM ZONE — Switch link (~20%)
-                    // ═══════════════════════════════════════
-                    const Spacer(flex: 2),
-
-                    FadeTransition(
-                      opacity: _fadeAnim,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            "Don't have an account? ",
-                            style: AppTextStyles.body.copyWith(
-                              color: Colors.white.withValues(alpha: 0.55),
-                              fontSize: 13,
-                            ),
-                          ),
-                          GestureDetector(
-                            onTap: _navigateToSignup,
-                            child: Text(
-                              'Sign Up',
-                              style: AppTextStyles.link.copyWith(
-                                color: AppColors.accentLight,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 13,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-
+                    // ─── BOTTOM ZONE ───
+                    const Spacer(),
                     const SizedBox(height: 20),
                   ],
                 ),
               ),
             ),
-          ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildErrorBanner(String message) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 20),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.error.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: AppColors.error.withValues(alpha: 0.2),
+          width: 1,
         ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.error_rounded, color: AppColors.error, size: 20),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              message,
+              style: AppTextStyles.body.copyWith(
+                color: AppColors.error,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                height: 1.4,
+              ),
+            ),
+          ),
+          GestureDetector(
+            onTap: () => setState(() => _errorMessage = null),
+            child: Icon(Icons.close_rounded, color: AppColors.error.withValues(alpha: 0.6), size: 18),
+          ),
+        ],
       ),
     );
   }

@@ -1,0 +1,136 @@
+Analyzing customer_app...                                       
+
+warning • Unused import: 'package:soapp/utils/theme.dart' • lib/_archived/admin/admin_dashboard.dart:15:8 • unused_import
+warning • The value of the field '_userEmail' isn't used • lib/_archived/admin/admin_dashboard.dart:44:10 • unused_field
+   info • Unnecessary use of multiple underscores • lib/_archived/admin/screens/approve_stores_screen.dart:246:29 • unnecessary_underscores
+   info • Unnecessary use of multiple underscores • lib/_archived/admin/screens/orders_screen.dart:285:39 • unnecessary_underscores
+   info • Unnecessary use of multiple underscores • lib/_archived/admin/screens/orders_screen.dart:500:55 • unnecessary_underscores
+warning • The declaration '_headerButton' isn't referenced • lib/_archived/admin/screens/overview_screen.dart:203:10 • unused_element
+   info • Unnecessary use of 'toList' in a spread • lib/_archived/admin/screens/overview_screen.dart:461:68 • unnecessary_to_list_in_spreads
+   info • Statements in an if should be enclosed in a block • lib/_archived/admin/screens/overview_screen.dart:491:53 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/_archived/admin/screens/overview_screen.dart:492:54 • curly_braces_in_flow_control_structures
+   info • Statements in an if should be enclosed in a block • lib/_archived/admin/screens/overview_screen.dart:493:59 • curly_braces_in_flow_control_structures
+   info • 'activeColor' is deprecated and shouldn't be used. Use activeThumbColor instead. This feature was deprecated after v3.31.0-2.0.pre • lib/_archived/admin/screens/profile_screen.dart:738:13 • deprecated_member_use
+   info • The private field _touchedIndex could be 'final' • lib/_archived/admin/screens/revenue_screen.dart:26:7 • prefer_final_fields
+warning • The value of the field '_touchedIndex' isn't used • lib/_archived/admin/screens/revenue_screen.dart:26:7 • unused_field
+   info • Unnecessary use of 'toList' in a spread • lib/_archived/admin/screens/revenue_screen.dart:191:120 • unnecessary_to_list_in_spreads
+warning • The value of the local variable 'totalRequests' isn't used • lib/_archived/admin/screens/rfid_requests_screen.dart:161:9 • unused_local_variable
+   info • Unnecessary use of multiple underscores • lib/_archived/admin/screens/support_screen.dart:93:47 • unnecessary_underscores
+   info • Unnecessary use of multiple underscores • lib/_archived/admin/screens/support_screen.dart:176:31 • unnecessary_underscores
+warning • The value of the field '_activeCount' isn't used • lib/_archived/admin/screens/view_stores_screen.dart:23:7 • unused_field
+   info • Unnecessary use of multiple underscores • lib/_archived/admin/screens/view_stores_screen.dart:483:39 • unnecessary_underscores
+   info • Unnecessary braces in a string interpolation • lib/_archived/store/screens/products_screen.dart:151:47 • unnecessary_brace_in_string_interps
+   info • Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check • lib/_archived/store/screens/products_screen.dart:1157:40 • use_build_context_synchronously
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/_archived/store/screens/rfid_tags_screen.dart:108:84 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/_archived/store/screens/rfid_tags_screen.dart:137:24 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/_archived/store/screens/rfid_tags_screen.dart:139:43 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/_archived/store/screens/rfid_tags_screen.dart:146:55 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/_archived/store/screens/rfid_tags_screen.dart:189:49 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/_archived/store/screens/rfid_tags_screen.dart:191:77 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/_archived/store/screens/rfid_tags_screen.dart:193:82 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/_archived/store/screens/rfid_tags_screen.dart:213:41 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/_archived/store/screens/rfid_tags_screen.dart:220:26 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/_archived/store/screens/rfid_tags_screen.dart:233:77 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/_archived/store/screens/rfid_tags_screen.dart:234:77 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/_archived/store/screens/rfid_tags_screen.dart:243:30 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/_archived/store/screens/rfid_tags_screen.dart:252:69 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/_archived/store/screens/rfid_tags_screen.dart:278:59 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/_archived/store/screens/rfid_tags_screen.dart:282:62 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/_archived/store/screens/rfid_tags_screen.dart:296:59 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/_archived/store/screens/rfid_tags_screen.dart:300:62 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/_archived/store/screens/rfid_tags_screen.dart:313:72 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/_archived/store/screens/rfid_tags_screen.dart:350:89 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/_archived/store/screens/store_orders_screen.dart:105:81 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/_archived/store/screens/store_orders_screen.dart:137:24 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/_archived/store/screens/store_orders_screen.dart:139:43 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/_archived/store/screens/store_orders_screen.dart:146:55 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/_archived/store/screens/store_orders_screen.dart:192:58 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/_archived/store/screens/store_orders_screen.dart:194:74 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/_archived/store/screens/store_orders_screen.dart:218:41 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/_archived/store/screens/store_orders_screen.dart:227:30 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/_archived/store/screens/store_orders_screen.dart:238:58 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/_archived/store/screens/store_orders_screen.dart:240:58 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/_archived/store/screens/store_orders_screen.dart:253:34 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/_archived/store/screens/store_orders_screen.dart:352:86 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/_archived/store/screens/store_profile_screen.dart:95:51 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/_archived/store/screens/store_profile_screen.dart:98:54 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/_archived/store/screens/store_profile_screen.dart:160:54 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/_archived/store/screens/store_profile_screen.dart:252:45 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/_archived/store/screens/store_profile_screen.dart:263:64 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/_archived/store/screens/store_profile_screen.dart:270:62 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/_archived/store/screens/store_profile_screen.dart:284:54 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/_archived/store/screens/store_profile_screen.dart:358:58 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/_archived/store/screens/store_profile_screen.dart:373:44 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/_archived/store/screens/store_profile_screen.dart:425:67 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/_archived/store/screens/store_profile_screen.dart:468:58 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/_archived/store/screens/store_profile_screen.dart:493:41 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/_archived/store/screens/store_profile_screen.dart:494:41 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/_archived/store/screens/store_profile_screen.dart:512:75 • deprecated_member_use
+   info • 'activeColor' is deprecated and shouldn't be used. Use activeThumbColor instead. This feature was deprecated after v3.31.0-2.0.pre • lib/_archived/store/screens/store_profile_screen.dart:522:17 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/_archived/store/screens/store_profile_screen.dart:524:61 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/_archived/store/screens/store_profile_screen.dart:536:50 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/_archived/store/screens/store_profile_screen.dart:549:50 • deprecated_member_use
+   info • Don't use 'BuildContext's across async gaps • lib/_archived/store/screens/store_profile_screen.dart:590:30 • use_build_context_synchronously
+warning • The value of the field '_storeEmail' isn't used • lib/_archived/store/store_dashboard.dart:35:10 • unused_field
+   info • Don't use 'BuildContext's across async gaps • lib/features/customer/auth/login_screen.dart:119:22 • use_build_context_synchronously
+   info • Unnecessary use of multiple underscores • lib/features/customer/auth/login_screen.dart:152:29 • unnecessary_underscores
+   info • Unnecessary use of multiple underscores • lib/features/customer/auth/login_screen.dart:153:36 • unnecessary_underscores
+   info • Unnecessary use of multiple underscores • lib/features/customer/auth/login_screen.dart:248:49 • unnecessary_underscores
+   info • Unnecessary use of multiple underscores • lib/features/customer/auth/login_screen.dart:248:53 • unnecessary_underscores
+   info • Unnecessary use of multiple underscores • lib/features/customer/auth/signup_screen.dart:153:29 • unnecessary_underscores
+   info • Unnecessary use of multiple underscores • lib/features/customer/auth/signup_screen.dart:154:36 • unnecessary_underscores
+   info • Unnecessary use of multiple underscores • lib/features/customer/cart/cart_screen.dart:150:37 • unnecessary_underscores
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/features/customer/cart/cart_screen.dart:219:36 • deprecated_member_use
+   info • Unnecessary braces in a string interpolation • lib/features/customer/cart/cart_screen.dart:246:26 • unnecessary_brace_in_string_interps
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/features/customer/cart/cart_screen.dart:256:45 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/features/customer/cart/cart_screen.dart:300:34 • deprecated_member_use
+warning • The value of the field 'accent' isn't used • lib/features/customer/checkout/checkout_screen.dart:23:16 • unused_field
+warning • The value of the field 'green' isn't used • lib/features/customer/checkout/checkout_screen.dart:29:16 • unused_field
+warning • Unused import: 'package:soapp/utils/design_tokens.dart' • lib/features/customer/main_shell.dart:11:8 • unused_import
+   info • Unnecessary use of multiple underscores • lib/features/customer/orders/orders_screen.dart:73:37 • unnecessary_underscores
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/features/customer/orders/orders_screen.dart:97:71 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/features/customer/orders/orders_screen.dart:97:123 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/features/customer/product/product_details_screen.dart:94:54 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/features/customer/product/product_details_screen.dart:174:35 • deprecated_member_use
+   info • The import of 'dart:typed_data' is unnecessary because all of the used elements are also provided by the import of 'package:flutter/services.dart' • lib/features/customer/profile/edit_profile_screen.dart:11:8 • unnecessary_import
+   info • Unnecessary use of multiple underscores • lib/features/customer/profile/edit_profile_screen.dart:491:55 • unnecessary_underscores
+   info • Unnecessary use of multiple underscores • lib/features/customer/profile/edit_profile_screen.dart:491:59 • unnecessary_underscores
+   info • Unnecessary use of multiple underscores • lib/features/customer/profile/profile_screen.dart:112:56 • unnecessary_underscores
+   info • Unnecessary use of multiple underscores • lib/features/customer/profile/profile_screen.dart:112:60 • unnecessary_underscores
+warning • The value of the field '_nfcAvailable' isn't used • lib/features/customer/shop/scan_product_screen.dart:32:8 • unused_field
+warning • Unused import: 'package:soapp/services/auth_storage.dart' • lib/features/customer/shop/shopping_home_screen.dart:18:8 • unused_import
+warning • The value of the field 'green' isn't used • lib/features/customer/shop/shopping_home_screen.dart:31:16 • unused_field
+warning • The value of the field 'greenLight' isn't used • lib/features/customer/shop/shopping_home_screen.dart:32:16 • unused_field
+   info • Unnecessary use of multiple underscores • lib/features/customer/shop/shopping_home_screen.dart:283:39 • unnecessary_underscores
+   info • Unnecessary use of multiple underscores • lib/features/customer/shop/shopping_home_screen.dart:469:40 • unnecessary_underscores
+   info • Unnecessary use of multiple underscores • lib/features/customer/shop/shopping_home_screen.dart:470:40 • unnecessary_underscores
+   info • Unnecessary use of multiple underscores • lib/features/customer/shop/shopping_home_screen.dart:470:44 • unnecessary_underscores
+   info • Unnecessary use of multiple underscores • lib/features/customer/shop/shopping_home_screen.dart:574:40 • unnecessary_underscores
+   info • Unnecessary use of multiple underscores • lib/features/customer/shop/shopping_home_screen.dart:578:40 • unnecessary_underscores
+   info • Unnecessary use of multiple underscores • lib/features/customer/shop/shopping_home_screen.dart:578:44 • unnecessary_underscores
+warning • The value of the field '_filteredProducts' isn't used • lib/features/customer/shop/store_details_screen.dart:56:30 • unused_field
+   info • Unnecessary use of multiple underscores • lib/features/customer/shop/store_details_screen.dart:269:42 • unnecessary_underscores
+   info • Unnecessary use of multiple underscores • lib/features/customer/shop/store_details_screen.dart:269:46 • unnecessary_underscores
+   info • Unnecessary use of multiple underscores • lib/features/customer/shop/store_details_screen.dart:346:26 • unnecessary_underscores
+   info • Unnecessary use of multiple underscores • lib/features/customer/shop/store_details_screen.dart:412:38 • unnecessary_underscores
+   info • Unnecessary use of multiple underscores • lib/features/customer/shop/store_details_screen.dart:415:38 • unnecessary_underscores
+   info • Unnecessary use of multiple underscores • lib/features/customer/shop/store_details_screen.dart:415:42 • unnecessary_underscores
+   info • The private field _selectedPriority could be 'final' • lib/features/customer/support/create_ticket_screen.dart:17:10 • prefer_final_fields
+   info • 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre • lib/features/customer/support/create_ticket_screen.dart:87:17 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/features/customer/support/support_home_screen.dart:138:33 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/features/customer/support/support_home_screen.dart:160:63 • deprecated_member_use
+   info • Don't use 'BuildContext's across async gaps • lib/features/customer/support/ticket_chat_screen.dart:46:28 • use_build_context_synchronously
+warning • Unused import: 'package:soapp/services/auth_storage.dart' • lib/features/store/dashboard/store_dashboard_screen.dart:3:8 • unused_import
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/features/store/dashboard/store_dashboard_screen.dart:188:38 • deprecated_member_use
+   info • Unnecessary use of multiple underscores • lib/features/store/inventory/store_inventory_screen.dart:113:47 • unnecessary_underscores
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/features/store/inventory/store_inventory_screen.dart:161:79 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/features/store/inventory/store_inventory_screen.dart:161:116 • deprecated_member_use
+warning • The value of the field '_nfcAvailable' isn't used • lib/features/store/inventory/store_scan_screen.dart:21:8 • unused_field
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/features/store/inventory/store_scan_screen.dart:124:40 • deprecated_member_use
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/features/store/inventory/store_scan_screen.dart:192:44 • deprecated_member_use
+   info • Unnecessary use of multiple underscores • lib/features/store/orders/store_orders_screen.dart:142:29 • unnecessary_underscores
+   info • 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss • lib/features/store/orders/store_orders_screen.dart:177:50 • deprecated_member_use
+   info • 'isAvailable' is deprecated and shouldn't be used. Use `checkAvailability` instead • lib/services/nfc_service.dart:41:40 • deprecated_member_use
+warning • The member 'data' can only be used within instance members of subclasses of 'NfcTag' • lib/services/nfc_service.dart:124:22 • invalid_use_of_protected_member
+warning • Unused import: 'package:soapp/services/api_service.dart' • lib/services/support_service.dart:3:8 • unused_import
+

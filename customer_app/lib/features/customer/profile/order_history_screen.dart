@@ -79,7 +79,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen>
       appBar: AppBar(
         title: Text('Order History', style: AppTextStyles.heading),
         centerTitle: false,
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.background,
         elevation: 0,
       ),
       body: Padding(

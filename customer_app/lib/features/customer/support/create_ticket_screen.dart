@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:soapp/services/support_service.dart';
+import 'package:soapp/utils/theme.dart';
 
 class CreateTicketScreen extends StatefulWidget {
   const CreateTicketScreen({super.key});
@@ -52,12 +53,12 @@ class _CreateTicketScreenState extends State<CreateTicketScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('New Ticket', style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
-        backgroundColor: Colors.white,
+        title: Text('New Ticket', style: AppTextStyles.heading),
+        backgroundColor: AppColors.background,
         elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.black),
+        iconTheme: IconThemeData(color: AppColors.textPrimary),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
@@ -74,8 +75,8 @@ class _CreateTicketScreenState extends State<CreateTicketScreen> {
                 decoration: InputDecoration(
                   hintText: 'Brief summary of the issue',
                   filled: true,
-                  fillColor: Colors.grey[50],
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                  fillColor: AppColors.surface,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: AppColors.border)),
                 ),
               ),
               const SizedBox(height: 20),
@@ -91,8 +92,8 @@ class _CreateTicketScreenState extends State<CreateTicketScreen> {
                 onChanged: (v) => setState(() => _selectedCategory = v!),
                 decoration: InputDecoration(
                   filled: true,
-                  fillColor: Colors.grey[50],
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                  fillColor: AppColors.surface,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: AppColors.border)),
                 ),
               ),
               const SizedBox(height: 20),
@@ -106,8 +107,8 @@ class _CreateTicketScreenState extends State<CreateTicketScreen> {
                 decoration: InputDecoration(
                   hintText: 'Describe your issue in detail...',
                   filled: true,
-                  fillColor: Colors.grey[50],
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                  fillColor: AppColors.surface,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: AppColors.border)),
                 ),
               ),
               const SizedBox(height: 32),
@@ -118,7 +119,7 @@ class _CreateTicketScreenState extends State<CreateTicketScreen> {
                 child: ElevatedButton(
                   onPressed: _isLoading ? null : _submitTicket,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.black,
+                    backgroundColor: AppColors.primary,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     elevation: 0,
                   ),

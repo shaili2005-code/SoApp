@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:soapp/utils/theme.dart';
 import 'package:intl/intl.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 class ReceiptScreen extends StatefulWidget {
   /// The full order map returned by the checkout API.
@@ -147,7 +148,7 @@ class _ReceiptScreenState extends State<ReceiptScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF0F4F8),
+      backgroundColor: AppColors.background,
       body: CustomScrollView(
         physics: const BouncingScrollPhysics(),
         slivers: [
@@ -159,6 +160,14 @@ class _ReceiptScreenState extends State<ReceiptScreen>
             child: FadeTransition(
               opacity: _fadeAnim,
               child: _buildReceiptCard(),
+            ),
+          ),
+
+          // ── Exit Pass QR Code ──
+          SliverToBoxAdapter(
+            child: FadeTransition(
+              opacity: _fadeAnim,
+              child: _buildExitQR(),
             ),
           ),
 
@@ -187,9 +196,8 @@ class _ReceiptScreenState extends State<ReceiptScreen>
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Color(0xFF0D47A1),
-            Color(0xFF1565C0),
-            Color(0xFF00ACC1),
+            AppColors.surface,
+            AppColors.background,
           ],
         ),
         borderRadius: BorderRadius.only(
@@ -269,7 +277,7 @@ class _ReceiptScreenState extends State<ReceiptScreen>
     return Container(
       margin: const EdgeInsets.fromLTRB(20, 24, 20, 0),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
@@ -606,6 +614,83 @@ class _ReceiptScreenState extends State<ReceiptScreen>
   }
 
   // ────────────────────────────────────────────────────────────
+  // EXIT PASS QR CODE
+  // ────────────────────────────────────────────────────────────
+  Widget _buildExitQR() {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(20, 24, 20, 0),
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: AppColors.cardShadow,
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.1),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(Icons.qr_code_scanner_rounded, color: AppColors.primary, size: 20),
+              ),
+              const SizedBox(width: 12),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'EXIT PASS',
+                    style: GoogleFonts.inter(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textPrimary,
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+                  Text(
+                    'Scan this at the store exit gate',
+                    style: GoogleFonts.inter(
+                      fontSize: 12,
+                      color: AppColors.textMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 24),
+          // QR Code
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: Colors.grey.shade200, width: 2),
+            ),
+            child: QrImageView(
+              data: _orderId,
+              version: QrVersions.auto,
+              size: 200.0,
+              gapless: false,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'Order ID: #$_orderId',
+            style: GoogleFonts.inter(
+              fontSize: 12,
+              color: AppColors.textMuted,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ────────────────────────────────────────────────────────────
   // BUTTONS
   // ────────────────────────────────────────────────────────────
   Widget _buildButtons() {
@@ -613,7 +698,6 @@ class _ReceiptScreenState extends State<ReceiptScreen>
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
       child: Column(
         children: [
-          // Done — primary
           SizedBox(
             width: double.infinity,
             height: 54,
@@ -624,9 +708,7 @@ class _ReceiptScreenState extends State<ReceiptScreen>
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                 elevation: 0,
               ),
               child: Text(
@@ -635,45 +717,6 @@ class _ReceiptScreenState extends State<ReceiptScreen>
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
                   color: Colors.white,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          // View Full Receipt — secondary outline
-          SizedBox(
-            width: double.infinity,
-            height: 54,
-            child: OutlinedButton(
-              onPressed: () {
-                HapticFeedback.selectionClick();
-                // Scroll already visible — this screen IS the full receipt.
-                // Could be extended to show a bottom sheet with extra details.
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      'You are viewing the full receipt',
-                      style: GoogleFonts.inter(),
-                    ),
-                    behavior: SnackBarBehavior.floating,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                );
-              },
-              style: OutlinedButton.styleFrom(
-                side: BorderSide(color: AppColors.primary.withValues(alpha: 0.4)),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-              ),
-              child: Text(
-                'View Full Receipt',
-                style: GoogleFonts.inter(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.primary,
                 ),
               ),
             ),

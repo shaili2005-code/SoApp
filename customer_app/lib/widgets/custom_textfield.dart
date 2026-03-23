@@ -53,8 +53,8 @@ class _CustomTextFieldState extends State<CustomTextField>
   late Animation<double> _glowAnimation;
 
   static const _radius = 18.0;
-  static const _fillColor = Color(0xFFF0F4FA); // Subtle blue-tint
-  static const _focusFillColor = Color(0xFFE8EFF8); // Slightly deeper on focus
+  static const _fillColor = Color(0xFF191B21); // Dark inner shadow / deep metal
+  static const _focusFillColor = Color(0xFF222630); // Lighter metal on focus
 
   @override
   void initState() {
@@ -116,16 +116,20 @@ class _CustomTextFieldState extends State<CustomTextField>
             return Container(
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(_radius),
-                boxShadow: _isFocused
-                    ? [
-                        BoxShadow(
-                          color: AppColors.accent.withValues(
-                              alpha: 0.20 * _glowAnimation.value),
-                          blurRadius: 12 * _glowAnimation.value,
-                          spreadRadius: 0,
-                        ),
-                      ]
-                    : null,
+                border: Border.all(
+                  color: _isFocused
+                      ? AppColors.primary
+                      : AppColors.border.withValues(alpha: 0.5),
+                  width: _isFocused ? 1.5 : 1,
+                ),
+                boxShadow: [
+                  if (_isFocused)
+                    BoxShadow(
+                      color: AppColors.primary.withValues(alpha: 0.2), // Neon glow
+                      blurRadius: 12,
+                      spreadRadius: 2,
+                    ),
+                ],
               ),
               child: child,
             );
@@ -140,18 +144,16 @@ class _CustomTextFieldState extends State<CustomTextField>
             onTap: widget.onTap,
             readOnly: widget.readOnly || widget.isDatePicker,
             maxLines: widget.maxLines,
-            style: TextStyle(
-              color: AppColors.textPrimary,
+            style: AppTextStyles.body.copyWith(
+              color: AppColors.textPrimary, // White text
               fontSize: 15,
-              fontWeight: FontWeight.w500,
             ),
-            cursorColor: AppColors.accent,
+            cursorColor: AppColors.primary, // Changed from accent (purple)
             decoration: InputDecoration(
               hintText: widget.hint,
-              hintStyle: TextStyle(
-                color: AppColors.textMuted.withValues(alpha: 0.7),
-                fontSize: 14,
-                fontWeight: FontWeight.w400,
+              hintStyle: AppTextStyles.body.copyWith(
+                color: AppColors.textMuted,
+                fontSize: 15,
               ),
               prefixIcon: widget.prefixIcon,
               filled: true,

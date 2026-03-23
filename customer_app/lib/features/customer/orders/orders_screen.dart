@@ -34,19 +34,40 @@ class _OrdersScreenState extends State<OrdersScreen> {
       if (mounted) setState(() => _isLoading = false);
     }
   }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.surfaceAlt,
       appBar: AppBar(
+        automaticallyImplyLeading: false,
         title: Text('My Orders', style: AppTextStyles.heading),
         centerTitle: false,
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.background,
         elevation: 0,
       ),
       body: _isLoading 
         ? Center(child: CircularProgressIndicator(color: AppColors.primary))
         : _orders.isEmpty 
-          ? Center(child: Text('No orders found', style: AppTextStyles.body))
+          ? Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(24),
+                    decoration: const BoxDecoration(
+                      color: AppColors.surfaceAlt,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(Icons.receipt_long_outlined, size: 48, color: AppColors.textMuted),
+                  ),
+                  const SizedBox(height: 20),
+                  Text('No orders yet', style: AppTextStyles.heading),
+                  const SizedBox(height: 8),
+                  Text('Your purchases will appear here', style: AppTextStyles.body),
+                ],
+              ),
+            )
           : ListView.separated(
               padding: const EdgeInsets.all(16),
               itemCount: _orders.length,
@@ -116,13 +137,13 @@ class _OrdersScreenState extends State<OrdersScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text('Total Amount', style: AppTextStyles.caption),
-                              Text('\$${order['total_amount']}', style: AppTextStyles.subheading),
+                              Text('₹${order['total_amount']}', style: AppTextStyles.subheading),
                             ],
                           ),
                           ElevatedButton(
                             onPressed: () => _showOrderDetails(order),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.white,
+                              backgroundColor: AppColors.surface,
                               foregroundColor: AppColors.primary,
                               side: const BorderSide(color: AppColors.primary),
                               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
@@ -142,7 +163,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
   void _showOrderDetails(Map<String, dynamic> order) {
     showModalBottomSheet(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.background,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -207,7 +228,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                             ),
                           ),
                           Text(
-                            '\$${(item['price'] ?? item['unit_price'] ?? 0).toStringAsFixed(2)}',
+                            '₹${(item['price'] ?? item['unit_price'] ?? 0).toStringAsFixed(2)}',
                             style: AppTextStyles.subheading,
                           ),
                         ],
@@ -224,7 +245,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text('Total', style: AppTextStyles.heading),
-                    Text('\$${order['total_amount'] ?? '0.00'}', style: AppTextStyles.heading),
+                    Text('₹${order['total_amount'] ?? '0.00'}', style: AppTextStyles.heading),
                   ],
                 ),
               ],

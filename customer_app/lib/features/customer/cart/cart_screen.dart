@@ -123,6 +123,7 @@ class _CartScreenState extends State<CartScreen> with TickerProviderStateMixin {
     return Scaffold(
       backgroundColor: AppColors.surfaceAlt, // Light grey background for contrast
       appBar: AppBar(
+        automaticallyImplyLeading: false,
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -159,19 +160,22 @@ class _CartScreenState extends State<CartScreen> with TickerProviderStateMixin {
 
   Widget _buildEmptyCart() {
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(title: const Text('My Cart')),
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        title: const Text('My Cart'),
+        automaticallyImplyLeading: false,
+      ),
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
               padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
+              decoration: const BoxDecoration(
                 color: AppColors.surfaceAlt,
                 shape: BoxShape.circle,
               ),
-              child: Icon(Icons.shopping_cart_outlined, size: 60, color: AppColors.textMuted),
+              child: const Icon(Icons.shopping_cart_outlined, size: 60, color: AppColors.textMuted),
             ),
             const SizedBox(height: 24),
             Text("Your cart is empty", style: AppTextStyles.heading),
@@ -179,11 +183,6 @@ class _CartScreenState extends State<CartScreen> with TickerProviderStateMixin {
             Text(
               "Start scanning items to add them here", 
               style: AppTextStyles.body.copyWith(color: AppColors.textSecondary)
-            ),
-            const SizedBox(height: 32),
-            ElevatedButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Start Shopping'),
             ),
           ],
         ),
@@ -243,7 +242,7 @@ class _CartScreenState extends State<CartScreen> with TickerProviderStateMixin {
                 children: [
                   Text(product['name'], style: AppTextStyles.subheading.copyWith(fontSize: 14)),
                   const SizedBox(height: 4),
-                  Text('\$${price}', style: AppTextStyles.caption),
+                  Text('₹${price}', style: AppTextStyles.caption),
                 ],
               ),
             ),
@@ -280,7 +279,7 @@ class _CartScreenState extends State<CartScreen> with TickerProviderStateMixin {
             
             // Total Price
             Text(
-              '\$${(price * quantity).toStringAsFixed(2)}',
+              '₹${(price * quantity).toStringAsFixed(2)}',
               style: AppTextStyles.price.copyWith(fontSize: 14),
             ),
           ],
@@ -312,7 +311,7 @@ class _CartScreenState extends State<CartScreen> with TickerProviderStateMixin {
                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                children: [
                  Text('Item Total', style: AppTextStyles.body),
-                 Text('\$${_subtotal.toStringAsFixed(2)}', style: AppTextStyles.body.copyWith(fontWeight: FontWeight.bold)),
+                 Text('₹${_subtotal.toStringAsFixed(2)}', style: AppTextStyles.body.copyWith(fontWeight: FontWeight.bold)),
                ],
              ),
              const SizedBox(height: 8),
@@ -320,7 +319,7 @@ class _CartScreenState extends State<CartScreen> with TickerProviderStateMixin {
                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                children: [
                  Text('Taxes', style: AppTextStyles.body),
-                 Text('\$${_tax.toStringAsFixed(2)}', style: AppTextStyles.body.copyWith(fontWeight: FontWeight.bold)),
+                 Text('₹${_tax.toStringAsFixed(2)}', style: AppTextStyles.body.copyWith(fontWeight: FontWeight.bold)),
                ],
              ),
              const Padding(
@@ -331,7 +330,7 @@ class _CartScreenState extends State<CartScreen> with TickerProviderStateMixin {
                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                children: [
                  Text('To Pay', style: AppTextStyles.heading),
-                 Text('\$${_total.toStringAsFixed(2)}', style: AppTextStyles.display.copyWith(fontSize: 20)),
+                 Text('₹${_total.toStringAsFixed(2)}', style: AppTextStyles.display.copyWith(fontSize: 20)),
                ],
              ),
              const SizedBox(height: 24),

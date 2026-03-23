@@ -1,12 +1,9 @@
 // ============================================================
-// onboarding_screen.dart — Premium Onboarding
-// ============================================================
-// Dark gradient background matching auth screens.
-// White text, gradient CTA, smooth PageView.
+// onboarding_screen.dart — Vibrant Stylo-Inspired Onboarding
 // ============================================================
 
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter/services.dart';
 import 'package:soapp/utils/theme.dart';
 import 'package:soapp/features/customer/auth/login_screen.dart';
 
@@ -18,274 +15,317 @@ class OnboardingScreen extends StatefulWidget {
 }
 
 class _OnboardingScreenState extends State<OnboardingScreen>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   final PageController _pageController = PageController();
   int _currentPage = 0;
 
-  late AnimationController _iconController;
-  late Animation<double> _iconAnimation;
-
-  final List<Map<String, dynamic>> _pages = [
+  final List<Map<String, String>> _pages = [
     {
-      'title': 'Skip the Queue',
-      'desc': 'No more waiting in long lines. Just scan, pay, and walk out.',
-      'icon': Icons.access_time_filled_rounded,
+      'title': 'Scan & Shop.',
+      'subtitle': 'Walk into any SoApp store, scan the NFC tag on the product, and instantly add it to your digital bag.',
+      'icon': 'qr_code_scanner_rounded',
     },
     {
-      'title': 'Smart Scanning',
-      'desc': 'Use your phone to scan NFC tags on any product instantly.',
-      'icon': Icons.qr_code_scanner_rounded,
+      'title': 'Skip Lines.',
+      'subtitle': 'No more waiting at the register. Your digital cart totals everything up in real-time as you shop.',
+      'icon': 'shopping_bag_rounded',
     },
     {
-      'title': 'Secure Payments',
-      'desc': 'Experience seamless and secure checkout directly from the app.',
-      'icon': Icons.verified_user_rounded,
+      'title': 'Walk Out.',
+      'subtitle': 'Pay with a single tap on your phone. Show your digital receipt at the gate and simply walk out.',
+      'icon': 'check_circle_rounded',
     },
   ];
+
+  late AnimationController _pulseController;
+  late Animation<double> _pulseAnim;
 
   @override
   void initState() {
     super.initState();
-    _iconController = AnimationController(
-      duration: const Duration(milliseconds: 2000),
+    _pulseController = AnimationController(
       vsync: this,
+      duration: const Duration(seconds: 4),
     )..repeat(reverse: true);
-    _iconAnimation = Tween<double>(begin: 0.95, end: 1.05).animate(
-      CurvedAnimation(parent: _iconController, curve: Curves.easeInOut),
+
+    _pulseAnim = Tween<double>(begin: 0.95, end: 1.05).animate(
+      CurvedAnimation(parent: _pulseController, curve: Curves.easeInOutSine),
     );
   }
 
   @override
   void dispose() {
     _pageController.dispose();
-    _iconController.dispose();
+    _pulseController.dispose();
     super.dispose();
+  }
+
+  void _onNext() {
+    if (_currentPage < _pages.length - 1) {
+      _pageController.nextPage(
+        duration: const Duration(milliseconds: 600),
+        curve: Curves.easeOutCubic,
+      );
+    } else {
+      _finishOnboarding();
+    }
+  }
+
+  void _finishOnboarding() {
+    HapticFeedback.lightImpact();
+    Navigator.of(context).pushReplacement(
+      PageRouteBuilder(
+        pageBuilder: (context, animation, secondaryAnimation) =>
+            const LoginScreen(),
+        transitionsBuilder: (context, animation, secondaryAnimation, child) {
+          return FadeTransition(opacity: animation, child: child);
+        },
+        transitionDuration: const Duration(milliseconds: 600),
+      ),
+    );
+  }
+
+  IconData _getIconData(String name) {
+    switch (name) {
+      case 'qr_code_scanner_rounded':
+        return Icons.nfc_rounded; // Make it look more modern with NFC
+      case 'shopping_bag_rounded':
+        return Icons.local_mall_rounded;
+      case 'check_circle_rounded':
+        return Icons.task_alt_rounded;
+      default:
+        return Icons.star_rounded;
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: AppColors.authGradient,
-        ),
-        child: SafeArea(
-          child: Column(
-            children: [
-              // ── Top bar ──
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      children: [
-                        Image.asset(
-                          'assets/logo.png',
-                          width: 32,
-                          height: 32,
-                          errorBuilder: (_, __, ___) => Icon(
-                            Icons.shopping_bag,
-                            color: AppColors.accent,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          'SoApp',
-                          style: AppTextStyles.logo.copyWith(
-                            fontSize: 20,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ],
-                    ),
-                    TextButton(
-                      onPressed: _completeOnboarding,
-                      style: TextButton.styleFrom(
-                        foregroundColor: Colors.white.withValues(alpha: 0.7),
+      backgroundColor: AppColors.background,
+      body: Stack(
+        children: [
+          // ── Ambient Soft Glows ──
+          AnimatedBuilder(
+            animation: _pulseAnim,
+            builder: (context, child) {
+              return Transform.scale(
+                scale: _pulseAnim.value,
+                child: child,
+              );
+            },
+            child: Stack(
+              children: [
+                Positioned(
+                  top: -100,
+                  right: -50,
+                  child: Container(
+                    width: 400,
+                    height: 400,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: RadialGradient(
+                        colors: [
+                          AppColors.primaryLight.withValues(alpha: 0.2),
+                          Colors.transparent,
+                        ],
                       ),
-                      child: const Text('Skip'),
-                    ),
-                  ],
-                ),
-              ),
-
-              // ── Pages ──
-              Expanded(
-                child: PageView.builder(
-                  controller: _pageController,
-                  onPageChanged: (index) => setState(() => _currentPage = index),
-                  itemCount: _pages.length,
-                  itemBuilder: (context, index) => _buildPage(_pages[index]),
-                ),
-              ),
-
-              // ── Bottom controls ──
-              Container(
-                padding: const EdgeInsets.all(32),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.08),
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
-                  border: Border(
-                    top: BorderSide(
-                      color: Colors.white.withValues(alpha: 0.1),
-                      width: 1,
                     ),
                   ),
                 ),
-                child: Column(
-                  children: [
-                    // Progress dots
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: List.generate(
-                        _pages.length,
-                        (index) => AnimatedContainer(
-                          duration: const Duration(milliseconds: 300),
-                          margin: const EdgeInsets.symmetric(horizontal: 4),
-                          height: 8,
-                          width: _currentPage == index ? 32 : 8,
-                          decoration: BoxDecoration(
-                            gradient: _currentPage == index
-                                ? AppColors.buttonGradient
-                                : null,
-                            color: _currentPage == index
-                                ? null
-                                : Colors.white.withValues(alpha: 0.3),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                        ),
+                Positioned(
+                  bottom: 100,
+                  left: -150,
+                  child: Container(
+                    width: 350,
+                    height: 350,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: RadialGradient(
+                        colors: [
+                          AppColors.accentLight.withValues(alpha: 0.15),
+                          Colors.transparent,
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 32),
+                  ),
+                ),
+              ],
+            ),
+          ),
 
-                    // CTA button with gradient
-                    SizedBox(
-                      width: double.infinity,
-                      height: 56,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          gradient: AppColors.buttonGradient,
-                          borderRadius: BorderRadius.circular(16),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.primary.withValues(alpha: 0.4),
-                              blurRadius: 16,
-                              offset: const Offset(0, 6),
+          // ── Skip Button ──
+          SafeArea(
+            child: Align(
+              alignment: Alignment.topRight,
+              child: Padding(
+                padding: const EdgeInsets.all(24.0),
+                child: GestureDetector(
+                  onTap: _finishOnboarding,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface, // Dark metal
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: Text(
+                      'Skip',
+                      style: AppTextStyles.body.copyWith(
+                        color: AppColors.textSecondary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+
+          // ── Pager ──
+          Column(
+            children: [
+              Expanded(
+                flex: 6,
+                child: PageView.builder(
+                  controller: _pageController,
+                  physics: const BouncingScrollPhysics(),
+                  onPageChanged: (idx) => setState(() => _currentPage = idx),
+                  itemCount: _pages.length,
+                  itemBuilder: (context, index) {
+                    final page = _pages[index];
+
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 32),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Spacer(flex: 2),
+                          // Premium Icon Card
+                          Container(
+                            width: 80,
+                            height: 80,
+                            decoration: BoxDecoration(
+                              color: AppColors.surface, // Dark metal
+                              borderRadius: BorderRadius.circular(24),
+                              border: Border.all(color: AppColors.border),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: AppColors.primary.withValues(alpha: 0.15), // Neon glow
+                                  blurRadius: 32,
+                                  offset: const Offset(0, 16),
+                                ),
+                              ],
                             ),
-                          ],
-                        ),
-                        child: ElevatedButton(
-                          onPressed: () {
-                            if (_currentPage < _pages.length - 1) {
-                              _pageController.nextPage(
-                                duration: AppAnimations.medium,
-                                curve: Curves.easeInOut,
-                              );
-                            } else {
-                              _completeOnboarding();
-                            }
-                          },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.transparent,
-                            shadowColor: Colors.transparent,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
+                            child: Icon(
+                              _getIconData(page['icon']!),
+                              size: 36,
+                              color: AppColors.primary,
                             ),
                           ),
-                          child: Text(
-                            _currentPage < _pages.length - 1 ? 'Next' : 'Get Started',
-                            style: AppTextStyles.button.copyWith(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
+                          const SizedBox(height: 48),
+
+                          // Typography
+                          Text(
+                            page['title']!,
+                            style: AppTextStyles.display.copyWith(
+                              fontSize: 48,
+                              height: 1.1,
+                              color: AppColors.textPrimary,
+                              letterSpacing: -1.5,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            page['subtitle']!,
+                            style: AppTextStyles.body.copyWith(
+                              fontSize: 17,
+                              height: 1.6,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                          const Spacer(),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+
+              // ── Bottom Navigation Area ──
+              Expanded(
+                flex: 2,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 32),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      // Dots
+                      Row(
+                        children: List.generate(
+                          _pages.length,
+                          (index) => AnimatedContainer(
+                            duration: const Duration(milliseconds: 300),
+                            margin: const EdgeInsets.only(right: 8),
+                            height: 6,
+                            width: _currentPage == index ? 24 : 6,
+                            decoration: BoxDecoration(
+                              color: _currentPage == index
+                                  ? AppColors.primary
+                                  : AppColors.border,
+                              borderRadius: BorderRadius.circular(3),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
+
+                      // Next / Get Started FAB
+                      GestureDetector(
+                        onTap: _onNext,
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 400),
+                          curve: Curves.easeOutCubic,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: _currentPage == _pages.length - 1 ? 24 : 16,
+                            vertical: 16,
+                          ),
+                          decoration: BoxDecoration(
+                            gradient: AppColors.buttonGradient,
+                            borderRadius: BorderRadius.circular(32),
+                            boxShadow: AppColors.floatingShadow,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (_currentPage == _pages.length - 1) ...[
+                                Text(
+                                  'Get Started',
+                                  style: AppTextStyles.button.copyWith(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 16,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                              ],
+                              const Icon(
+                                Icons.arrow_forward_rounded,
+                                color: Colors.white,
+                                size: 24,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildPage(Map<String, dynamic> data) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 32),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          // Animated icon circle
-          AnimatedBuilder(
-            animation: _iconAnimation,
-            builder: (context, child) {
-              return Transform.scale(
-                scale: _iconAnimation.value,
-                child: Container(
-                  width: 200,
-                  height: 200,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: Colors.white.withValues(alpha: 0.08),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.12),
-                      width: 1.5,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.accent.withValues(alpha: 0.15),
-                        blurRadius: 40,
-                      ),
-                    ],
-                  ),
-                  child: Icon(
-                    data['icon'],
-                    size: 80,
-                    color: AppColors.accentLight,
-                  ),
-                ),
-              );
-            },
-          ),
-          const SizedBox(height: 48),
-
-          Text(
-            data['title'],
-            textAlign: TextAlign.center,
-            style: AppTextStyles.display.copyWith(
-              fontSize: 28,
-              color: Colors.white,
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          Text(
-            data['desc'],
-            textAlign: TextAlign.center,
-            style: AppTextStyles.body.copyWith(
-              height: 1.5,
-              color: Colors.white.withValues(alpha: 0.7),
-              fontSize: 15,
-            ),
-          ),
         ],
       ),
     );
-  }
-
-  void _completeOnboarding() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('onboarding_completed', true);
-
-    if (mounted) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (_) => const LoginScreen()),
-      );
-    }
   }
 }

@@ -230,7 +230,7 @@ class ApiService {
   /// Upload avatar image
   static Future<Map<String, dynamic>> uploadAvatar(List<int> imageBytes, String filename) async {
     try {
-      final uri = Uri.parse('${ApiConfig.baseUrl}/users/me/avatar');
+      final uri = Uri.parse('${ApiConfig.baseUrl}/api/v1/customer/users/me/avatar');
       final request = http.MultipartRequest('POST', uri);
       
       request.headers.addAll(await _getAuthHeaders());
@@ -565,6 +565,61 @@ class ApiService {
       return {'success': false, 'message': 'Connection error'};
     }
   }
+
+  /// Get receipt (full order details) for Activity History screen
+  static Future<Map<String, dynamic>> getReceipt(String orderId) async {
+    try {
+      final response = await http.get(
+        Uri.parse('${ApiConfig.baseUrl}/api/v1/customer/orders/receipt/$orderId'),
+        headers: await _getAuthHeaders(),
+      );
+      if (response.statusCode == 200) {
+        return {'success': true, 'receipt': jsonDecode(response.body)};
+      }
+      return {'success': false, 'message': 'Receipt not found'};
+    } catch (e) {
+      return {'success': false, 'message': 'Connection error'};
+    }
+  }
+
+  /// Verify a receipt by order number — used by exit gate QR scan
+  static Future<Map<String, dynamic>> verifyReceipt(String orderNumber) async {
+    try {
+      final response = await http.get(
+        Uri.parse('${ApiConfig.baseUrl}/api/v1/receipts/verify-receipt/$orderNumber'),
+        headers: {'Content-Type': 'application/json'},  // No auth — public endpoint
+      );
+      if (response.statusCode == 200) {
+        return {'success': true, ...jsonDecode(response.body) as Map<String, dynamic>};
+      }
+      return {'success': false, 'valid': false, 'reason': 'Could not verify'};
+    } catch (e) {
+      return {'success': false, 'valid': false, 'reason': 'Connection error'};
+    }
+  }
+
+  /// Upload product image (multipart/form-data)
+  static Future<Map<String, dynamic>> uploadProductImage(
+    String productId,
+    List<int> imageBytes,
+    String filename,
+  ) async {
+    try {
+      final uri = Uri.parse('${ApiConfig.baseUrl}/api/v1/store/products/$productId/image');
+      final request = http.MultipartRequest('POST', uri);
+      request.headers.addAll(await _getAuthHeaders());
+      request.files.add(http.MultipartFile.fromBytes('file', imageBytes, filename: filename));
+      final streamed = await request.send();
+      final response = await http.Response.fromStream(streamed);
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        return {'success': true, 'image_url': data['image_url']};
+      }
+      return {'success': false, 'message': 'Failed to upload image'};
+    } catch (e) {
+      return {'success': false, 'message': 'Connection error: $e'};
+    }
+  }
   
   // ============================================================
   // STORES - Store Locations
@@ -595,11 +650,12 @@ class ApiService {
   }
   
   /// Get nearby stores
-  static Future<Map<String, dynamic>> getNearbyStores({
-    required double latitude,
-    required double longitude,
-    double radiusKm = 10.0,
-  }) async {
+  /// Get nearby stores — supports both named and positional params
+  static Future<Map<String, dynamic>> getNearbyStores(
+    double latitude,
+    double longitude,
+    double radiusKm,
+  ) async {
     try {
       final response = await http.post(
         Uri.parse('${ApiConfig.baseUrl}${ApiConfig.storesNearby}'),
@@ -612,7 +668,10 @@ class ApiService {
       );
       
       if (response.statusCode == 200) {
-        return {'success': true, 'stores': jsonDecode(response.body)};
+        final body = jsonDecode(response.body);
+        // API may return a list directly or {stores: [...]} 
+        final stores = body is List ? body : (body['stores'] ?? body);
+        return {'success': true, 'stores': stores};
       }
       return {'success': false, 'message': 'Failed to fetch nearby stores'};
     } catch (e) {
@@ -644,8 +703,8 @@ class ApiService {
       if (city != null) body['city'] = city;
       if (zipCode != null) body['zip_code'] = zipCode;
       
-      final response = await http.put(
-        Uri.parse('${ApiConfig.baseUrl}/users/me'),
+      final response = await http.patch(
+        Uri.parse('${ApiConfig.baseUrl}/api/v1/customer/users/me'),
         headers: await _getAuthHeaders(),
         body: jsonEncode(body),
       );

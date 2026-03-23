@@ -44,6 +44,9 @@ from .store import (
 # --- IoT / public module imports ---
 from .routes import iot_rfid
 
+# --- Public receipt verification (no auth — called by exit gate scanners) ---
+from .store import receipt as store_receipt
+
 # Create the main v1 router
 api_router = APIRouter()
 
@@ -114,10 +117,17 @@ api_router.include_router(
 )
 
 # ============================================================
-# IOT / PUBLIC ENDPOINTS (No auth — called by IoT devices)
+# PUBLIC ENDPOINTS (No auth)
 # ============================================================
 api_router.include_router(
     iot_rfid.router,
     prefix="/rfid",
     tags=["IoT: RFID Verification"],
+)
+
+# Receipt verification — called by exit gate scanners (no auth)
+api_router.include_router(
+    store_receipt.router,
+    prefix="/receipts",
+    tags=["Public: Receipt Verification"],
 )

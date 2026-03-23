@@ -5,68 +5,56 @@ import 'package:soapp/utils/design_tokens.dart';
 
 // ============================================================
 // SoApp Design System — Premium Retail Theme
-// ============================================================
-// Brand palette harmonized with logo (Blue → Cyan lightning bolt)
-// Deep Blue primary + Cyan accent gradient
+// Clean, light theme (Blue & White)
 // ============================================================
 
 class AppColors {
   // ── Brand ──────────────────────────────────────────────────
-  static const Color primary      = Color(0xFF1565C0); // Blue 800
-  static const Color primaryDark  = Color(0xFF0D47A1); // Blue 900
-  static const Color primaryLight = Color(0xFF42A5F5); // Blue 400
-  static const Color accent       = Color(0xFF00BCD4); // Cyan 500
-  static const Color accentLight  = Color(0xFF26C6DA); // Cyan 400
-
+  static const Color primary      = Color(0xFF1565C0); // Deep Blue
+  static const Color primaryDark  = Color(0xFF0D47A1); 
+  static const Color primaryLight = Color(0xFF1976D2); 
+  static const Color accent       = Color(0xFFFF6D00); // Orange CTA
+  
   // ── Backgrounds ────────────────────────────────────────────
-  static const Color background    = Color(0xFFF8FAFC); // Slate 50 (off-white)
-  static const Color surface       = Color(0xFFFFFFFF); // White cards
-  static const Color surfaceAlt    = Color(0xFFF1F5F9); // Slate 100
-  static const Color surfaceLight  = Color(0xFFF8FAFC); // Slate 50
+  static const Color background    = Color(0xFFF8FAFC); // Off-white/slate
+  static const Color surface       = Colors.white; // Pure white cards
+  static const Color surfaceAlt    = Color(0xFFEEF2FF); // Light blue-tinted surface
+  static const Color surfaceLight  = Colors.white;
 
   // ── Status ─────────────────────────────────────────────────
-  static const Color success = Color(0xFF0A9F6E);
-  static const Color error   = Color(0xFFEF4444);
-  static const Color warning = Color(0xFFF59E0B);
-  static const Color secondary = Color(0xFF0A9F6E); // backward compat
+  static const Color success = Color(0xFF2E7D32); // Green
+  static const Color error   = Color(0xFFD32F2F); // Red
+  static const Color warning = Color(0xFFF57C00); // Orange
+  static const Color secondary = Color(0xFF0A9F6E); 
 
   // ── Text ───────────────────────────────────────────────────
-  static const Color textPrimary   = Color(0xFF1E293B); // Slate 800
-  static const Color textSecondary = Color(0xFF64748B); // Slate 500
-  static const Color textMuted     = Color(0xFF94A3B8); // Slate 400
+  static const Color textPrimary   = Color(0xFF0F172A); // Almost black
+  static const Color textSecondary = Color(0xFF475569); // Slate grey
+  static const Color textMuted     = Color(0xFF94A3B8); // Light slate
   static const Color textOnPrimary = Colors.white;
 
   // ── Borders ────────────────────────────────────────────────
-  static const Color border      = Color(0xFFE2E8F0); // Slate 200
-  static const Color inputBorder = Color(0xFFCBD5E1); // Slate 300
-  static const Color glassBorder = Colors.white54;
+  static const Color border      = Color(0xFFE2E8F0);
+  static const Color inputBorder = Color(0xFFCBD5E1);
+  static const Color glassBorder = Colors.transparent;
 
-  // ── Auth gradient (deep blue → dark) ──────────────────────
+  // ── Gradients ────────────────
   static const LinearGradient authGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [
-      Color(0xFF1565C0), // Blue 800
-      Color(0xFF0D47A1), // Blue 900
-      Color(0xFF0A1628), // Near-black blue
-    ],
-    stops: [0.0, 0.5, 1.0],
+    colors: [primary, primaryLight],
   );
 
-  // ── Button gradient (blue → cyan, matching logo bolt) ─────
   static const LinearGradient buttonGradient = LinearGradient(
     begin: Alignment.centerLeft,
     end: Alignment.centerRight,
-    colors: [
-      Color(0xFF1565C0), // Blue 800
-      Color(0xFF00ACC1), // Cyan 600
-    ],
+    colors: [accent, Color(0xFFFF8F00)],
   );
 
   // ── Shadows ────────────────────────────────────────────────
   static List<BoxShadow> get cardShadow => [
     BoxShadow(
-      color: Colors.black.withValues(alpha: 0.06),
+      color: Colors.black.withOpacity(0.04), // Soft shadow
       blurRadius: 16,
       offset: const Offset(0, 4),
     ),
@@ -74,12 +62,7 @@ class AppColors {
 
   static List<BoxShadow> get elevatedShadow => [
     BoxShadow(
-      color: Colors.black.withValues(alpha: 0.08),
-      blurRadius: 24,
-      offset: const Offset(0, 8),
-    ),
-    BoxShadow(
-      color: primary.withValues(alpha: 0.08),
+      color: primary.withOpacity(0.2), 
       blurRadius: 12,
       offset: const Offset(0, 4),
     ),
@@ -87,21 +70,30 @@ class AppColors {
 
   static List<BoxShadow> get floatingShadow => [
     BoxShadow(
-      color: primary.withValues(alpha: 0.3),
-      blurRadius: 16,
+      color: Colors.black.withOpacity(0.1),
+      blurRadius: 20,
+      spreadRadius: 2,
       offset: const Offset(0, 8),
     ),
   ];
 
+  static BoxDecoration get glassDecoration => BoxDecoration(
+    color: Colors.white,
+    borderRadius: BorderRadius.circular(24),
+    boxShadow: cardShadow,
+    border: Border.all(color: border, width: 1),
+  );
+
+  static BoxDecoration get darkGlassDecoration => glassDecoration;
+
   // backward compat aliases
-  static const Color backgroundLight = Color(0xFFF8FAFC);
-  static const Color textSlate900    = Color(0xFF0F172A);
-  static const Color indigo          = Color(0xFF1565C0);
-  static const Color gradientPurple  = Color(0xFF00BCD4); // now maps to cyan
+  static const Color backgroundLight = background;
+  static const Color textSlate900    = textPrimary;
+  static const Color indigo          = primary;
+  static const Color gradientPurple  = primaryLight;
 }
 
 class AppTextStyles {
-  // Headings
   static TextStyle get display => GoogleFonts.inter(
     fontSize: 24,
     fontWeight: FontWeight.w800,
@@ -121,7 +113,6 @@ class AppTextStyles {
     color: AppColors.textPrimary,
   );
 
-  // Body
   static TextStyle get body => GoogleFonts.inter(
     fontSize: 14,
     fontWeight: FontWeight.normal,
@@ -135,7 +126,6 @@ class AppTextStyles {
     color: AppColors.textMuted,
   );
 
-  // Utilities
   static TextStyle get price => GoogleFonts.inter(
     fontSize: 16,
     fontWeight: FontWeight.w700,
@@ -170,7 +160,7 @@ class AppTextStyles {
 class AppTheme {
   static ThemeData get lightTheme => ThemeData(
     useMaterial3: true,
-    brightness: Brightness.light,
+    brightness: Brightness.light, 
     scaffoldBackgroundColor: AppColors.background,
     primaryColor: AppColors.primary,
 
@@ -179,9 +169,8 @@ class AppTheme {
       secondary: AppColors.accent,
       surface: AppColors.surface,
       error: AppColors.error,
-      onPrimary: Colors.white,
+      onPrimary: AppColors.textOnPrimary,
       onSurface: AppColors.textPrimary,
-      // ignore deprecated 'background' — kept for compat
     ),
 
     textTheme: TextTheme(
@@ -191,12 +180,12 @@ class AppTheme {
     ),
 
     appBarTheme: AppBarTheme(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.surface,
       elevation: 0,
       centerTitle: false,
       iconTheme: const IconThemeData(color: AppColors.textPrimary),
       titleTextStyle: AppTextStyles.heading,
-      systemOverlayStyle: SystemUiOverlayStyle.dark,
+      systemOverlayStyle: SystemUiOverlayStyle.dark, 
     ),
 
     cardTheme: CardThemeData(
@@ -204,17 +193,17 @@ class AppTheme {
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(Radii.card),
-        side: BorderSide(color: AppColors.border, width: 1),
+        side: const BorderSide(color: AppColors.border, width: 1),
       ),
       margin: EdgeInsets.zero,
     ),
 
-    bottomNavigationBarTheme: BottomNavigationBarThemeData(
-      backgroundColor: Colors.white,
+    bottomNavigationBarTheme: const BottomNavigationBarThemeData(
+      backgroundColor: AppColors.surface,
       selectedItemColor: AppColors.primary,
       unselectedItemColor: AppColors.textMuted,
-      selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
-      unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 12),
+      selectedLabelStyle: TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
+      unselectedLabelStyle: TextStyle(fontWeight: FontWeight.w500, fontSize: 12),
       type: BottomNavigationBarType.fixed,
       elevation: 8,
     ),
@@ -247,7 +236,7 @@ class AppTheme {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(Radii.input),
-        borderSide: BorderSide(color: AppColors.primary, width: 1.5),
+        borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
       ),
       hintStyle: AppTextStyles.caption.copyWith(fontSize: 14),
     ),

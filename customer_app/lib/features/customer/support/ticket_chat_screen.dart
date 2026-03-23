@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:soapp/services/support_service.dart';
+import 'package:soapp/utils/theme.dart';
 import 'package:intl/intl.dart';
 
 class TicketChatScreen extends StatefulWidget {
@@ -51,12 +52,12 @@ class _TicketChatScreenState extends State<TicketChatScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.grey[50],
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Ticket Details', style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
-        backgroundColor: Colors.white,
-        elevation: 1,
-        iconTheme: const IconThemeData(color: Colors.black),
+        title: Text('Ticket Details', style: AppTextStyles.heading),
+        backgroundColor: AppColors.background,
+        elevation: 0,
+        iconTheme: IconThemeData(color: AppColors.textPrimary),
       ),
       body: FutureBuilder<SupportTicket>(
         future: _ticketFuture,
@@ -76,7 +77,10 @@ class _TicketChatScreenState extends State<TicketChatScreen> {
               // Ticket Info Header
               Container(
                 padding: const EdgeInsets.all(16),
-                color: Colors.white,
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  border: Border(bottom: BorderSide(color: AppColors.border)),
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -84,30 +88,32 @@ class _TicketChatScreenState extends State<TicketChatScreen> {
                       children: [
                         Expanded(
                             child: Text(ticket.subject, 
-                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18))
+                            style: AppTextStyles.subheading.copyWith(fontWeight: FontWeight.bold))
                         ),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                           decoration: BoxDecoration(
-                             color: Colors.black12,
-                             borderRadius: BorderRadius.circular(8)
+                             color: AppColors.primary.withValues(alpha: 0.1),
+                             borderRadius: BorderRadius.circular(20),
+                             border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
                           ),
-                          child: Text(ticket.status.toUpperCase(), style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
+                          child: Text(ticket.status.toUpperCase(), 
+                            style: TextStyle(color: AppColors.primary, fontSize: 10, fontWeight: FontWeight.bold)),
                         )
                       ],
                     ),
                     const SizedBox(height: 8),
-                    Text(ticket.description, style: TextStyle(color: Colors.grey[700])),
-                    const SizedBox(height: 8),
+                    Text(ticket.description, style: AppTextStyles.body.copyWith(color: AppColors.textSecondary)),
+                    const SizedBox(height: 12),
                     Row(
                       children: [
-                        Icon(Icons.category, size: 14, color: Colors.grey[500]),
+                        Icon(Icons.category, size: 14, color: AppColors.textMuted),
                         const SizedBox(width: 4),
-                        Text(ticket.category, style: TextStyle(color: Colors.grey[500], fontSize: 12)),
+                        Text(ticket.category, style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
                         const SizedBox(width: 16),
-                        Icon(Icons.priority_high, size: 14, color: Colors.grey[500]),
+                        Icon(Icons.priority_high, size: 14, color: AppColors.textMuted),
                          const SizedBox(width: 4),
-                        Text(ticket.priority, style: TextStyle(color: Colors.grey[500], fontSize: 12)),
+                        Text(ticket.priority, style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
                       ],
                     )
                   ],
@@ -134,26 +140,27 @@ class _TicketChatScreenState extends State<TicketChatScreen> {
                         ),
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: isMe ? Colors.blue[600] : Colors.grey[200],
+                          color: isMe ? AppColors.primary : AppColors.surface,
                           borderRadius: BorderRadius.only(
                             topLeft: const Radius.circular(16),
                             topRight: const Radius.circular(16),
-                            bottomLeft: Radius.circular(isMe ? 16 : 2),
-                            bottomRight: Radius.circular(isMe ? 2 : 16),
+                            bottomLeft: Radius.circular(isMe ? 16 : 4),
+                            bottomRight: Radius.circular(isMe ? 4 : 16),
                           ),
+                          border: isMe ? null : Border.all(color: AppColors.border),
                         ),
                         child: Column(
                           crossAxisAlignment: isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
                           children: [
                             Text(
                               msg.message, 
-                              style: TextStyle(color: isMe ? Colors.white : Colors.black87)
+                              style: TextStyle(color: isMe ? Colors.white : AppColors.textPrimary)
                             ),
                             const SizedBox(height: 4),
                             Text(
                               DateFormat('hh:mm a').format(msg.createdAt),
                               style: TextStyle(
-                                color: isMe ? Colors.white70 : Colors.black54, 
+                                color: isMe ? Colors.white.withValues(alpha: 0.7) : AppColors.textMuted, 
                                 fontSize: 10
                               ),
                             ),
@@ -168,9 +175,9 @@ class _TicketChatScreenState extends State<TicketChatScreen> {
               // Input Area
               Container(
                 padding: const EdgeInsets.all(16),
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  border: Border(top: BorderSide(color: Colors.black12)),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  border: Border(top: BorderSide(color: AppColors.border)),
                 ),
                 child: Row(
                   children: [
@@ -179,9 +186,13 @@ class _TicketChatScreenState extends State<TicketChatScreen> {
                         controller: _messageController,
                         decoration: InputDecoration(
                           hintText: 'Type your message...',
+                          hintStyle: TextStyle(color: AppColors.textMuted),
                           filled: true,
-                          fillColor: Colors.grey[100],
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide.none),
+                          fillColor: AppColors.background,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(24), 
+                            borderSide: BorderSide(color: AppColors.border),
+                          ),
                           contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
                         ),
                       ),
@@ -191,7 +202,7 @@ class _TicketChatScreenState extends State<TicketChatScreen> {
                       onPressed: _isSending ? null : _sendMessage,
                       icon: _isSending 
                         ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) 
-                        : const Icon(Icons.send_rounded, color: Colors.blue),
+                        : const Icon(Icons.send_rounded, color: AppColors.primary),
                     ),
                   ],
                 ),

@@ -3,7 +3,7 @@
 // ============================================================
 // Features:
 // - Profile photo with camera/gallery picker
-// - Editable name, phone, shipping address
+// - Editable name, phone, personal information
 // - Animated avatar selection
 // - Save confirmation
 // ============================================================
@@ -398,7 +398,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
               const SizedBox(height: 32),
 
               // Address section
-              _buildSectionHeader('Shipping Address'),
+              _buildSectionHeader('Personal Info & Location'),
               const SizedBox(height: 16),
 
               _buildTextField(

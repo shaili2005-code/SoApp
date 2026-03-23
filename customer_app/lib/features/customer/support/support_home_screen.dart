@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:soapp/services/support_service.dart';
 import 'package:soapp/features/customer/support/create_ticket_screen.dart';
 import 'package:soapp/features/customer/support/ticket_chat_screen.dart';
+import 'package:soapp/utils/theme.dart';
 import 'package:intl/intl.dart';
 
 class SupportHomeScreen extends StatefulWidget {
@@ -30,12 +31,12 @@ class _SupportHomeScreenState extends State<SupportHomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.grey[50],
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Support & Help', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.black)),
-        backgroundColor: Colors.white,
+        title: Text('Support & Help', style: AppTextStyles.heading),
+        backgroundColor: AppColors.background,
         elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.black),
+        iconTheme: IconThemeData(color: AppColors.textPrimary),
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () async {
@@ -49,7 +50,7 @@ class _SupportHomeScreenState extends State<SupportHomeScreen> {
         },
         label: const Text('New Ticket'),
         icon: const Icon(Icons.add),
-        backgroundColor: Colors.black,
+        backgroundColor: AppColors.primary,
       ),
       body: FutureBuilder<List<SupportTicket>>(
         future: _ticketsFuture,
@@ -69,11 +70,18 @@ class _SupportHomeScreenState extends State<SupportHomeScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.support_agent, size: 64, color: Colors.grey[300]),
-                  const SizedBox(height: 16),
-                  Text('No tickets yet', style: TextStyle(color: Colors.grey[600], fontSize: 16)),
+                  Container(
+                    padding: const EdgeInsets.all(24),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceAlt,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(Icons.support_agent, size: 48, color: AppColors.textMuted),
+                  ),
+                  const SizedBox(height: 20),
+                  Text('No tickets yet', style: AppTextStyles.heading),
                   const SizedBox(height: 8),
-                  Text('Need help? Create a new ticket.', style: TextStyle(color: Colors.grey[500], fontSize: 14)),
+                  Text('Need help? Create a new ticket.', style: AppTextStyles.body),
                 ],
               ),
             );
